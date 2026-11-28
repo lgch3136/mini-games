@@ -1,0 +1,1 @@
+export const standEndAtlases={"lin":{"file":"lin-rise-end.webp","width":276,"height":360,"cells":{"stand-end":[0,0,276,360,-25.141,-99.838,152.366,198.738]}},"mei":{"file":"mei-rise-end.webp","width":286,"height":360,"cells":{"stand-end":[0,0,286,360,-29.813,-110.203,175.26,220.607]}}};
