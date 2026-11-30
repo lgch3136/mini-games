@@ -476,8 +476,10 @@ export class ArenaView {
       c.ellipse(x, floor + 1, 28 * spread, 4.7 * spread, 0, 0, TAU);
       c.fill();
     }
-    const layered = figures.sort((a, b) =>
-      priority(a.f)-priority(b.f) || groundedReadOrder(fight,a.f,b.f,this.previewOnly));
+    const layered = figures.sort((a, b) => {
+      const ap=priority(a.f), bp=priority(b.f);
+      return ap-bp || (ap===1 ? groundedReadOrder(fight,a.f,b.f,this.previewOnly) : 0);
+    });
     for (const [layer,{ f, x, y }] of layered.entries()) {
       const base = this.assets.get(f.c.id);
       const baseImage = this.previewOnly ? this.previewImage : base?.image;

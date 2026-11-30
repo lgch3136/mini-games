@@ -10,7 +10,7 @@ import {
   VERSION,
   clamp,
 } from "../english-word-fury/combat.mjs?v=clinch-fold3-release1";
-import { ArenaView as RevisedView, sampleFloorContact as revisedFloor } from "./view-duel-air.mjs";
+import { ArenaView as RevisedView, sampleFloorContact as revisedFloor } from "./view-duel-air.mjs?v=20261130-neutral-priority";
 import {sampleLandings} from "../english-word-fury/neutral-landing-r2.mjs?v=harbor-guard3";
 import { FuryAudio } from "../english-word-fury/sound.mjs?v=20261125-sound-park1";
 const privateRecords = {
