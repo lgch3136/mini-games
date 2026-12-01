@@ -323,9 +323,15 @@ function drawHarborChargeCue(ctx,c,urgent,scale) {
   ctx.lineWidth=width;ctx.strokeStyle="#ff9559";curve();ctx.stroke();
   // A short series of chevrons show direction, not safety zones.
   ctx.strokeStyle="#fff2cb";ctx.lineWidth=Math.max(2,1.6/Math.max(.35,scale));
-  for(const d of [34,67,100]){
-    const a=p[0],b=p[1],len=Math.hypot(b.x-a.x,b.y-a.y);
-    if(len<d+7)break;
+  const legs=[];let walked=0;
+  for(let j=1;j<p.length;j++){
+    const a=p[j-1],b=p[j],len=Math.hypot(b.x-a.x,b.y-a.y);
+    if(len>1e-8){legs.push({a,b,len,start:walked});walked+=len;}
+  }
+  for(const distance of [34,67,100]){
+    const leg=legs.find(g=>distance-g.start>=8&&g.start+g.len-distance>=7);
+    if(!leg)continue;
+    const {a,b,len,start}=leg,d=distance-start;
     const u=(b.x-a.x)/len,v=(b.y-a.y)/len,x=a.x+u*d,y=a.y+v*d;
     ctx.beginPath();ctx.moveTo(x-u*8-v*5,y-v*8+u*5);
     ctx.lineTo(x,y);ctx.lineTo(x-u*8+v*5,y-v*8-u*5);ctx.stroke();
