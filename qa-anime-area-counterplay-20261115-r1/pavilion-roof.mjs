@@ -3,7 +3,7 @@
 const directions=[[0,-1,1,0],[1,0,0,1],[0,1,-1,0],[-1,0,0,-1]];
 const across=[-1,-.64,-.30,0,.30,.64,1],up=[0,.32,.66,1];
 
-export function pavilionRoof(y,rise,span,colors,tri,quad){
+export function pavilionRoof(y,rise,span,colors,tri,quad,compactRange){
   const tile=(side,u,t)=>{
     const [ox,oz,tx,tz]=directions[side],ratio=1-.86*t,radius=span*ratio;
     const lift=.17*Math.min(1,span),corner=u*u*(.65+.35*u*u);
@@ -50,11 +50,16 @@ export function pavilionRoof(y,rise,span,colors,tri,quad){
       const profile=[[-1,0],[-.56,.84],[.56,.84],[1,0]];
       const front=profile.map(([v,h])=>end(v,h,depth));
       const heel=end(0,.83,-.008),cup=end(0,.24,depth-.026);
+      const skin=[],face=[];
       for(let k=0;k<3;k++){
-        tri(heel,front[k+1],front[k],colors.edge);
-        tri(front[k],front[k+1],cup,k===1?colors.cap:colors.soffit);
+        skin.push(tri(heel,front[k+1],front[k],colors.edge));
+        face.push(tri(front[k],front[k+1],cup,k===1?colors.cap:colors.soffit));
       }
-      tri(front[3],front[0],cup,colors.soffit);
+      const endFace=tri(front[3],front[0],cup,colors.soffit);
+      // At playing distance the recessed cup fits inside one pixel. Keep the
+      // ceramic crown and the complete front outline with three lit triangles.
+      compactRange?.(skin[0],endFace+3,[skin[1],skin[1]+1,skin[1]+2,
+        face[0],face[0]+1,face[2]+1,face[1],face[1]+1,face[2]+1]);
     }
 
     const sx=ox-tx,sz=oz-tz,px=-sz/Math.SQRT2,pz=sx/Math.SQRT2;
@@ -66,14 +71,31 @@ export function pavilionRoof(y,rise,span,colors,tri,quad){
       return [[-1,.01],[-.72,.66],[0,1],[.72,.66],[1,.01]].map(
         ([v,h])=>offset(p,px*width*v,height*h+.006,pz*width*v));
     }
-    let head=null;
+    let head=null,firstFace,previous=null;
+    const ridge=[];
+    function bridge(lower,upper){
+      for(let k=0;k<2;k++)ridge.push(lower[k+1],lower[k],upper[k],lower[k+1],upper[k],upper[k+1]);
+    }
     for(let row=0;row<5;row++){
       const mouth=capSection(row/5,true),upper=capSection((row+1)/5,false);
+      const sides=[];
       for(let k=0;k<4;k++){
         if(head)quad(head[k+1],head[k],mouth[k],mouth[k+1],k===1||k===2?colors.cap:colors.soffit);
-        quad(mouth[k+1],mouth[k],upper[k],upper[k+1],colors.edge);
+        sides.push(quad(mouth[k+1],mouth[k],upper[k],upper[k+1],colors.edge));
       }
-      if(!head)for(let k=1;k<4;k++)tri(mouth[0],mouth[k],mouth[k+1],colors.cap);
+      const section=[sides[0]+1,sides[1],sides[3]];
+      if(!head){
+        firstFace=sides[0];
+        for(let k=1;k<4;k++){
+          const cap=tri(mouth[0],mouth[k],mouth[k+1],colors.cap);
+          ridge.push(cap,cap+1,cap+2);
+        }
+      }else bridge(previous,section);
+      if(row===4){
+        bridge(section,[sides[0]+2,sides[1]+5,sides[3]+5]);
+        compactRange?.(firstFace,sides[3]+6,ridge);
+      }
+      previous=section;
       head=upper;
     }
   }

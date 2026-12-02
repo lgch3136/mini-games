@@ -1,31 +1,33 @@
 import {footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {spellVertex} from "./surface-impact.mjs?v=canyon-timber-bay1";
+import {spellVertex} from "./surface-impact.mjs?v=canyon-lane-read1";
 const barVertex=`precision highp float;
-in vec3 position;in vec4 anchor;in vec2 life;uniform vec4 playerRect;
-uniform mat4 modelViewMatrix,projectionMatrix;out vec2 uv;flat out vec2 status;
+in vec3 position;in vec4 anchor;in vec3 life;uniform vec4 playerRect;
+uniform mat4 modelViewMatrix,projectionMatrix;out vec2 uv;flat out vec3 status;
 void main(){
-  if(life.x>=.9999){gl_Position=vec4(2.,2.,2.,1.);uv=vec2(0.);status=vec2(0.);return;}
+  if(life.x>=.9999&&life.z<.5){gl_Position=vec4(2.,2.,2.,1.);uv=vec2(0.);status=vec3(0.);return;}
   vec4 p=modelViewMatrix*vec4(anchor.xyz,1.);
   p.y+=life.y+.085;
   vec4 origin=projectionMatrix*p;
   vec2 centre=origin.xy/origin.w;
-  vec2 halfBar=vec2(projectionMatrix[0][0]*.47,projectionMatrix[1][1]*.047)/origin.w;
-  p.xy+=vec2(position.x*.94,(position.y-.5)*.094);
+  float height=mix(.094,.158,life.z);
+  vec2 halfBar=vec2(projectionMatrix[0][0]*.47,projectionMatrix[1][1]*height*.5)/origin.w;
+  p.xy+=vec2(position.x*.94,(position.y-.5)*height);
   gl_Position=projectionMatrix*p;
   if(centre.x+halfBar.x>playerRect.x&&centre.x-halfBar.x<playerRect.z&&
      centre.y+halfBar.y>playerRect.y&&centre.y-halfBar.y<playerRect.w){
     float left=playerRect.x-halfBar.x-centre.x,right=playerRect.z+halfBar.x-centre.x;
     gl_Position.x+=(abs(left)<abs(right)?left:right)*gl_Position.w;
   }
-  uv=vec2(position.x+.5,position.y);status=vec2(mod(anchor.w,2.),life.x);
+  uv=vec2(position.x+.5,position.y);status=vec3(mod(anchor.w,2.),life.x,life.z);
 }`;
 const barFragment=`precision mediump float;
-in vec2 uv;flat in vec2 status;out vec4 ink;
+in vec2 uv;flat in vec3 status;out vec4 ink;
 void main(){
   vec3 col=vec3(.12,.16,.18);
   if(uv.x>.035&&uv.x<.965&&uv.y>.20&&uv.y<.81&&uv.x<.035+.93*status.y){
     col=mix(vec3(.31,.81,.76),vec3(.96,.40,.46),status.x)*mix(.87,1.13,uv.y);
   }
+  if(status.z>.5&&(uv.y>.73||uv.x<.07||uv.x>.93))col=vec3(1.,.82,.41);
   ink=vec4(col,1.);
 }`;
 
@@ -224,7 +226,7 @@ const soldierVertex=`precision highp float;
 const soldierFragment=`precision mediump float;in vec3 cloth;in float finish;out vec4 ink;
   void main(){ink=vec4(clamp(cloth,0.,1.),1.);}`;
 const shadowVertex=`precision highp float;
-  in vec3 position;in vec4 anchor;in vec2 life;uniform mat4 projectionMatrix,modelViewMatrix;out vec2 ground;
+  in vec3 position;in vec4 anchor;in vec3 life;uniform mat4 projectionMatrix,modelViewMatrix;out vec2 ground;
   void main(){ground=vec2(position.x*2.,position.y*2.-1.);
     float r=life.y<1.46?.69:.48;if(anchor.w>=2.)r=.84;
     vec3 p=anchor.xyz+vec3(ground.x*r+.06,.012,ground.y*r*.69-.023);
@@ -264,12 +266,12 @@ export function laneCompany(T,scene,floor,markFighter){
       next.instanceCount=rank.used;rank.mesh.geometry=next;old.dispose();
     });
   }
-  const common={anchor:attribute(4),life:attribute(2)};
+  const common={anchor:attribute(4),life:attribute(3)};
   const bars=batch("兵线生命",quad(),new T.RawShaderMaterial({vertexShader:barVertex,fragmentShader:barFragment,
     uniforms:{playerRect},glslVersion:T.GLSL3,side:T.DoubleSide}),common);
   bars.mesh.renderOrder=3;
   const contact=batch("兵线脚底阴影",quad(),new T.RawShaderMaterial({vertexShader:shadowVertex,fragmentShader:shadowFragment,
-    glslVersion:T.GLSL3,transparent:true,depthWrite:false,side:T.DoubleSide}),common);
+    glslVersion:T.GLSL3,transparent:true,forceSinglePass:true,depthWrite:false,side:T.DoubleSide}),common);
   contact.mesh.renderOrder=1;
   let serial=0;
   function updateBatch(b){
@@ -317,7 +319,8 @@ export function laneCompany(T,scene,floor,markFighter){
       }
       const i=bars.used++;
       common.anchor.setXYZW(i,u.x,floorY,u.z,tint);
-      common.life.setXY(i,Math.min(1,Math.max(0,u.hp/u.maxHp)),u.tideRam?1.92:role===2?1.42:1.68);
+      common.life.setXYZ(i,Math.min(1,Math.max(0,u.hp/u.maxHp)),u.tideRam?1.92:role===2?1.42:1.68,
+        u.id===match.lastHitTargetId?1:0);
     }
     for(const [id,s] of history)if(s.stamp!==serial)history.delete(id);
     for(const b of ranks)updateBatch(b);

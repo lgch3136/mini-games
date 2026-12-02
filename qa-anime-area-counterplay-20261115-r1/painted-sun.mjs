@@ -25,7 +25,7 @@ export function paintedSun(T,mesh,plain,uniforms){
           paint.rgb*=mix(vec3(.72,.77,.84),vec3(1.),lit);
         #endif`);
     return new T.ShaderMaterial({uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),...uniforms},
-      vertexShader:vertex,fragmentShader:fragment,lights:true,glslVersion:T.GLSL3,toneMapped:false});
+      vertexShader:vertex,fragmentShader:fragment,defines:{RIVER_CROSS_LIGHT:1},lights:true,glslVersion:T.GLSL3,toneMapped:false});
   }
   return {
     tier(level){

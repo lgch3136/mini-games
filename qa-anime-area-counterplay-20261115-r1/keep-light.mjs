@@ -72,6 +72,7 @@ function tileRelief(T){
 export function keepRelief(T){
   const width=side*columns,height=side*rows,bytes=new Uint8Array(width*height*4),ready=new Set();
   const lamps=new Map();
+  let scan=null;
   const texture=new T.DataTexture(bytes,width,height,T.RGBAFormat);
   texture.minFilter=texture.magFilter=T.LinearFilter;texture.generateMipmaps=false;texture.needsUpdate=true;
   function bake(slot,parts){
@@ -94,15 +95,28 @@ export function keepRelief(T){
       v[i]=(dot(fillUp,x,y,z)+1)/6*(side-1);h[i]=dot(fillRay,x,y,z);
     },(n,h)=>{fillDepth[n]=Math.max(fillDepth[n],h);});
     const tx=slot%columns*side,tz=Math.floor(slot/columns)*side;
-    const kernel=[1,4,6,4,1],taps=[];
-    const near=[0,1,3,1,0];
-    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)taps.push([i,j,kernel[i+2]*kernel[j+2],near[i+2]*near[j+2]]);
+    const kernel=[1,4,6,4,1],near=[0,1,3,1,0];
+    const stride=side*4,horizontal=scan??(scan=new Float64Array(side*stride));
+    horizontal.fill(0);
+    // Both penumbra filters are separable. Cache each horizontal scan once,
+    // preserving the original edge extension, weights and contact pigment.
+    for(let z=0;z<side;z++)for(let x=0;x<side;x++){
+      const row=z*side,base=(row+x)*4;
+      for(let k=0;k<5;k++){
+        const sample=row+clamp(x+k-2,0,side-1),h=heights[sample];
+        if(h>.02){
+          horizontal[base]+=kernel[k];horizontal[base+1]+=near[k];
+          horizontal[base+2]+=h*kernel[k];
+        }
+        horizontal[base+3]+=foot[sample]*kernel[k];
+      }
+    }
     for(let z=0;z<side;z++)for(let x=0;x<side;x++){
       const h=heights[z*side+x],index=4*((z+tz)*width+x+tx);let cast=0,sharp=0,blockerSum=0,contact=0;
-      for(const [dx,dz,w,close] of taps){
-        const k=clamp(z+dz,0,side-1)*side+clamp(x+dx,0,side-1);
-        if(heights[k]>.02){cast+=w;sharp+=close;blockerSum+=heights[k]*w;}
-        contact+=w*foot[k];
+      for(let k=0;k<5;k++){
+        const sample=clamp(z+k-2,0,side-1)*stride+x*4;
+        cast+=horizontal[sample]*kernel[k];sharp+=horizontal[sample+1]*near[k];
+        blockerSum+=horizontal[sample+2]*kernel[k];contact+=horizontal[sample+3]*kernel[k];
       }
       bytes[index]=Math.round(255*h/ceiling);
       const softness=cast?clamp((blockerSum/cast-.18)/3.5,.08,.76):0;
@@ -110,7 +124,7 @@ export function keepRelief(T){
       bytes[index+2]=Math.round(255*contact/256);
       bytes[index+3]=Math.round(255*clamp((fillDepth[z*side+x]+3.5)/8,0,1));
     }
-    ready.add(slot);texture.needsUpdate=true;
+    ready.add(slot);if(ready.size===columns*rows)scan=null;texture.needsUpdate=true;
   }
   function shadeCorners(geometry,slot){
     const {position,color,keepMaterial}=geometry.attributes;
@@ -295,7 +309,7 @@ export function keepFloorShadows(T,scene,floor,relief){
   const index=new T.BufferAttribute(new Uint16Array(capacity*tris),1);
   const geo=new T.BufferGeometry();geo.setAttribute("position",pos);geo.setAttribute("uv",uv);geo.setIndex(index);geo.setDrawRange(0,0);
   const uniforms={depthSheet:{value:relief.texture},shadowAmount:{value:1}};
-  const mat=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
+  const mat=new T.ShaderMaterial({uniforms,transparent:true,forceSinglePass:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
     blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.DstColorFactor,blendDst:T.ZeroFactor,
     blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
     vertexShader:"varying vec2 vShadowUv;void main(){vShadowUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",

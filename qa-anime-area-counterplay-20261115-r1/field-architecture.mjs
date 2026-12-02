@@ -1,4 +1,4 @@
-import {keepRelief} from "./keep-light.mjs?v=canyon-eaves-batch1";
+import {keepRelief} from "./keep-light.mjs?v=canyon-lane-read1";
 // One sheet supplies sunlit limestone, jade tile, lacquer, paving and the red team's tile dye.
 export const stone=0,jadeTile=1,timber=2,paving=3,plain=4,clayTile=5,slate=6,flagFace=7;
 export function addUv(array,cell,u,v){
@@ -63,7 +63,8 @@ export function architectureArt(T){
         for(const name of Object.keys(range.attributes))range.deleteAttribute(name);
         range.dispose();
       }
-      parts.full.dispose();parts.ruin.dispose();
+      for(const name of Object.keys(parts.compact.attributes))parts.compact.deleteAttribute(name);
+      parts.compact.dispose();parts.full.dispose();parts.ruin.dispose();
     }
     keepModels.clear();shade.dispose();pending.clear();if(sheet)sheet.dispose();else blank.dispose();
   }};

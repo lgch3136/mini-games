@@ -135,29 +135,43 @@ function rally(unit,position){
 export function basicShotSpeed(unit) {
   if (unit.kind === "tower") return 13;
   if (unit.formation === "ranged" || unit.formation === "siege") return 19;
-  return unit.kind === "hero" && [1, 2, 3].includes(unit.hero) ? 19 : 0;
+  return unit.kind === "hero" && (unit.hero===1||unit.hero===2||unit.hero===3) ? 19 : 0;
 }
 function flight(source, target, speed) {
   return speed ? Math.max(0, far(source, target) - target.radius) / speed : 0;
 }
-function waveHealth(match, actor, target, arrival) {
+function survivesWindup(match,ally,remaining){
+  let hp=ally.hp+(ally.shield||0);
+  for(const shot of match.projectiles||[]){
+    if(shot.team===ally.team||shot.target!==ally.id||shot.ttl<=0)continue;
+    const eta=Math.max(0,shot.delay||0)+flight(shot,ally,shot.speed);
+    if(eta<=remaining&&eta<=shot.ttl)hp-=shot.damage;
+  }
+  return hp>0;
+}
+function waveHealth(match, actor, target, arrival, committedOnly=false) {
   let onHit = target.hp + (target.shield || 0), shortlyAfter = onHit;
   function count(damage, time) {
     if (time <= arrival) onHit -= damage;
     if (time <= arrival + .40) shortlyAfter -= damage;
   }
-  for (const shot of match.projectiles) {
+  for (const shot of match.projectiles || []) {
     if (shot.team !== actor.team || shot.target !== target.id || shot.ttl <= 0) continue;
     const time = Math.max(0, shot.delay || 0) + flight(shot, target, shot.speed);
     if (time <= shot.ttl) count(shot.damage, time);
   }
+  let reliable=onHit;
   for (const ally of match.units) {
     if (ally.team !== actor.team || ally === actor || !alive(ally) || ally.stun > 0) continue;
     const swing = ally.action;
+    if (swing?.target !== target.id && ally.waveShotTarget !== target.id) continue;
     if (far(ally, target) > ally.range + target.radius) continue;
     if (swing && swing.target === target.id && swing.kind === "attack" && !swing.resolved) {
-      count(basicDamage(ally), Math.max(0, swing.windup - swing.elapsed) + flight(ally, target, basicShotSpeed(ally)));
-    } else if (ally.waveShotTarget === target.id && match.time - ally.waveShotAt <= ally.interval + .15 &&
+      const windup=Math.max(0,swing.windup-swing.elapsed),impact=windup+flight(ally,target,basicShotSpeed(ally));
+      const damage=basicDamage(ally);
+      count(damage,impact);
+      if(committedOnly&&impact<=arrival&&survivesWindup(match,ally,windup))reliable-=damage;
+    } else if (!committedOnly && ally.waveShotTarget === target.id && match.time - ally.waveShotAt <= ally.interval + .15 &&
                (!swing || swing.kind === "attack" && swing.target === target.id)) {
       // An ally that kept attacking this minion may swing again. Use that less
       // certain prediction only to hold the attack, never to claim a guaranteed kill.
@@ -166,7 +180,16 @@ function waveHealth(match, actor, target, arrival) {
       if (next <= arrival + .40) shortlyAfter -= basicDamage(ally);
     }
   }
-  return {onHit, shortlyAfter};
+  return {onHit, shortlyAfter, reliable};
+}
+
+// A manual last hit counts the shots already in flight and committed windups.
+// The AI's optional prediction of a future swing lives in shortlyAfter only.
+export function basicImpactWindow(match,actor,target,windup){
+  const action=actor.action;
+  const recovery=action?Math.max(0,action.duration-action.elapsed):0;
+  const arrival=Math.max(actor.cd||0,actor.stun||0,recovery)+windup+flight(actor,target,basicShotSpeed(actor));
+  return waveHealth(match,actor,target,arrival,true);
 }
 // Pick an actual step away from the opponent when the basic attack leaves the hand.
 // A moving friendly frontline is a useful rendezvous after the trade, not the destination of this step.

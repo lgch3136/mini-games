@@ -1,4 +1,5 @@
 import {basicDamage} from "./river-supplies.mjs?v=canyon-bank-grove2";
+import {basicImpactWindow} from "./estuary-lanes.mjs?v=canyon-lane-read1";
 const skillSlots = { q: 0, e: 1, r: 2 };
 export const attackKeys = { KeyJ: "attack", KeyK: "farm", KeyL: "siege" };
 export const isAttack = key => key === "attack" || key === "farm" || key === "siege";
@@ -26,11 +27,12 @@ export function heldAttacks() {
 }
 
 // The three buttons consult the same range, visibility, and structure protection in one pass.
-export function basicTargets(match, hero, intent, towerFirst, marked, targetable) {
+export function basicTargets(match, hero, intent, towerFirst, marked, targetable, windup=.18) {
   let primary = null, farm = null, tower = null, explicit = null, laneMark = null;
   let touchLock = null;
   let rank = Infinity, vital = Infinity, near = Infinity, farmRank = Infinity, farmHP = Infinity;
   let farmDistance = Infinity, towerDistance = Infinity;
+  let incomingKill=false;
   const strike = basicDamage(hero);
   for (const unit of match.units) {
     if (unit.team === hero.team || unit.dead || unit.hp <= 0) continue;
@@ -45,10 +47,15 @@ export function basicTargets(match, hero, intent, towerFirst, marked, targetable
     const fraction = unit.hp / Math.max(1, unit.maxHp);
     if (building && distance < towerDistance) { tower = unit; towerDistance = distance; }
     if (unit.kind === "minion" || unit.kind === "keeper" || unit.kind==="camp") {
-      const category = unit.kind !== "minion" ? 2 : effectiveHP <= strike ? 0 : 1;
-      if (category < farmRank || category === farmRank &&
-          (effectiveHP < farmHP || effectiveHP === farmHP && distance < farmDistance)) {
-        farm = unit; farmRank = category; farmHP = effectiveHP; farmDistance = distance;
+      const minion=unit.kind==="minion";
+      const window=minion?basicImpactWindow(match,hero,unit,windup):null;
+      const impactHP=window?window.onHit:effectiveHP;
+      // Do not light a finishing window that relies on a dying ally releasing a shot.
+      const category=minion?(window.reliable<=strike?0:1):2;
+      if (impactHP<=0) incomingKill=true;
+      else if (category < farmRank || category === farmRank &&
+          (impactHP < farmHP || impactHP === farmHP && distance < farmDistance)) {
+        farm = unit; farmRank = category; farmHP = impactHP; farmDistance = distance;
       }
     }
     let priority = 4, tie = 0;
@@ -62,6 +69,10 @@ export function basicTargets(match, hero, intent, towerFirst, marked, targetable
     }
   }
   match.farmAvailable = !!farm;
+  match.farmCovered = !farm&&incomingKill;
+  const canQueue=!hero.dead&&!(hero.stun>0)&&!(hero.cd>.16)&&
+    (!hero.action||hero.action.duration-hero.action.elapsed<=.16);
+  match.lastHitTargetId=canQueue&&farmRank===0?farm.id:null;
   match.siegeAvailable = !!tower;
   if (!touchLock) match.touchTargetId = null;
   if (intent === "farm") return farm;

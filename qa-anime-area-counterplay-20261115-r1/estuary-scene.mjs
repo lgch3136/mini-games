@@ -2,8 +2,40 @@ import {extent,routes,streams,jungles,homes,keeps,rushes,garden,banks,stoneLandm
 import {addReeds} from "./river-reeds.mjs?v=canyon-bank-grove2";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
 import {terrainPaint} from "./field-mask.mjs?v=river-marching6";
-import {paintedSun} from "./painted-sun.mjs?v=jade-ground2";
-import {spellVertex,battleLight} from "./surface-impact.mjs?v=canyon-timber-bay1";
+import {paintedSun} from "./painted-sun.mjs?v=canyon-refracted-bed1";
+import {spellVertex,battleLight} from "./surface-impact.mjs?v=canyon-lane-read1";
+// A periodic light field for sun refracted onto the bed. Its ridges converge
+// between bent wave fronts, with a narrow focus and a softer shoulder.
+export function riverCausticField(){
+  const size=128,cells=6,tau=Math.PI*2,bytes=new Uint8Array(size*size);
+  let seed=24893;
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+  const sites=Array.from({length:cells*cells},()=>[.15+.70*random(),.15+.70*random()]);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const u=(x+.5)/size,v=(y+.5)/size;
+    const px=cells*u+.25*Math.sin(tau*(u+v))+.13*Math.sin(tau*(2*v-u));
+    const py=cells*v+.26*Math.sin(tau*(u-v)+.7)+.11*Math.sin(tau*(u+2*v));
+    const ix=Math.floor(px),iy=Math.floor(py);
+    let first=Infinity,second=Infinity,ax=0,ay=0,bx=0,by=0;
+    for(let j=iy-1;j<=iy+1;j++)for(let k=ix-1;k<=ix+1;k++){
+      const site=sites[((j+cells)%cells)*cells+(k+cells)%cells];
+      const dx=k+site[0]-px,dy=j+site[1]-py,d=dx*dx+dy*dy;
+      if(d<first){second=first;bx=ax;by=ay;first=d;ax=dx;ay=dy;}
+      else if(d<second){second=d;bx=dx;by=dy;}
+    }
+    const edge=(second-first)/(2*Math.max(.01,Math.hypot(bx-ax,by-ay)));
+    const strength=.66+.34*Math.sin(tau*(u+2*v)+.65*Math.sin(tau*v));
+    const focus=Math.exp(-((edge/.041)**2)),shoulder=Math.exp(-((edge/.107)**2));
+    bytes[y*size+x]=Math.round(255*strength*(.81*focus+.19*shoulder));
+  }
+  return bytes;
+}
+function riverCaustics(T){
+  const tile=new T.DataTexture(riverCausticField(),128,128,T.RedFormat);
+  tile.wrapS=tile.wrapT=T.RepeatWrapping;
+  tile.minFilter=T.LinearMipmapLinearFilter;tile.magFilter=T.LinearFilter;
+  tile.generateMipmaps=true;tile.needsUpdate=true;return tile;
+}
 export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
   let filterLevel=1;
   const p=[],uv=[],kind=[],flat=[],ix=[],flow=[],n=73;
@@ -21,8 +53,8 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
     const y=riverbedHeight(x,z);
     p.push(x,y,z);uv.push(u,1-v);kind.push(wet);
     // End the paving at the bank, including under the separately modelled bridge.
-    road[cell]=Math.round(road[cell]*Math.min(1,Math.max(0,(wet-2.66)/.72)));
     streamCoords(x,z,wet);
+    road[cell]=Math.round(road[cell]*Math.min(1,Math.max(0,(wet-2.66)/.72)));
     flat.push(...fallbacks[bridge&&wet<2.65?2:classes[cell]&3]);
     if(i<n-1&&j<n-1){const a=j*n+i;ix.push(a,a+n,a+1,a+1,a+n,a+n+1);}
   }
@@ -62,7 +94,9 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
   const exposure=new T.Uint8BufferAttribute(new Uint8Array(p.length/3).fill(255),1,true).setUsage(T.DynamicDrawUsage);
   g.setAttribute("exposure",exposure);let lastField=null,fieldRevision=-1;
   const blank=new T.DataTexture(new Uint8Array([205,206,169,255]),1,1);blank.needsUpdate=true;
+  let caustics=null;
   const uniforms={field:{value:blank},ready:{value:0},flags:{value:blank},flagsReady:{value:0},
+    caustics:{value:null},
     time:{value:0},motion:{value:0},...lighting.uniforms};
   const mat=new T.RawShaderMaterial({uniforms,glslVersion:T.GLSL3,toneMapped:false,
     vertexShader:`precision highp float;
@@ -73,7 +107,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
     uniform mat4 modelViewMatrix,projectionMatrix;uniform highp float time,motion;
     ${spellVertex}
     out highp vec2 coord;out lowp vec3 base;out lowp vec3 reflection;
-    out mediump vec3 flowInk;out lowp vec3 castLight;out mediump vec3 shoreInk;
+    out highp vec3 flowInk;out lowp vec3 castLight;out mediump vec3 shoreInk;
     void main(){
       coord=uv;base=fallback;reflection=vec3(0.);sight=exposure;laneCover=paving;
       flowInk=vec3(0.,0.,river);shoreInk=vec3(0.);
@@ -84,23 +118,28 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
         vec2 crest=sin(vec2(along*.88+across*.42-travel*.62,along*2.03+across*.85-travel*.63));
         float leafShade=.5+.5*sin(along*.46+across*.24);
         float depth=1.-smoothstep(.95,3.02,river);
-        reflection=mix(vec3(-.040,-.036,-.012),vec3(-.049,-.009,.013),leafShade)*depth;
-        // Continuous coordinates interpolate across a tile. Only the narrow reflection
-        // and its anti-aliased boundaries need to be resolved at individual pixels.
-        flowInk.x=across*(1.53+.15*crest.x)+along*.29+.62*crest.x+.24*crest.y-travel*.38;
-        flowInk.y=along*.43+across*.21+crest.x*.37+crest.y*.26+travel*.039;
-        float shelter=smoothstep(-.62,.58,crest.x-.51*crest.y+across*.048);
-        shoreInk=vec3((.18+.82*shelter)*(.35+.65*depth),2.28+.075*crest.y,
-          smoothstep(-.46,.68,crest.x+.26*crest.y));
+        reflection=mix(vec3(-.021,.014,.013),vec3(-.043,-.004,.018),leafShade)*depth;
+        // Refraction distorts only the submerged receiver. Dry land, the bridge
+        // surface and the gameplay projection keep their world coordinates.
+        float immersed=1.-smoothstep(1.42,2.54,river);
+        coord+=motion*immersed*(.00066*crest+.00023*crest.yx);
+        #ifdef RIVER_CROSS_LIGHT
+        flowInk.xy=vec2(along*.152+across*.032,across*.194-along*.029)
+          +crest*.023+vec2(travel/128.,-travel/256.);
+        shoreInk.x=.48+.52*smoothstep(2.,5.8,abs(along));
+        #endif
       }
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
     fragmentShader:`precision mediump float;
     uniform sampler2D field;uniform float ready;
     uniform sampler2D flags;uniform float flagsReady;
+    #ifdef RIVER_CROSS_LIGHT
+    uniform sampler2D caustics;uniform highp float time;
+    #endif
     in highp vec2 coord;in lowp vec3 base,reflection;in lowp float sight;out vec4 paint;
     in mediump float laneCover;
-    in mediump vec3 flowInk;in lowp vec3 castLight;in mediump vec3 shoreInk;
+    in highp vec3 flowInk;in lowp vec3 castLight;in mediump vec3 shoreInk;
     void main(){
       // Projected stone shadow shares the ordinary ground fetch. Alpha is
       // transmittance for the red channel; unshadowed terrain is exactly opaque.
@@ -124,15 +163,15 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
         colour=mix(colour,stone,cover);
       }
       vec3 daylight=colour+reflection;
-      if(flowInk.z<3.10){
-        float edge=max(.041,fwidth(flowInk.x)*.8);
-        float groups=1.-2.*abs(fract(flowInk.y)-.5);
-        float glimmer=(1.-smoothstep(.026,.026+edge,abs(fract(flowInk.x)-.5)))*
-          smoothstep(.57,.93,groups)*shoreInk.x;
-        float wetLip=(1.-smoothstep(.035,.20,abs(flowInk.z-shoreInk.y)))*shoreInk.z;
-        float pool=1.-smoothstep(2.65,3.08,flowInk.z);
-        daylight+=pool*((vec3(.075,.111,.103)+castLight*.18)*glimmer+vec3(.105,.107,.080)*wetLip);
+      #ifdef RIVER_CROSS_LIGHT
+      highp vec2 flowDx=dFdx(flowInk.xy),flowDy=dFdy(flowInk.xy);
+      if(flowInk.z<2.75){
+        highp vec2 crossed=flowInk.yx*.69+vec2(time/128.,-time/64.)+.37;
+        float ripple=textureGrad(caustics,crossed,flowDx.yx*.69,flowDy.yx*.69).r;
+        float lit=(1.-smoothstep(2.26,2.75,flowInk.z))*smoothstep(.61,.99,bed.a);
+        daylight+=vec3(.047,.073,.058)*ripple*lit*shoreInk.x;
       }
+      #endif
       float shelter=1.-bed.a;
       daylight*=vec3(bed.a,1.-.73*shelter,1.-.49*shelter);
       daylight+=castLight*(.11+.30*colour);
@@ -187,8 +226,10 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
           image.colorSpace=T.NoColorSpace;image.anisotropy=filterLevel;bind(image);
         }).catch(()=>{});
       }
+      const riverImage=new URL("./assets/canyon-willow-ground.webp",import.meta.url).href;
+      const bedURL=riverImage.startsWith("data:")?riverImage:riverImage+"?v=refracted-bed1";
       loading=Promise.all([
-        load(new URL("./assets/canyon-willow-ground.webp",import.meta.url).href,image=>{
+        load(bedURL,image=>{
           texture=image;uniforms.field.value=image;uniforms.ready.value=1;
         }),
         load(new URL("./assets/canyon-sunlit-flags.webp",import.meta.url).href,image=>{
@@ -205,8 +246,13 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
     if(texture&&texture.anisotropy!==level){texture.anisotropy=level;texture.needsUpdate=true;}
     const slabFilter=level>=4?2:1;
     if(flagTexture&&flagTexture.anisotropy!==slabFilter){flagTexture.anisotropy=slabFilter;flagTexture.needsUpdate=true;}
-  },setTier:tier=>sun.tier(tier),tick(time,tier){uniforms.time.value=time%2048;uniforms.motion.value=tier<2?1:0;},
-  dispose(){closed=true;mesh.removeFromParent();g.dispose();texture?.dispose();flagTexture?.dispose();blank.dispose();sun.dispose();mat.dispose();}};
+  },setTier(tier){
+    if(tier===0&&!caustics){caustics=riverCaustics(T);uniforms.caustics.value=caustics;}
+    sun.tier(tier);
+    if(tier!==0&&caustics){caustics.dispose();caustics=null;uniforms.caustics.value=null;}
+  },
+  tick(time,tier){uniforms.time.value=time%2048;uniforms.motion.value=tier<2?1:0;},
+  dispose(){closed=true;mesh.removeFromParent();g.dispose();texture?.dispose();flagTexture?.dispose();caustics?.dispose();blank.dispose();sun.dispose();mat.dispose();}};
 }
 export function estuaryStonework(T){
   const p=[],c=[],palette=new Map();
@@ -275,7 +321,7 @@ export function estuaryStonework(T){
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}));
   mesh.userData.cull=fieldVisibility(T,g);return mesh;
 }
-export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=canyon-timber-bay1";
+export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=canyon-lane-read1";
 export function fieldMini(ctx,width,height){
   const map=v=>(v+extent)/(2*extent),x=v=>map(v)*width,z=v=>map(v)*height,unit=width/(2*extent);
   const land=ctx.createRadialGradient(width*.45,height*.52,0,width*.5,height*.5,width*.71);

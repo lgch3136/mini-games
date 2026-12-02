@@ -114,6 +114,46 @@ for corners,centre in zip(facets,centres):
 relief=np.asarray(under).astype(np.float32)-128
 visibility=(1-smooth(2.5,2.96,river))*(.30+.52*smooth(.32,2.1,river)+.27*(1-smooth(2.5,5.6,lane)))
 ground+=(relief*visibility)[...,None]*rgb([.72,1.03,.92])
+
+# Focused sunlight is part of the bed's diffuse field. The ordinary material
+# reads ground, light and contact in its existing texture fetch. Use the same
+# periodic wave field as the optional moving high-detail reflection.
+def bake_water_light():
+    rows,cols=np.nonzero(river<2.94)
+    x=cols/S-36;z=rows/S-36
+    pts=np.array([[p["x"],p["z"]] for p in world["river"]],dtype=float)
+    best=np.full(x.size,np.inf);along=np.zeros_like(x);across=np.zeros_like(x)
+    distance=0.;centre=0.;centre_sq=np.inf
+    for a,b in zip(pts[:-1],pts[1:]):
+        dx,dz=b-a;length=math.hypot(dx,dz)
+        if length==0:continue
+        xx=x-a[0];zz=z-a[1];t=np.clip((xx*dx+zz*dz)/(length*length),0,1)
+        sq=(xx-t*dx)**2+(zz-t*dz)**2
+        keep=sq<best
+        along[keep]=distance+t[keep]*length;across[keep]=(dx*zz[keep]-dz*xx[keep])/length
+        best[keep]=sq[keep]
+        mid=np.clip(-np.dot(a,b-a)/(length*length),0,1);mid_sq=np.sum((a+mid*(b-a))**2)
+        if mid_sq<centre_sq:centre_sq=mid_sq;centre=distance+mid*length
+        distance+=length
+    along-=centre
+    sample=subprocess.check_output(["node","--input-type=module","-e",
+        "import {riverCausticField} from './estuary-scene.mjs';process.stdout.write(riverCausticField());"],cwd=ROOT)
+    tile=np.frombuffer(sample,np.uint8).reshape(128,128)
+    roll=np.sin(.88*along+.42*across-1.86);cross=np.sin(2.03*along+.85*across-1.89)
+    u=((.152*along+.032*across+.023*roll+3/128)*128-.5)%128
+    v=((.194*across-.029*along+.023*cross-3/256)*128-.5)%128
+    ix=np.floor(u).astype(int);iy=np.floor(v).astype(int);fx=u-ix;fy=v-iy
+    low=tile[iy,ix]*(1-fx)+tile[iy,(ix+1)%128]*fx
+    high=tile[(iy+1)%128,ix]*(1-fx)+tile[(iy+1)%128,(ix+1)%128]*fx
+    focus=(low*(1-fy)+high*fy)/255
+    shore=river[rows,cols];shelf=smooth(.12,1.64,shore);pool=1-smooth(2.34,2.93,shore)
+    quiet=.46+.54*smooth(1.6,3.1,lane[rows,cols])
+    rim=(1-smooth(.025,.16,np.abs(shore-2.34-.082*cross)))*(.65+.35*roll)
+    glow=focus*(.32+.68*shelf)*quiet
+    ground[rows,cols]+=pool[:,None]*(shelf[:,None]*rgb([7.7,11.7,10.2])+
+        glow[:,None]*rgb([36.,49.,40.])+rim[:,None]*rgb([30.,34.,25.]))
+
+bake_water_light()
 canvas=Image.fromarray(np.uint8(np.clip(ground,0,255)));draw=ImageDraw.Draw(canvas)
 del ground,visibility,relief
 

@@ -169,7 +169,7 @@ export function towerSight(T, node, stencil) {
     material.stencilFuncMask=fighterBit;
     material.stencilWriteMask=0;
   }
-  const faces=stencil?foregroundFaces(T,node.geometry):null;
+  let faces=stencil?foregroundFaces(T,node.geometry):null;
   let nearest=null, coating=null, active=false;
   function borrowedMesh(name, mat, order) {
     const mesh=new T.Mesh(faces?faces.geometry:node.geometry,mat);
@@ -214,11 +214,20 @@ export function towerSight(T, node, stencil) {
     coating.receiveShadow=node.receiveShadow;
   }
   return {
+    geometry(next){
+      if(next===node.geometry)return;
+      node.geometry=next;
+      faces?.dispose();
+      faces=stencil?foregroundFaces(T,next):null;
+      if(nearest)nearest.geometry=next;
+      if(coating)coating.geometry=next;
+    },
     clear(){ faces?.begin();soft?.clear(); },
     add(actor,ground,camera,canvas){ if(faces)faces.add(actor,ground,camera);else soft.add(actor,ground,camera,canvas); },
     set(needed,unit,ground,scale){
       if(needed&&faces)needed=faces.select(unit,ground,scale);
       if(needed && !nearest)prepare();
+      if(needed&&faces){nearest.geometry=faces.geometry;coating.geometry=faces.geometry;}
       if(needed && coating)coating.material.map=material.map;
       if(active===needed)return;
       active=needed;

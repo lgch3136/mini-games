@@ -1,8 +1,8 @@
-import {joinStandingKeep} from "./standing-keep.mjs?v=canyon-eave-batch1";
-import {bindKeepFinish} from "./keep-light.mjs?v=canyon-eaves-batch1";
-import {pavilionRoof} from "./pavilion-roof.mjs?v=canyon-eaves-batch1";
-import {addUv,stone,jadeTile,timber,plain,clayTile,indexStoneFaces} from "./field-architecture.mjs?v=canyon-eaves-batch1";
-import {towerSight} from "./tower-sight.mjs?v=canyon-eave-batch1";
+import {joinStandingKeep} from "./standing-keep.mjs?v=canyon-lane-read1";
+import {bindKeepFinish} from "./keep-light.mjs?v=canyon-lane-read1";
+import {pavilionRoof} from "./pavilion-roof.mjs?v=canyon-lane-read1";
+import {addUv,stone,jadeTile,timber,plain,clayTile,indexStoneFaces} from "./field-architecture.mjs?v=canyon-lane-read1";
+import {towerSight} from "./tower-sight.mjs?v=canyon-lane-read1";
 
 // Local heights of the socket, widest facet, shoulder and tip; followed by radius and model scale.
 const towerLenses=[
@@ -51,6 +51,7 @@ function mountKeepPart(T,parent,geometry,art,slot,lamp,team,roof=false){
 
 function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
   const part=()=>({pos:[],rgb:[],uv:[],finish:[],smooth:[]});
+  const roofRanges=[];
   const masonry=part(),tiles=part(),ruin=part();let surface=masonry;
   const palette=new Map();
   const colors=team
@@ -65,6 +66,7 @@ function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
   const limestone=new T.Color("#c2b696"),oak=new T.Color("#8b5c3c");
   const glaze=team?[1,.85,.90]:[.64,.80,.87];
   function tri(a,b,c,color,faceUv=null,normals=null) {
+    const start=surface.pos.length/3;
     if(!palette.has(color))palette.set(color,new T.Color(color));
     const tint=palette.get(color);
     if(normals)surface.smooth.push([surface.pos.length/3,normals]);
@@ -93,8 +95,9 @@ function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
       const along=Math.abs(nx)>Math.abs(nz)?p[2]:p[0];
       addUv(surface.uv,cell,.5+(horizontal?p[0]:along)/(core?4.6:3.4),horizontal?.5+p[2]/4.2:1-p[1]/(core?4.65:3.8));
     }
+    return start;
   }
-  function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col);}
+  function quad(a,b,c,d,col){const start=tri(a,b,c,col);tri(a,c,d,col);return start;}
   function ring(x,y,z,rx,rz,n=8,turn=Math.PI/8){
     return Array.from({length:n},(_,i)=>[x+rx*Math.cos(turn+i*2*Math.PI/n),y,z+rz*Math.sin(turn+i*2*Math.PI/n)]);
   }
@@ -126,7 +129,7 @@ function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
   }
   function roof(y,rise,span){
     surface=tiles;
-    pavilionRoof(y,rise,span,colors,tri,quad);
+    pavilionRoof(y,rise,span,colors,tri,quad,(start,end,corners)=>roofRanges.push({start,end,corners}));
     surface=masonry;
   }
   // A continuous turned profile gives the footing a projecting toe and an
@@ -294,7 +297,7 @@ function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
   }
   const frame=mesh(masonry),roofMesh=mesh(tiles,true),debris=mesh(ruin);debris.visible=false;
   frame.material.forceSinglePass=roofMesh.material.forceSinglePass=true;
-  const joined=art?joinStandingKeep(T,parent,frame,roofMesh,art):null;
+  const joined=art?joinStandingKeep(T,parent,frame,roofMesh,art,roofRanges):null;
   return {frame,roofMesh,debris,joined};
 }
 
@@ -311,17 +314,18 @@ export function makeRiverKeep(T,parent,team,core,tier=0,art=null,hasStencil=fals
     frame.visible=roofMesh.visible=debris.visible=false;
     frame.material.forceSinglePass=roofMesh.material.forceSinglePass=full.material.forceSinglePass=true;
     full.name="完整守塔";
-    model={frame,roofMesh,debris,joined:{mesh:full}};
+    model={frame,roofMesh,debris,joined:{mesh:full,compact:geometry.compact}};
   }else{
     model=buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp);
     if(cache){
       const parts={wall:model.frame.geometry,roof:model.roofMesh.geometry,
-        ruin:model.debris.geometry,full:model.joined.mesh.geometry};
+        ruin:model.debris.geometry,full:model.joined.mesh.geometry,compact:model.joined.compact};
       for(const part of Object.values(parts))part.userData.keepShared=true;
       cache.set(key,parts);
     }
   }
   const {frame,roofMesh,debris,joined}=model;
+  const detailed=joined?.mesh.geometry;
   const sight=joined?towerSight(T,joined.mesh,hasStencil):null;
   let lastTime=-1;
   function fade(node,target,dt){
@@ -333,11 +337,19 @@ export function makeRiverKeep(T,parent,team,core,tier=0,art=null,hasStencil=fals
     mat.opacity=value;
   }
   return {dispose(){ sight?.dispose();if(!cache)joined?.disposeViews(); },
-    update(unit,hero,time,camera,subjects,floor,view=null,canvas=null){
+    update(unit,hero,time,camera,subjects,floor,view=null,canvas=null,quality=0){
     const fallen=unit.dead,phase=fallen?Math.min(1,Math.max(0,(time-(unit.fallenAt??time))/.72)):0;
     lamp.value=core?0:towerCharge(unit);
     const dt=lastTime<0||time<lastTime?1:time-lastTime;lastTime=time;
     const whole=!!(joined&&!fallen&&camera&&subjects&&floor&&view&&canvas);
+    if(whole){
+      const matrix=view.matrixWorldInverse.elements;
+      const ground=floor(unit.x,unit.z),scale=parent.scale.x;
+      const depth=-(matrix[2]*unit.x+matrix[6]*(ground+1.5*scale)+matrix[10]*unit.z+matrix[14]);
+      const pixels=span*scale*canvas.height*view.projectionMatrix.elements[5]/Math.max(.1,depth);
+      const threshold=joined.mesh.geometry===detailed?86:100;
+      sight.geometry(quality===2||quality===1&&pixels<threshold?joined.compact:detailed);
+    }
     if(joined)joined.mesh.visible=whole;
     frame.visible=roofMesh.visible=!whole&&phase<1;
     debris.visible=fallen&&phase>.16;
