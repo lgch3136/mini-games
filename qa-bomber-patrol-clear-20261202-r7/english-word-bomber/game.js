@@ -254,7 +254,10 @@ function gateObservedLeg(enemy){
  if((enemy.row<5||enemy.row>7)||next[1]<5||next[1]>7||cellBlocked(...next))return null;
  const distToNext=(OX+(next[0]+.5)*CELL-enemy.px)*dx+(OY+(next[1]+.5)*CELL-enemy.py)*dy;
  if(!(distToNext>3&&distToNext<CELL-3))return null;
- return {dx,dy,x:enemy.px+36*Math.abs(dy),y:enemy.py-36*Math.abs(dx)};
+ // Keep the upper shaft badge on the far side of P; keep horizontal
+ // chevrons below the crossing so they don't cover the north trap label.
+ const upperVertical=dy!==0&&Math.min(enemy.row,next[1])===5;
+ return {dx,dy,x:enemy.px+(upperVertical?-36:36)*Math.abs(dy),y:enemy.py+36*Math.abs(dx)};
 }
 function drawTileChevron(c,x,y,dx,dy,color,width=2){
  const px=-dy,py=dx;
