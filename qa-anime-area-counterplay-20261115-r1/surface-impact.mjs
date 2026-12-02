@@ -1,4 +1,4 @@
-import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=canyon-lane-read1";
+import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=canyon-armory2";
 // One uniform belongs to each skinned hero; program code stays shared by all ten.
 // Surface character stays in the existing skinned draw. A coat absorbs light, skin keeps a soft shoulder, enamel catches a small crisp reflection.
 export function bindFigureFinish(shader,material){
@@ -12,10 +12,11 @@ export function bindFigureFinish(shader,material){
     float fBand=mix(.78,1.055,smoothstep(-.40,.33,fLit));
     float fEdge=mix(.76,1.,smoothstep(.03,.31,fFacing));
     float fShine=clamp(dot(fN,normalize(fEye+fSun)),0.,1.);
-    float broad=pow(fShine,9.)*(.009+.080*fGloss);
-    float pin=pow(fShine,42.)*(.016+.23*fGloss);
+    float broad=pow(fShine,mix(6.,13.,fGloss))*(.012+.108*fGloss);
+    float pin=pow(fShine,46.)*(.005+.32*fGloss);
     float fRim=(1.-fFacing)*(1.-fFacing)*smoothstep(-.06,.61,fLit)*(.030+.086*fGloss);
-    float bounce=(1.-smoothstep(-.57,.27,fLit))*(.029+.055*fGloss);
+    float sky=clamp(dot(fN,viewMatrix[1].xyz)*.5+.5,0.,1.);
+    float bounce=(1.-smoothstep(-.57,.27,fLit))*(.026+.064*fGloss)+sky*(1.-fFacing)*(.022+.068*fGloss);
     vFigureFinish=vec4(fBand*fEdge,broad+pin,fRim,bounce);`);
   shader.fragmentShader="varying vec4 vFigureFinish;\n"+shader.fragmentShader.replace("#include <tonemapping_fragment>",`
     vec3 fBase=max(gl_FragColor.rgb,vec3(0.));

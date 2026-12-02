@@ -47,7 +47,8 @@ export function architectureArt(T){
     return material;
   }
   return {bind,keepRelief:shade,keepModels,filter(level){filterLevel=level;if(sheet&&sheet.anisotropy!==level){sheet.anisotropy=level;sheet.needsUpdate=true;}},start(){
-    if(!loading&&!closed)loading=new T.TextureLoader().loadAsync(new URL("./assets/canyon-fired-tile.webp",import.meta.url).href).then(atlas=>{
+    const url=new URL("./assets/canyon-fired-tile.webp",import.meta.url).href;
+    if(!loading&&!closed)loading=new T.TextureLoader().loadAsync(url.startsWith("data:")?url:url+"?v=river-seal1").then(atlas=>{
       if(closed){atlas.dispose();return;}
       atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=filterLevel;sheet=atlas;
       for(const material of pending)material.map=atlas;

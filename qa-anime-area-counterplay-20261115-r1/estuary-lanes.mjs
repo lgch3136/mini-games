@@ -1,5 +1,5 @@
-import {basicDamage} from "./river-supplies.mjs?v=canyon-bank-grove2";
-import {commissionRam} from "./river-keeper.mjs?v=canyon-bank-grove2";
+import {basicDamage} from "./river-supplies.mjs?v=canyon-armory2";
+import {commissionRam} from "./river-keeper.mjs?v=canyon-armory2";
 import {routes,homes,keeps,along,measure,nearestLane} from "./estuary-map.mjs?v=canyon-bank-grove2";
 import {visibleTo,groundSeen} from "./river-reeds.mjs?v=canyon-bank-grove2";
 const alive=u=>u&&!u.dead&&u.hp>0;

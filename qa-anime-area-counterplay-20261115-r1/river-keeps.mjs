@@ -1,7 +1,7 @@
 import {joinStandingKeep} from "./standing-keep.mjs?v=canyon-lane-read1";
 import {bindKeepFinish} from "./keep-light.mjs?v=canyon-lane-read1";
 import {pavilionRoof} from "./pavilion-roof.mjs?v=canyon-lane-read1";
-import {addUv,stone,jadeTile,timber,plain,clayTile,indexStoneFaces} from "./field-architecture.mjs?v=canyon-lane-read1";
+import {addUv,stone,jadeTile,timber,plain,clayTile,indexStoneFaces} from "./field-architecture.mjs?v=canyon-armory2";
 import {towerSight} from "./tower-sight.mjs?v=canyon-lane-read1";
 
 // Local heights of the socket, widest facet, shoulder and tip; followed by radius and model scale.

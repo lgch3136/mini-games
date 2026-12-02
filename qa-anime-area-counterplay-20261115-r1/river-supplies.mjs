@@ -1,13 +1,6 @@
 import {visibleTo} from "./river-reeds.mjs?v=canyon-bank-grove2";
 
-const gear = {
-  boots:    {name:"渡风履",  price:[20,80],   detail:["移动速度 +18%","移速加成提高至 25%"]},
-  coat:     {name:"守楼甲",  price:[20,90],   detail:["最大生命 +75","再增加 105 最大生命"]},
-  blade:    {name:"听潮刃",  price:[55,112],  detail:["普攻伤害 +14","再增加 16 普攻伤害"]},
-  focus:    {name:"流光佩",  price:[58,108],  detail:["技能冷却缩短 16%","冷却缩减提高至 24%"]},
-  standard: {name:"先登旗",  price:[76,125],  detail:["附近兵线攻塔伤害 +32%","兵线攻塔加成提高至 48%"]}
-};
-const builds = [["boots","blade","standard"],["boots","focus","standard"],["focus","boots","coat"],["focus","blade","boots"],["coat","blade","standard"]];
+import {gear,shelves,buildFor,describe,recipe,nextGoal,offer,gearTotals,equip} from "./gear-catalog.mjs?v=canyon-armory2";
 const ascent = [0,30,74,126,192,270,360,464,580,710,856,1018,1196,1390,1600];
 const alive = u => u && !u.dead && u.hp > 0;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
@@ -71,16 +64,28 @@ export function prepareBuild(match) {
   teams = [[],[]];
   match.autoSkillSlot ??= -1;
   if (match.autoBuild == null) {
-    match.autoBuild = true;
-    try { match.autoBuild = globalThis.localStorage?.getItem("estuary-auto-shop-v1") !== "off"; } catch {}
+    match.autoBuild = false;
+    try { match.autoBuild = globalThis.localStorage?.getItem("estuary-auto-shop-v1") === "on"; } catch {}
   }
   for (const hero of match.units) {
     if (hero.kind !== "hero" || !teamActor(hero)) continue;
     const old = hero.id === match.playerId ? match : {};
     hero.inventory ??= old.inventory || (old.equipment?[old.equipment]:[]);
-    hero.gearTiers ??= Object.fromEntries(hero.inventory.map(key=>[key,1]));
+    if(!hero.gearStats){
+      const legacy={boots:["sandals","stride"],coat:["ruby","cuirass"],blade:["sword","edge"],focus:["bead","seal"],standard:["pennant","standard"]};
+      if(hero.gearTiers&&hero.inventory.some(k=>legacy[k])){
+        // Old equipment had already changed the live attributes. Undo the historical bonuses once.
+        for(const k of hero.inventory){const tier=hero.gearTiers[k]||1;
+          if(k==="boots")hero.speed/=tier===2?1.25:1.18;
+          if(k==="blade")hero.damage-=tier===2?30:14;
+          if(k==="coat"){const n=tier===2?180:75;hero.maxHp-=n;if(alive(hero))hero.hp=Math.max(1,hero.hp-n);}
+        }
+        equip(hero,hero.inventory.map(k=>legacy[k]?.[hero.gearTiers[k]===2?1:0]??k).filter(k=>gear[k]));
+        delete hero.gearTiers;
+      }else hero.gearStats=gearTotals(hero.inventory);
+    }
     hero.gold ??= old.gold || 0;
-    hero.earnedGold ??= hero.gold + hero.inventory.reduce((sum,key)=>sum+(gear[key]?.price[0]||0),0);
+    hero.earnedGold ??= hero.gold + hero.inventory.reduce((sum,key)=>sum+(gear[key]?.price||0),0);
     hero.xp ??= old.xp || 0; hero.level ??= old.level || 1;
     hero.kills ??= old.soloKills || 0; hero.deaths ??= old.deaths || 0;
     hero.assists ??= 0; hero.lastHits ??= old.lastHits || 0;
@@ -183,55 +188,45 @@ export function basicDamage(hero) {
   return hero.damage * (1+.055*((hero.level||1)-1));
 }
 
-function nextItem(hero) {
-  const order=builds[hero.hero] || builds[0];
-  if (hero.inventory.length<3) {
-    const empty=order.find(key=>!hero.gearTiers[key]);
-    if (empty) return empty;
-  }
-  // A manually assembled kit keeps all three pieces. Improve the combat item first.
-  return [...order.filter(key=>key!=="boots"),...hero.inventory].find(key=>hero.gearTiers[key]===1);
-}
-function purchase(match,hero,key) {
-  const item=gear[key];
-  if (!item || match.result) return false;
-  const tier=hero.gearTiers[key]||0;
-  if (tier>=2 || (!tier && hero.inventory.length>=3) || hero.gold<item.price[tier]) return false;
-  hero.gold-=item.price[tier];
-  if (!tier) hero.inventory.push(key);
-  hero.gearTiers[key]=tier+1;
-  if (key==="boots") hero.speed*=tier?1.25/1.18:1.18;
-  if (key==="coat") {
-    const hp=tier?105:75; hero.maxHp+=hp;
-    if (alive(hero)) hero.hp=Math.min(hero.maxHp,hero.hp+hp);
-  }
-  if (key==="blade") hero.damage+=tier?16:14;
-  if (key==="focus") hero.haste=tier?.24:.16;
-  if (key==="standard") hero.siegeBanner=true;
-  if (hero.id===match.playerId) {
+function purchase(match,hero,key){
+  const item=gear[key],plan=recipe(hero,key);
+  if(!item||!plan.fits||match.result||hero.gold<plan.cost)return false;
+  const consumed=new Set(plan.used);
+  const inventory=hero.inventory.filter((_,i)=>!consumed.has(i));
+  inventory.splice(plan.used.length?Math.min(...plan.used):inventory.length,0,key);
+  hero.gold-=plan.cost;equip(hero,inventory);
+  if(hero.preorder===key)hero.preorder=null;
+  if(hero.id===match.playerId){
     match.lastPurchase=match.time;
-    match.coinNotice={text:(tier?"进阶 · ":"已装备 ")+item.name,until:match.time+2.25};
-    match.events.push({type:"buy",id:++match.eventSeq,source:hero.id,team:hero.team,x:hero.x,z:hero.z,gear:key,price:item.price[tier],ttl:1});
+    match.coinNotice={text:(plan.used.length?"已合成 ":"已装备 ")+item.name,until:match.time+2.25};
+    match.events.push({type:"buy",id:++match.eventSeq,source:hero.id,team:hero.team,x:hero.x,z:hero.z,gear:key,price:plan.cost,ttl:1});
   }
-  syncLocal(match,hero);
-  match.rosterRevision=(match.rosterRevision||0)+1;
-  return true;
+  syncLocal(match,hero);match.rosterRevision=(match.rosterRevision||0)+1;return true;
 }
-export function buySupply(match,key) {
-  prepareBuild(match);const hero=player(match);
-  return !!hero && Object.hasOwn(gear,key) && purchase(match,hero,key);
+export function buySupply(match,key){
+  if(!match||!Object.hasOwn(gear,key))return false;prepareBuild(match);return purchase(match,player(match),key);
 }
-function buyRecommended(match,hero=player(match)) {
-  if (!hero || hero.id===match.playerId && !match.autoBuild || hero.kitComplete) return;
-  for (;;) {
-    const key=nextItem(hero);
-    if (!key) {hero.kitComplete=true;return;}
-    if (!purchase(match,hero,key)) return;
+export function openFieldEconomy(match){
+  for(const hero of match.units)if(hero.kind==="hero")hero.gold=hero.earnedGold=300;
+  for(const team of prepareBuild(match))for(const hero of team)buyRecommended(match,hero);
+}
+export function sellSupply(match,slot){
+  if(!match||match.result)return false;prepareBuild(match);
+  const hero=player(match);if(typeof slot==="string")slot=hero.inventory.indexOf(slot);
+  if(!Number.isInteger(slot)||slot<0||slot>=hero.inventory.length)return false;
+  const item=gear[hero.inventory[slot]],refund=Math.floor(item.price*.60);
+  equip(hero,hero.inventory.filter((_,i)=>i!==slot));hero.gold+=refund;
+  match.lastPurchase=match.time;match.coinNotice={text:"已出售 "+item.name+" · +"+refund+" 金币",until:match.time+2.25};
+  syncLocal(match,hero);match.rosterRevision=(match.rosterRevision||0)+1;return true;
+}
+function buyRecommended(match,hero=player(match)){
+  if(!hero||hero.id===match.playerId&&!match.autoBuild)return;
+  for(let i=0;i<16;i++){
+    const next=offer(hero);if(!next||!purchase(match,hero,next.key))return;
   }
 }
-
 function award(match,hero,coins,xp,reason) {
-  hero.gold+=coins; hero.earnedGold+=coins; hero.xp+=xp;
+  coins*=10;hero.gold+=coins; hero.earnedGold+=coins; hero.xp+=xp;
   const before=hero.level;
   while (hero.level<ascent.length && hero.xp>=ascent[hero.level]) hero.level++;
   if (hero.level>before) {
@@ -243,7 +238,7 @@ function award(match,hero,coins,xp,reason) {
     if (alive(hero)) match.events.push({type:"level",id:++match.eventSeq,source:hero.id,sourceKind:"hero",sourceTeam:hero.team,
       team:hero.team,x:hero.x,z:hero.z,level:hero.level,ttl:.65});
   }
-  if (hero.id===match.playerId && reason) match.coinNotice={text:reason+" +"+coins+" 铜钱",until:match.time+1.45};
+  if (hero.id===match.playerId && reason) match.coinNotice={text:reason+" +"+coins+" 金币",until:match.time+1.45};
   buyRecommended(match,hero);
   syncLocal(match,hero);
   match.rosterRevision=(match.rosterRevision||0)+1;
@@ -267,7 +262,7 @@ function shareWave(match,team,killer,fallen) {
   if (taker) {
     taker.lastHits++;
     award(match,taker,10,12,"补刀");
-    if (taker.id===match.playerId) match.events.push({type:"lastCoin",id:++match.eventSeq,source:taker.id,team:taker.team,x:fallen.x,z:fallen.z,coins:10,ttl:.92});
+    if (taker.id===match.playerId) match.events.push({type:"lastCoin",id:++match.eventSeq,source:taker.id,team:taker.team,x:fallen.x,z:fallen.z,coins:100,ttl:.92});
   }
   const nearby=team.filter(u=>u!==taker && alive(u) && distance(u,fallen)<=6.5);
   const share=nearby.length>1?.72:1;
@@ -290,7 +285,11 @@ function takeDown(match,teams,killer,victim) {
 }
 export function fieldBounty(match,killer,fallen) {
   const teams=prepareBuild(match);
-  if (fallen.kind==="hero") {takeDown(match,teams,killer,fallen);return;}
+  if (fallen.kind==="hero") {
+    if(fallen.id===match.playerId)match.lastDefeat={at:match.time,
+      source:killer?{kind:killer.kind,hero:killer.hero,lane:killer.lane,tier:killer.tier,name:killer.name}:null};
+    takeDown(match,teams,killer,fallen);return;
+  }
   if (!teamActor(killer) || fallen.team===killer.team) return;
   const team=teams[killer.team];
   if (fallen.kind==="minion") {shareWave(match,team,killer,fallen);return;}
@@ -314,7 +313,7 @@ export function laneDamage(match,source,target) {
   if (source?.kind!=="minion" || !teamActor(source) || target.kind!=="tower" && target.kind!=="core") return 1;
   let bonus=1;
   for(const hero of prepareBuild(match)[source.team]) {
-    if(hero.siegeBanner && alive(hero) && distance(hero,target)<=7.4) bonus=Math.max(bonus,hero.gearTiers.standard===2?1.48:1.32);
+    if(hero.gearStats?.aura && alive(hero) && distance(hero,target)<=7.4) bonus=Math.max(bonus,1+hero.gearStats.aura);
   }
   return bonus;
 }
@@ -342,7 +341,7 @@ function setText(node,value) {
   const text=String(value);
   if (node.textContent!==text) node.textContent=text;
 }
-function kitName(hero,key) { return gear[key].name+(hero.gearTiers[key]===2?"Ⅱ":""); }
+function kitName(hero,key) { return gear[key]?.name||key; }
 
 export function fieldScoreboard(getMatch,playing,definitions,releaseInput) {
   const scoreFaceCrop=[[56,35,114,133],[51,32,125,146],[56,49,119,139],[67,68,108,126],[58,27,114,133]];
@@ -388,7 +387,7 @@ export function fieldScoreboard(getMatch,playing,definitions,releaseInput) {
       setText(rank,"Lv."+hero.level+" · "+hero.lastHits+" 补刀"+(hero.hunts||hero.campsTaken?" · "+(hero.campsTaken||0)+" 野":""));
       setText(items,hero.inventory.map(k=>kitName(hero,k)).join(" · ") || "尚未购装");
       setText(kda,hero.kills+" / "+hero.deaths+" / "+hero.assists);
-      setText(gold,hero.earnedGold+" 铜钱");
+      setText(gold,hero.earnedGold+" 金币");
     }
   }
   function close() { if(panel.open) panel.close(); }
@@ -408,59 +407,104 @@ export function fieldScoreboard(getMatch,playing,definitions,releaseInput) {
   return {paint,toggle,close,isOpen:()=>panel.open};
 }
 
-export function fieldOutfitter(getMatch,playing,dirty,definitions){
-  const open=document.getElementById("field-supplies"),panel=document.getElementById("field-stock");
-  const caption=document.getElementById("purse-line"),place=document.getElementById("field-counter");
-  const results=document.getElementById("field-kit-note"),buy=[...panel.querySelectorAll("[data-gear]")];
-  const auto=panel.querySelector("[data-build]"),owned=panel.querySelector("[data-owned]");
-  const priorityKey=panel.querySelector("[data-train]"),training=panel.querySelector("[data-ranks]");
-  let previous,at=-1;
-  function close(){panel.hidden=true;open.setAttribute("aria-expanded","false");}
-  function paint(force=false){
-    const m=getMatch();
-    if(!m||!playing()||m.result){close();return;}
-    if(previous===m&&!force&&m.time>=at&&m.time-at<.15)return;
-    previous=m;at=m.time;
-    prepareBuild(m);
-    let line=m.coinNotice?.until>m.time?m.coinNotice.text:m.gold+" 铜钱 · 商店 ›";
-    if(caption.textContent!==line)caption.textContent=line;open.classList.toggle("received",m.lastPurchase!=null&&m.time-m.lastPurchase<.62);
-    if(panel.hidden)return;
-    const hero=player(m),next=nextItem(hero),full=m.inventory.length>=3;
-    const state=!next?"三件装备均已进阶":m.autoBuild?"下一件 "+gear[next].name+(hero.gearTiers[next]?"Ⅱ":"")+" · 还差 "+Math.max(0,gear[next].price[hero.gearTiers[next]||0]-m.gold)+" 铜钱":"点选装备购买或进阶，立即生效";
-    const stats=m.gold+" 铜钱 · "+(m.lastHits||0)+" 次补刀";
-    if(place.textContent!==stats)place.textContent=stats;
-    if(results.textContent!==state)results.textContent=state;
-    const bag=m.inventory.length?m.inventory.map(k=>kitName(hero,k)).join(" · "):"装备位 0 / 3";
-    if(owned.textContent!==bag)owned.textContent=bag;
-    auto.setAttribute("aria-pressed",String(m.autoBuild));auto.textContent=m.autoBuild?"自动出装已开":"手动出装";
-    for(const b of buy){
-      const key=b.dataset.gear,tier=hero.gearTiers[key]||0,item=gear[key];
-      b.disabled=tier===2 || !tier&&full || m.gold<item.price[tier];
-      setText(b.querySelector("b"),item.name+(tier?"Ⅱ":""));
-      setText(b.querySelector("span"),item.detail[tier?1:0]);
-      setText(b.querySelector("em"),tier===2?"已进阶":(tier?"进阶 ":"")+item.price[tier]+" 铜钱");
-    }
-    if(priorityKey.value!==String(m.autoSkillSlot))priorityKey.value=String(m.autoSkillSlot);
-    setText(priorityKey.options[1],"自动主升 "+definitions[hero.hero].skills[0]);
-    setText(priorityKey.options[2],"自动主升 "+definitions[hero.hero].skills[1]);
-    setText(training,slots.map((s,i)=>s+" "+hero.skillRanks[i]).join("　")+" · "+skillPoints(hero)+" 点可用");
+export function fieldOutfitter(getMatch,playing,dirty,definitions,onOpen){
+  const id=name=>document.getElementById(name),panel=id("field-stock"),map=id("shop-open"),open=id("field-supplies");
+  const quick=id("quick-gear"),list=id("armory-list"),tabs=id("armory-tabs"),bag=id("armory-bag");
+  const buy=id("armory-buy"),order=id("armory-order"),sell=id("armory-sell"),components=id("armory-recipe");
+  const auto=panel.querySelector("[data-build]"),training=panel.querySelector("[data-train]");
+  const sheet=new URL("./assets/river-armory-icons.webp",import.meta.url).href;
+  document.body.style.setProperty("--armory-art",'url("'+sheet+'")');
+  const allKeys=Object.keys(gear);
+  function icon(node,key){
+    const i=allKeys.indexOf(key);
+    node.style.backgroundPosition=(i%8*100/7)+"% "+(Math.floor(i/8)*100/3)+"%";
   }
-  function toggle(){if(!playing())return;if(panel.hidden){panel.hidden=false;open.setAttribute("aria-expanded","true");paint(true);}else close();}
-  open.addEventListener("click",toggle);
-  panel.querySelector("[data-close]").addEventListener("click",close);
-  priorityKey.addEventListener("change",()=>{
+  const button=(label,action)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=action;return b;};
+  let shelf="plan",selected=null,ownedSlot=-1,prior=null,previousMatch,timestamp=-1;
+  function close(){panel.hidden=true;open.setAttribute("aria-expanded","false");map.setAttribute("aria-expanded","false");}
+  function choose(key,slot=-1){selected=key;ownedSlot=slot;paint(true);}
+  function toggle(){
     if(!playing())return;
-    setPlayerTraining(getMatch(),Number(priorityKey.value));
-    paint(true);dirty();
+    if(!panel.hidden){close();return;}
+    onOpen();panel.hidden=false;open.setAttribute("aria-expanded","true");map.setAttribute("aria-expanded","true");
+    paint(true);
+  }
+  const tabButtons=Object.entries(shelves).map(([key,name])=>{
+    const b=button(name,()=>{shelf=key;selected=null;ownedSlot=-1;paint(true);});
+    tabs.append(b);return [key,b];
   });
-  auto.addEventListener("click",()=>{
-    if(!playing())return;const m=getMatch();prepareBuild(m);m.autoBuild=!m.autoBuild;
-    try{globalThis.localStorage?.setItem("estuary-auto-shop-v1",m.autoBuild?"on":"off");}catch{}
-    if(m.autoBuild)buyRecommended(m);paint(true);dirty();
+  const slots=Array.from({length:6},(_,slot)=>{
+    const b=button("",()=>{const hero=player(getMatch());if(hero.inventory[slot])choose(hero.inventory[slot],slot);});
+    const art=document.createElement("i"),name=document.createElement("span");
+    art.className="armory-icon";b.append(art,name);bag.append(b);return {b,art,name};
   });
-  for(const b of buy)b.addEventListener("click",()=>{
-    if(!playing()||!buySupply(getMatch(),b.dataset.gear)){paint(true);return;}
-    paint(true);close();dirty();
-  });
+  function transact(action){if(playing()&&action()){paint(true);dirty();}}
+  buy.onclick=()=>transact(()=>buySupply(getMatch(),selected));
+  sell.onclick=()=>transact(()=>{const ok=sellSupply(getMatch(),ownedSlot);ownedSlot=-1;return ok;});
+  order.onclick=()=>{
+    if(!playing()||!selected)return;const hero=player(getMatch());
+    hero.preorder=hero.preorder===selected?null:selected;paint(true);dirty();
+  };
+  quick.onclick=()=>transact(()=>{const m=getMatch(),part=offer(player(m));return !!part&&buySupply(m,part.key);});
+  map.onclick=open.onclick=toggle;panel.querySelector("[data-close]").onclick=close;
+  auto.onclick=()=>{if(!playing())return;const m=getMatch();m.autoBuild=!m.autoBuild;
+    try{localStorage.setItem("estuary-auto-shop-v1",m.autoBuild?"on":"off");}catch{}
+    if(m.autoBuild)buyRecommended(m);paint(true);dirty();};
+  training.onchange=()=>{if(playing()){setPlayerTraining(getMatch(),Number(training.value));paint(true);dirty();}};
+  function paint(force=false){
+    const m=getMatch();if(!m||!playing()||m.result){close();quick.hidden=true;return;}
+    if(m!==previousMatch){previousMatch=m;selected=null;ownedSlot=-1;shelf="plan";prior=null;timestamp=-1;}
+    if(!force&&m.time-timestamp<.16)return;timestamp=m.time;
+    prepareBuild(m);const hero=player(m),goal=nextGoal(hero);
+    const notice=m.coinNotice?.until>m.time?m.coinNotice.text:"";
+    const key=[m.gold,hero.inventory.join(","),hero.preorder,shelf,selected,ownedSlot,panel.hidden,m.autoBuild,notice,m.autoSkillSlot,hero.skillRanks.join(","),hero.level].join("|");
+    if(key===prior&&!force)return;prior=key;
+    const suggested=offer(hero,goal);
+    setText(map.querySelector("[data-wallet]"),String(m.gold));map.classList.toggle("can-buy",!!suggested);
+    setText(id("purse-line"),notice||m.gold+" 金币 · 商店 ›");
+    open.classList.toggle("received",m.lastPurchase!=null&&m.time-m.lastPurchase<.62);
+    quick.hidden=!suggested||!panel.hidden;
+    if(suggested){icon(quick.querySelector("i"),suggested.key);setText(quick.querySelector("b"),gear[suggested.key].name);
+      setText(quick.querySelector("small"),String(suggested.cost));quick.setAttribute("aria-label","快捷购买"+gear[suggested.key].name+"，"+suggested.cost+"金币");}
+    if(panel.hidden)return;
+    setText(id("field-counter"),m.gold+" 金币");
+    for(const [k,b] of tabButtons)b.setAttribute("aria-pressed",String(k===shelf));
+    const plan=buildFor(hero);
+    const keys=shelf==="plan"?[...new Set([...(goal?(recipe(hero,goal).missing.filter(k=>!gear[k].parts.length)):[]),...plan])]:allKeys.filter(k=>gear[k].shelf===shelf);
+    if(!selected)selected=goal&&keys.includes(goal)?goal:keys[0];
+    if(ownedSlot>=0&&hero.inventory[ownedSlot]!==selected)ownedSlot=-1;
+    list.replaceChildren(...keys.map(k=>{
+      const item=gear[k],b=button("",()=>choose(k)),art=document.createElement("i"),name=document.createElement("b"),cost=document.createElement("small");
+      art.className="armory-icon";icon(art,k);name.textContent=item.name;cost.textContent=String(recipe(hero,k).cost);
+      b.append(art,name,cost);b.setAttribute("aria-label","查看"+item.name);b.setAttribute("aria-pressed",String(selected===k));
+      b.classList.toggle("pinned",k===hero.preorder);return b;
+    }));
+    const item=gear[selected],bill=recipe(hero,selected);
+    icon(id("armory-emblem"),selected);setText(id("armory-name"),item.name);setText(id("armory-stats"),describe(selected));
+    setText(id("armory-kind"),shelves[item.shelf]+(item.parts.length?" · 合成装":" · 基础装"));
+    const used=new Set(bill.used);components.replaceChildren(...item.parts.map(part=>{
+      const ownedIndex=hero.inventory.findIndex((k,i)=>k===part&&used.has(i));
+      if(ownedIndex>=0)used.delete(ownedIndex);
+      const b=button(gear[part].name+" · "+(ownedIndex>=0?"已持有":gear[part].price),()=>choose(part));
+      if(ownedIndex>=0)b.className="held";return b;
+    }));
+    id("armory-tree").hidden=!item.parts.length;
+    const credit=item.price-bill.cost;
+    setText(id("armory-value"),credit?"总价 "+item.price+" · 已抵 "+credit:"总价 "+item.price);
+    buy.disabled=!bill.fits||m.gold<bill.cost;
+    setText(buy,!bill.fits?(item.shelf==="move"?"已装备鞋类":"装备栏已满"):m.gold<bill.cost?"还差 "+(bill.cost-m.gold):((credit?"合成 ":"购买 ")+bill.cost));
+    order.setAttribute("aria-pressed",String(hero.preorder===selected));setText(order,hero.preorder===selected?"取消预购":"预购");
+    sell.hidden=ownedSlot<0;if(ownedSlot>=0)setText(sell,"出售 +"+Math.floor(item.price*.60));
+    for(const [i,{b,art,name}] of slots.entries()){
+      const k=hero.inventory[i];b.disabled=!k;art.hidden=!k;if(k)icon(art,k);
+      setText(name,k?gear[k].name:"空位");b.setAttribute("aria-label",k?"查看已装备"+gear[k].name:"空装备位");
+      b.setAttribute("aria-pressed",String(ownedSlot===i));
+    }
+    setText(id("field-kit-note"),notice||(hero.preorder?"已预购 "+gear[hero.preorder].name:goal?"下一件 "+gear[goal].name:"推荐出装已完成"));
+    setText(auto,m.autoBuild?"自动出装 开":"自动出装 关");auto.setAttribute("aria-pressed",String(m.autoBuild));
+    if(training.value!==String(m.autoSkillSlot))training.value=String(m.autoSkillSlot);
+    setText(training.options[1],"自动主升 "+definitions[hero.hero].skills[0]);setText(training.options[2],"自动主升 "+definitions[hero.hero].skills[1]);
+    setText(panel.querySelector("[data-ranks]"),hero.skillRanks.join(" / ")+" · "+skillPoints(hero)+" 点可用");
+  }
   return {paint,toggle,close,isOpen:()=>!panel.hidden};
 }

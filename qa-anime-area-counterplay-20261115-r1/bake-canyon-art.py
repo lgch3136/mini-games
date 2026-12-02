@@ -233,6 +233,30 @@ for idx,colour in enumerate(colours):
             x=int(rng.integers(tile));y=int(rng.integers(tile));pts=[(x,y)]
             for k in range(4):pts.append((pts[-1][0]+int(rng.integers(3,13)),pts[-1][1]+int(rng.integers(-5,4))))
             pen.line(pts,fill=tuple(max(0,v-13) for v in colour))
+    if idx==3:
+        # Two currents cut in opposite directions. The geometry keeps a mortar gap
+        # between individual stones, even where one cut crosses several of them.
+        cell=Image.fromarray(np.uint8(np.clip(rgb([128,139,135])+detail[...,None],0,255)))
+        carving=Image.new("L",(tile*3,tile*3));cut=ImageDraw.Draw(carving)
+        def groove(points, width):
+            cut.line([(round(x*3),round(y*3)) for x,y in points],fill=255,width=round(width*3),joint="curve")
+        def bezier(a,b,c,d):
+            return [((1-t)**3*a[0]+3*t*(1-t)**2*b[0]+3*t*t*(1-t)*c[0]+t**3*d[0],
+                     (1-t)**3*a[1]+3*t*(1-t)**2*b[1]+3*t*t*(1-t)*c[1]+t**3*d[1]) for t in np.linspace(0,1,40)]
+        frame=[(96,23),(145,46),(166,75),(166,117),(145,146),(96,169),(47,146),(26,117),(26,75),(47,46),(96,23)]
+        groove(frame,3.1)
+        for turn in (False,True):
+            wave=bezier((40,111),(57,125),(75,71),(106,74))+bezier((106,74),(131,75),(123,100),(110,89))
+            crest=bezier((47,113),(68,119),(78,86),(91,86))
+            for line,width in ((wave,6.2),(crest,2.6)):
+                groove([(192-x,192-y) if turn else (x,y) for x,y in line],width)
+        score=np.asarray(carving.resize((tile,tile),Image.Resampling.LANCZOS),dtype=np.float32)/255
+        raised=np.maximum(0,np.roll(score,(1,-1),(0,1))-score)
+        recessed=np.maximum(0,score-np.roll(score,(1,-1),(0,1)))
+        pigment=rgb([102,134,120])+detail[...,None]*.9
+        fill=score[...,None]*.91
+        face=np.asarray(cell)*(1-fill)+pigment*fill+raised[...,None]*rgb([77,59,31])-recessed[...,None]*rgb([50,48,41])
+        cell=Image.fromarray(np.uint8(np.clip(face,0,255)))
     sheet.paste(cell,((idx%2)*tile,(idx//2)*tile))
 sheet.save(ASSETS/"canyon-fired-tile.webp",quality=88,method=5)
 

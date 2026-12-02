@@ -1,5 +1,5 @@
 import {footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {spellVertex} from "./surface-impact.mjs?v=canyon-lane-read1";
+import {spellVertex} from "./surface-impact.mjs?v=canyon-armory2";
 const barVertex=`precision highp float;
 in vec3 position;in vec4 anchor;in vec3 life;uniform vec4 playerRect;
 uniform mat4 modelViewMatrix,projectionMatrix;out vec2 uv;flat out vec3 status;
@@ -102,7 +102,23 @@ function marchingModel(T,role,compact=false) {
     }
     shell(0,.604,0,.229,.231,.058,.84,leather);
     box(0,.606,.194,.084,.059,.024,gold,0,0,.7);
-    plate([[-.22,.93,-.115],[.22,.93,-.115],[.26,.49,-.195],[.065,.40,-.207],[-.21,.46,-.202]],-.035,12,coat,.83);
+    for(const side of [-1,1]){
+      const long=role===0?.325:.50;
+      const hemY=long+.104,fold=side<0?coat:hem;
+      plate([[side*.208,.955,-.114],[side*.012,.946,-.164],[side*.023,.542,-.241],
+        [side*.151,long,-.263],[side*.257,hemY,-.204]],-.032,12,fold,.86,.09);
+      plate([[side*.25,hemY+.053,-.218],[side*.151,long+.052,-.275],[side*.035,.518,-.258],
+        [side*.151,long+.019,-.277],[side*.251,hemY+.021,-.22]],-.004,12,role===0?gold:teal,role===0?0:.67,.31);
+    }
+    if(role===1){
+      limb([-.15,.55,-.245],[.155,1.064,-.205],.080,leather,0,0,.15,1.15,7);
+      limb([.126,1.015,-.208],[.158,1.071,-.206],.092,bronze,0,0,.47,1.,7);
+      for(const offset of [-.038,.048]){
+        const x=.215+offset,h=1.24+offset;
+        limb([x-.078,h-.165,-.207],[x,h,-.232],.013,wood,0,0,.12,1.,5);
+        plate([[x-.064,h-.116,-.236],[x-.082,h-.036,-.23],[x-.009,h+.016,-.233],[x,h-.039,-.236]],-.008,0,light,0,.13);
+      }
+    }
     shell(0,1.008,.004,.141,.165,.085,.93,dark,9);
     oval(0,1.146,.021,.199,.184,.181,role===0?dark:0xa7775a,9);
     if(role===0){
@@ -203,7 +219,11 @@ const soldierVertex=`precision highp float;
         drive+=part==8?-swing*.72:swing*.18;
         hinge(p,n,vec3(side*.27,.94,0.),drive);
       }else if(part==11){p.z-=swing*.15;p.y-=swing*.034;}
-      else if(part==12){p.z+=march*.025;}
+      else if(part==12){
+        float loose=clamp((.93-p.y)*1.90,0.,1.);
+        p.z-=loose*(.052*abs(march)+.082*march*sign(p.x)+.042*swing);
+        p.x+=.040*loose*march;n.z-=.10*march*sign(p.x)*loose;
+      }
       if(part!=11){
         float bend=part==9?.52:1.;p.x+=march*.030*bend;p.y+=abs(march)*.018*bend;
       }
@@ -218,7 +238,8 @@ const soldierVertex=`precision highp float;
     vec3 enemy=vec3(value*1.26+.12,value*.60+.017,value*.55+.041);
     vec3 base=mix(dye.rgb,enemy,dye.a*mod(anchor.w,2.));
     if(anchor.w>=2.)base=mix(base,vec3(value*1.25+.10,value*.93+.04,value*.5),.38*(1.-dye.a));
-    cloth=base*(.52+.22*sky+.38*lit)+vec3(.18,.14,.094)*pow(max(dot(normalW,halfVec),0.),16.)*binding.y;
+    vec3 indirect=mix(vec3(.41,.45,.50),vec3(.71,.76,.78),sky);
+    cloth=base*(indirect+lit*vec3(.47,.40,.30))+vec3(.46,.38,.26)*pow(max(dot(normalW,halfVec),0.),20.)*binding.y;
     cloth+=spellAt(world,normalW)*(.10+.43*base)*(1.+.24*binding.y);
     cloth=mix(cloth,vec3(1.,.86,.67),bearing.w*.33);finish=binding.y;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);

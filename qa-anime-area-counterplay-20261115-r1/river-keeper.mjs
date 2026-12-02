@@ -70,7 +70,7 @@ export function claimCamp(match,beast,killer){
   camp.knownEmpty[killer.team]=true;
   if(visibleTo(match,1-killer.team,beast))camp.knownEmpty[1-killer.team]=true;
   killer.campsTaken=(killer.campsTaken||0)+1;
-  killer.lastHunt={name:camp.site.name,at:match.time,coins:beast.coins,xp:beast.xp};
+  killer.lastHunt={name:camp.site.name,at:match.time,coins:beast.coins*10,xp:beast.xp};
 }
 export function stepHunt(match,dt,spawn,damage) {
   for(const [index,camp] of match.hunt.camps.entries()){
@@ -131,7 +131,7 @@ export function stepHunt(match,dt,spawn,damage) {
 export function huntCaption(match,me){
   if(me.dead)return "";
   const last=me.lastHunt;
-  if(last&&match.time-last.at<3.2)return last.name+" · +"+last.xp+" 经验　+"+last.coins+" 铜钱";
+  if(last&&match.time-last.at<3.2)return last.name+" · +"+last.xp+" 经验　+"+last.coins+" 金币";
   if(!match.hunt)return "";
   let nearby=null,nearest=4.9;
   for(const camp of match.hunt.camps){

@@ -302,3 +302,40 @@ export function playerFeedback(T,scene,ground,roster=[],showNamedHit=null,markGr
   return {draw,reset,point(x,z,hostile,t){push(hostile?"pick":"walk",x,z,0,t,.43,hostile?"#ff947e":"#b9ffdf");},
     dispose(){sizeWatcher?.disconnect();stateWatcher?.disconnect();layer.remove();scene.remove(mesh);geo.dispose();mat.dispose();}};
 }
+
+export function defeatScreen(panel,heroes,onFall,onReturn){
+  const dial=panel.querySelector(".respawn-dial"),number=panel.querySelector("[data-seconds]");
+  const title=panel.querySelector("[data-title]"),reason=panel.querySelector("[data-reason]"),clock=panel.querySelector("[data-clock]");
+  let fallen=false,end=-1,second=-1;
+  function reset(){
+    fallen=false;end=-1;second=-1;panel.hidden=true;panel.classList.remove("returned");
+    document.body.classList.remove("player-fallen");
+  }
+  function sourceName(k){
+    if(!k)return "战场伤害";
+    if(k.kind==="hero")return heroes[k.hero]?.name||"敌方英雄";
+    if(k.kind==="tower")return (["上路","中路","下路"][(k.lane??0)+1]||"")+([ "外塔","二塔","高地塔"][k.tier]||"防御塔");
+    if(k.kind==="minion")return "敌方小兵";
+    if(k.kind==="core")return "敌方核心";
+    return k.name||"野区守卫";
+  }
+  function paint(match,hero){
+    if(match.result){if(fallen||!panel.hidden)reset();return;}
+    if(hero.dead){
+      if(!fallen){
+        fallen=true;second=-1;end=-1;onFall();
+        document.body.classList.add("player-fallen");panel.classList.remove("returned");panel.hidden=false;
+        title.textContent="你已阵亡";reason.textContent="击败者 · "+sourceName(match.lastDefeat?.source);
+      }
+      const remaining=Math.max(1,Math.ceil(hero.respawn));
+      if(second!==remaining){
+        second=remaining;number.textContent=String(second);
+        clock.textContent=second+" 秒后在泉水复活";dial.style.setProperty("--turn",(360*Math.min(1,second/7))+"deg");
+      }
+    }else if(fallen){
+      fallen=false;end=match.time+1.5;onReturn();document.body.classList.remove("player-fallen");
+      panel.classList.add("returned");title.textContent="已在泉水复活";reason.textContent="移动或施法可重新参战";
+    }else if(end>=0&&match.time>=end){panel.hidden=true;end=-1;}
+  }
+  return {paint,reset};
+}

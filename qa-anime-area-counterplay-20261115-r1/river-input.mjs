@@ -1,5 +1,5 @@
-import {basicDamage} from "./river-supplies.mjs?v=canyon-bank-grove2";
-import {basicImpactWindow} from "./estuary-lanes.mjs?v=canyon-lane-read1";
+import {basicDamage} from "./river-supplies.mjs?v=canyon-armory2";
+import {basicImpactWindow} from "./estuary-lanes.mjs?v=canyon-armory2";
 const skillSlots = { q: 0, e: 1, r: 2 };
 export const attackKeys = { KeyJ: "attack", KeyK: "farm", KeyL: "siege" };
 export const isAttack = key => key === "attack" || key === "farm" || key === "siege";

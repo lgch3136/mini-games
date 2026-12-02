@@ -200,7 +200,7 @@ export function gadgetEffects(T,scene,land,muzzleOf=()=>null){
 // Reuse those arcs on a displaced target. Only a new wave uploads endpoints.
 function airPressure(T,scene,land){
   const capacity=12,expiry=new Float64Array(capacity).fill(-1);
-  const p=[],ink=[],indices=[];
+  const p=[],ink=[],phase=[],indices=[];
   function arc(start,end,radius,width,lag,tail,colour,opacity,segments){
     const first=p.length/3;
     for(let i=0;i<=segments;i++){
@@ -210,6 +210,7 @@ function airPressure(T,scene,land){
         const r=radius*bend+edge*width*(.12+.88*taper);
         p.push(Math.cos(angle)*r,Math.sin(angle)*r,-lag-tail*(1-t));
         ink.push(...colour,opacity*Math.min(1,taper*3));
+        phase.push(tail>0?1:0);
       }
       if(i){const j=first+i*2;indices.push(j-2,j-1,j,j,j-1,j+1);}
     }
@@ -218,9 +219,20 @@ function airPressure(T,scene,land){
   arc(2.59,4.40,.93,.086,.035,0,[.32,.79,.88],.80,7);
   arc(.33,1.93,.74,.065,.11,.80,[.69,.93,.96],.67,8);
   arc(3.41,4.91,.81,.074,.22,.47,[.28,.72,.83],.59,7);
+  arc(4.64,5.68,1.02,.065,.012,0,[.92,1.,1.],.88,7);
+  arc(4.15,6.33,.62,.044,.32,1.12,[.48,.87,.98],.66,10);
+  // Broken radial slivers are uploaded with the wave, and appear at a real contact only.
+  for(const [angle,length] of [[.28,1.69],[1.16,1.35],[2.28,1.73],[3.03,1.49],[4.24,1.54],[5.36,1.83]]){
+    const first=p.length/3,x=Math.cos(angle),y=Math.sin(angle);
+    for(const [r,w,a] of [[.57,0,.25],[.96,-.094,1],[length,0,.05],[.99,.060,.95]]){
+      p.push(x*r-y*w,y*r+x*w,0);ink.push(1,.87,.56,a);phase.push(2);
+    }
+    indices.push(first,first+1,first+2,first,first+2,first+3);
+  }
   const g=new T.InstancedBufferGeometry(),clock={value:0};
   g.setIndex(indices);g.setAttribute("position",new T.Float32BufferAttribute(p,3));
   g.setAttribute("arcInk",new T.Float32BufferAttribute(ink,4));
+  g.setAttribute("wavePart",new T.Uint8BufferAttribute(phase,1));
   const origins=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(T.DynamicDrawUsage);
   const routes=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(T.DynamicDrawUsage);
   g.setAttribute("origin",origins);g.setAttribute("route",routes);g.instanceCount=0;
@@ -228,11 +240,11 @@ function airPressure(T,scene,land){
     side:T.DoubleSide,forceSinglePass:true,toneMapped:false,uniforms:{waveClock:clock},
     vertexShader:`precision highp float;
       uniform mat4 modelViewMatrix,projectionMatrix;uniform float waveClock;
-      in vec3 position;in vec4 origin,route,arcInk;out lowp vec4 colour;
+      in vec3 position;in float wavePart;in vec4 origin,route,arcInk;out lowp vec4 colour;
       void main(){
         bool contact=route.z<0.;float reach=abs(route.z);
         float age=(waveClock-origin.w)/(contact?.19:.25);
-        if(age<0.||age>=1.||(contact&&position.z<-.06)){
+        if(age<0.||age>=1.||(contact&&wavePart==1.)||(!contact&&wavePart==2.)){
           colour=vec4(0.);gl_Position=vec4(2.,2.,2.,1.);return;
         }
         float rise=1.-(1.-age)*(1.-age);
@@ -240,8 +252,13 @@ function airPressure(T,scene,land){
         float tail=contact?.10:min(2.55,reach*.42)*(.32+.68*rise);
         float along=max(0.,front+position.z*tail);
         float radius=contact?(.22+.32*rise):(.21+.54*rise);
-        vec2 ground=origin.xz+route.xy*along+vec2(route.y,-route.x)*position.x*radius;
-        float y=origin.y+route.w*(along/reach)+position.y*radius;
+        vec2 radial=position.xy;
+        if(wavePart==1.){
+          float turn=min(1.25,-position.z)*(.18+.58*rise);
+          radial=vec2(radial.x-radial.y*turn,radial.y+radial.x*turn)*(1.-.25*turn*turn);
+        }
+        vec2 ground=origin.xz+route.xy*along+vec2(route.y,-route.x)*radial.x*radius;
+        float y=origin.y+route.w*(along/reach)+radial.y*radius;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(ground.x,y,ground.y,1.);
         colour=vec4(contact?mix(vec3(.98,.79,.49),vec3(1.,.94,.76),arcInk.r):arcInk.rgb,
           arcInk.a*(1.-age*age)*smoothstep(-.05,.10,age));

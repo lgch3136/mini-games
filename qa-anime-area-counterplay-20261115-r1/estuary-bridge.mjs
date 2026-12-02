@@ -1,6 +1,6 @@
 import {bridgePlan,bridgeCrown,bridgeX,bridgeZ,bridgeRails,rampHeight,shoulderHeight} from "./estuary-map.mjs?v=canyon-bank-grove2";
-import {addUv,stone,flagFace,plain,slate,indexStoneFaces} from "./field-architecture.mjs?v=canyon-lane-read1";
-import {bindLitSurface} from "./surface-impact.mjs?v=canyon-lane-read1";
+import {addUv,stone,flagFace,paving,plain,slate,indexStoneFaces} from "./field-architecture.mjs?v=canyon-armory2";
+import {bindLitSurface} from "./surface-impact.mjs?v=canyon-armory2";
 
 // Rasterize along the field sun (-13,30,10) once. Stone vertices and the river
 // colour map share these depths. The high tier also receives moving fighters.
@@ -109,9 +109,11 @@ export function riverBridge(T,art,lighting){
     const topRing=rim.map(([s,t])=>[s+(mx-s)*2*width/w,t+(mt-t)*2*width/d]);
     const upper=topRing.map(([s,t])=>surface(s,t,top)),lip=rim.map(([s,t])=>surface(s,t,top-width*.76));
     const crop=tileCrops[variant%tileCrops.length];
-    const coords=topRing.map(([s,t])=>[crop[0]+(crop[2]-crop[0])*(s-s0)/w,
+    const panelHalf=end*3/13;
+    const inlay=walk&&surface===deck&&Math.abs(mx)<panelHalf;
+    const coords=topRing.map(([s,t])=>inlay?[.5+s/(2*panelHalf),.5+t/(2*bank)]:[crop[0]+(crop[2]-crop[0])*(s-s0)/w,
       crop[1]+(crop[3]-crop[1])*(t-t0)/d]);
-    for(let i=1;i+1<upper.length;i++)tri(upper[0],upper[i+1],upper[i],cell,tint,[coords[0],coords[i+1],coords[i]],walk);
+    for(let i=1;i+1<upper.length;i++)tri(upper[0],upper[i+1],upper[i],inlay?paving:cell,tint,[coords[0],coords[i+1],coords[i]],walk);
     const lower=walk?null:rim.map(([s,t])=>surface(s,t,bottom));
     for(let i=0;i<rim.length;i++){
       const j=(i+1)%rim.length;

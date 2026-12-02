@@ -1,5 +1,5 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=canyon-march1";
-import {articulate} from "./river-figure.mjs?v=canyon-lane-read1";
+import {articulate} from "./river-figure.mjs?v=canyon-armory2";
 
 const blue=0x078dd0,white=0xfff9ed,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -14,7 +14,7 @@ function robotFace(T) {
   const ctx=canvas.getContext('2d');
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,256);
   const enamel=ctx.createLinearGradient(0,0,0,240);
-  enamel.addColorStop(0,'#40b7df');enamel.addColorStop(.43,'#159dd2');enamel.addColorStop(1,'#206a9e');
+  for(const [latitude,colour] of [[0,'#8ed9ea'],[.16,'#51b9e0'],[.36,'#239dd1'],[.53,'#1087be'],[.69,'#126da8'],[.84,'#277ea9'],[1,'#315e83']])enamel.addColorStop(latitude,colour);
   ctx.fillStyle=enamel;ctx.fillRect(0,0,512,242);
   function oval(x,y,w,h,colour) {
     ctx.fillStyle=colour;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
@@ -176,6 +176,10 @@ export function robotCat(T,team){
   path(hip,pocket,0x747c86,.014);path(hip,[stitch(-.246,.666),stitch(0,.666),stitch(.246,.666)],0x707681,.014);
   ball(hip,0,1.045,.005,.502,.096,.418,0xa3223e,24);
   ball(hip,0,1.068,.012,.509,.083,.419,red,24);
+  const clasp=(x,y)=>[x,y,-.417*Math.sqrt(Math.max(.1,1-(x/.502)**2))-.005];
+  path(hip,[clasp(-.154,1.087),clasp(0,1.096),clasp(.154,1.087)],0x801f31,.022);
+  path(hip,[clasp(-.086,1.042),clasp(-.086,1.095),clasp(0,1.107),clasp(.086,1.095),clasp(.086,1.042),clasp(0,1.034),clasp(-.086,1.042)],0xcd994d,.020);
+  ball(hip,0,1.067,-.429,.018,.031,.014,0xf4ce79,8);
   ball(hip,0,.958,.408,.132,.130,.091,gold,18);
   const bellSurface=(x,y)=>[x,y,.415+.091*Math.sqrt(Math.max(.01,1-(x/.132)**2-((y-.958)/.130)**2))];
   path(hip,[bellSurface(-.103,.977),bellSurface(0,.986),bellSurface(.103,.977)],0xb27716,.017);
