@@ -1,4 +1,4 @@
-import {shotCourse,airTrails} from "./flight-course.mjs?v=canyon-stage3";
+import {shotCourse,airTrails} from "./flight-course.mjs?v=canyon-shaft1";
 import {spellTint} from "./surface-impact.mjs?v=canyon-stage3";
 // Directional bolts, cart shells and hero shots follow the same live simulation positions.
 // Each shape occupies at most one instanced draw regardless of the size of the wave.
@@ -42,7 +42,9 @@ function laneShotGeometry(T,kind){
     taper(.22,.28,.143,.022,"#f0d5a0",8);
   }
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
-  g.setAttribute("color",new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();g.computeBoundingSphere();return g;
+  g.setAttribute("color",new T.Float32BufferAttribute(rgb,3));// The loaded quarrel is 0.49 units long. Keep its shaft, head and fletching the same size in flight.
+  if(kind==="bolt")g.scale(.41,.41,.35);
+  g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
 
 export function towerShotPose(out,shot,target,floor){

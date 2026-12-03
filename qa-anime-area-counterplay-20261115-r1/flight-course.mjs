@@ -8,9 +8,9 @@ export function shotCourse(out,shot,target,floor,socket){
   const left=Math.max(0,length-(target?.radius??v.hitRadius??.4));
   const span=Math.max(.001,travel+left),p=clamp(travel/span),sx=Math.sin(yaw),sz=Math.cos(yaw);
   const tower=v.sourceKind==="tower",caster=v.sourceKind==="hero",cart=form==="siege";
-  const lead=tower?0:cart?.73:caster?.58:.66,lateral=form==="ranged"?.027:0;
+  const lead=tower?0:cart?.73:caster?.58:.46,lateral=form==="ranged"?.027:0;
   const ox=socket?socket.x-v.fromX:sx*lead+sz*lateral,oz=socket?socket.z-v.fromZ:sz*lead-sx*lateral;
-  const y0=socket?.y??(floor(v.fromX,v.fromZ)+(v.muzzleHeight??(cart?.96:caster?1.25:1.05)));
+  const y0=socket?.y??(floor(v.fromX,v.fromZ)+(v.muzzleHeight??(cart?.96:caster?1.25:1.105)));
   const y1=floor(tx,tz)+(target?.copterActive?1.4:v.hitHeight??(target?.kind==="hero"?1.03:target?.formation==="siege"?.82:.69));
   const arc=tower?.16:cart?Math.min(1.45,.18*span):caster?.12:Math.min(.48,.050*span);
   const trim=(1-p)*(1-p),scaled=Math.max(.35,span-lead);
@@ -36,10 +36,10 @@ export function airTrails(T,scene){
   return {begin(){used=0;},add(p,kind,hex){
     if(used>=cap)return;
     const arrow=kind==="bolt",cart=kind==="shell",tower=kind==="tower";
-    const tail=Math.min(arrow?1.12:cart?1.67:tower?1.75:1.32,p.travel*.92);
+    const tail=Math.min(arrow?.90:cart?1.67:tower?1.75:1.32,p.travel*.92);
     if(tail<.075)return;
     colour.setHex(arrow?0xd9e4cc:cart?0xf6b87a:hex,T.LinearSRGBColorSpace);
-    const r=arrow?.041:cart?.135:tower?.082:.094,alpha=arrow?.45:cart?.52:.73;
+    const r=arrow?.023:cart?.135:tower?.082:.094,alpha=arrow?.34:cart?.52:.73;
     const base=used++*(steps+1)*sides;
     for(let j=0;j<=steps;j++){
       const f=j/steps,d=f*tail,rad=r*(1-f*.93)*(j===0?.7:1);
