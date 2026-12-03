@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=celadon7";
+import {bindImpact} from "./surface-impact.mjs?v=studio-gaze3";
 import {footTrack} from "./river-roles.mjs?v=canyon-march1";
 
 function animalSculptor(T,material){

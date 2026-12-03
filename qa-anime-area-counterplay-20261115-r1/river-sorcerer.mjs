@@ -89,14 +89,24 @@ export function sorcererLeg(T,leg,attach,team,side) {
   attach(leg,shoe,0x252d37);
 }
 export function wrappedBlindfold(T,head,attach){
-  const band=sections(T,[[.17,.246,.211],[.184,.251,.215],[.22,.252,.214],[.255,.249,.212],[.279,.243,.204]],
-    28,([y,rx,rz],a,j)=>{
-      const forward=Math.cos(a),ridge=j===1||j===3?.035:0;
-      return [rx*Math.sin(a),y+.025*(1-forward)-.016*Math.cos(a+.45),.029+rz*forward,
-              .78+.15*Math.cos(a-.57)+ridge];
-    });
-  attach(head,band,0x242533);
+  const rows=Array.from({length:17},(_,i)=>i/16);
+  const band=sections(T,rows,72,(v,a)=>{
+    const sn=Math.sin(a),cs=Math.cos(a);
+    const centre=.209+.027*(1-cs)-.013*Math.cos(a+.42);
+    const hem=.049+.006*cs,outer=Math.sin(Math.PI*v);
+    const overlap=v-(.53+.23*sn-.085*Math.cos(2*a));
+    const crease=Math.exp(-(((overlap+.06)/.080)**2));
+    const lip=Math.exp(-((overlap/.068)**2));
+    const soft=.0015*Math.sin(v*15.+2*sn);
+    const depth=.0068*outer+.004*lip-.0026*crease+soft;
+    const radiusX=.246+depth,radiusZ=.211+depth+.023*Math.max(0,cs)**12*(1-v*.57);
+    const shade=.86+.10*cs+.072*lip-.16*crease-.04*(1-outer);
+    return [radiusX*sn,centre+(2*v-1)*hem,.027+radiusZ*cs,shade];
+  });
+  band.userData.fieldGloss=.20;
+  attach(head,band,0x363747);
 }
+
 export function coatMotion(panels,time,phase,weight,action){
   if(panels.length!==3)return;
   const t=action?.elapsed??0,wind=action?.windup??1;

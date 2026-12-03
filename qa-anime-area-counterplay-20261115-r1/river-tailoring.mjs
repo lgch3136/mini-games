@@ -310,6 +310,46 @@ export function sweptLocks(T,hero,head,attach) {
   for(const b of groups)attach(head,geometry(T,b.p,b.ix),b.colour);
 }
 
+// One continuous profile carries the weave from the top of the crown around the brim.
+// The last few rows turn the rim under so its thin edge has a warm reflected colour.
+function strawHat(T,head,attach){
+  const profile=[
+    [.001,.592],[.045,.588],[.095,.582],[.145,.572],[.192,.557],[.229,.539],
+    [.253,.518],[.268,.493],[.278,.461],[.285,.420],[.293,.391],[.302,.367],
+    [.313,.357],[.338,.348],[.370,.344],[.402,.343],[.439,.347],[.472,.352],
+    [.483,.351],[.487,.346],[.482,.341],[.468,.340],[.437,.339],[.399,.337],[.355,.338],[.302,.351]
+  ];
+  const p=[],uv=[],col=[],indices=[],n=80;
+  let distance=0;
+  for(let j=0;j<profile.length;j++){
+    const [radius,level]=profile[j];
+    if(j)distance+=Math.hypot(radius-profile[j-1][0],level-profile[j-1][1]);
+    for(let i=0;i<=n;i++){
+      const angle=i/n*Math.PI*2,s=Math.sin(angle),c=Math.cos(angle),front=Math.max(0,c);
+      const brim=Math.max(0,Math.min(1,(radius-.295)/.19));
+      const radial=radius*(1+.009*Math.sin(3*angle+.47)*brim);
+      const levelWarp=brim*(.033*Math.cos(2*angle-.7)+.012*s+.061*front)+.007*c*(1-brim);
+      p.push(radial*s,level+levelWarp,radial*(.91-.15*brim*front)*c-.012*(1-brim));
+      uv.push(i/n,distance);
+      const underside=j>=20,shade=(underside?.76:.96)+.055*Math.sin(3*angle+.7)+.025*Math.cos(distance*62+angle);
+      col.push(shade*1.06,shade,shade*(underside?.91:.94));
+      if(i&&j){const lo=(j-1)*(n+1)+i-1,hi=lo+n+1;indices.push(lo,hi,lo+1,lo+1,hi,hi+1);}
+    }
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setIndex(indices);g.computeVertexNormals();
+  // Vertices at the UV seam share a normal even when their unwrapped texture coordinates disagree.
+  const normals=g.attributes.normal;
+  for(let j=0;j<profile.length;j++){
+    const first=j*(n+1),last=first+n;
+    const n0=new T.Vector3().fromBufferAttribute(normals,first).add(new T.Vector3().fromBufferAttribute(normals,last)).normalize();
+    normals.setXYZ(first,n0.x,n0.y,n0.z);normals.setXYZ(last,n0.x,n0.y,n0.z);
+  }
+  g.userData.strawWeave=true;g.userData.fieldGloss=-1;attach(head,g,0xe4ba75);
+}
+
+
 // Garment panels have shaped hems and neck openings; they follow the torso into the shared skin.
 export function sewnHeroDetails(T,hero,hip,head,add) {
   function panel(parent,rows,col,gloss=.16){
@@ -354,24 +394,7 @@ export function sewnHeroDetails(T,hero,hip,head,add) {
     seam(head,[[-.097,.279,.257],[-.073,.283,.264],[-.029,.306,.268],[.014,.311,.269],[.034,.294,.27],[.018,.275,.269],[-.016,.279,.268],[-.021,.295,.268],[-.003,.300,.27]],.0064,0x3f4b4b);
     seam(head,[[-.095,.266,.257],[-.073,.283,.266],[-.050,.268,.266],[.052,.268,.263]],.006,0x445250);
   }else if(hero===4){
-    const hat=[];
-    for(const [rad,base] of [[.256,.355],[.34,.345],[.407,.339],[.478,.349],[.485,.346],[.444,.331],[.30,.325]]){
-      hat.push(Array.from({length:43},(_,j)=>{const a=j/42*Math.PI*2;
-        const front=Math.max(0,Math.cos(a));
-        return [rad*Math.sin(a),base+(rad-.25)*(.139*Math.cos(2*a-.6)+.060*Math.sin(a)+.27*front),rad*(.89-.15*front)*Math.cos(a)];}));
-    }
-    panel(head,hat,0xddad60,.30);
-    ring(head,[[.578,.025,.024,-.015],[.571,.166,.145,-.015],[.555,.236,.206,-.012],
-      [.525,.266,.237,-.009],[.464,.277,.249,-.006],[.406,.287,.260,-.004],[.37,.305,.271,-.002]],0xe4b961,40,.27);
-    ring(head,[[.440,.283,.254,-.006],[.433,.288,.26,-.004],[.377,.304,.273,-.002],[.368,.304,.273,-.002]],0xb34444,40,.23);
-    for(let i=0;i<3;i++){
-      const r=.305+i*.056,points=[];
-      for(let j=0;j<=32;j++){const a=j/32*Math.PI*2;
-        const front=Math.max(0,Math.cos(a));
-        points.push([r*Math.sin(a),.351+(r-.25)*(.139*Math.cos(2*a-.6)+.060*Math.sin(a)+.27*front),r*(.89-.15*front)*Math.cos(a)]);}
-      seam(head,points,.0028,0xbc8949);
-    }
-  }else if(hero===2){
-    seam(hip,[[-.115,.745,.185],[-.071,.718,.221],[.06,.709,.229],[.197,.752,.173]],.008,0x758294);
+    strawHat(T,head,add);
+    ring(head,[[.440,.289,.265,-.010],[.433,.292,.267,-.010],[.377,.307,.280,-.009],[.368,.307,.280,-.009]],0xb34444,40,.23);
   }
 }

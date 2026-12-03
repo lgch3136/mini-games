@@ -1,6 +1,6 @@
-import {celestialCourt} from "./celestial-court.mjs?v=celadon7";
+import {celestialCourt} from "./celestial-court.mjs?v=studio-gaze3";
 import {spellRibbons} from "./spell-ribbons.mjs?v=canyon-stage3";
-import {spellTint} from "./surface-impact.mjs?v=celadon7";
+import {spellTint} from "./surface-impact.mjs?v=studio-gaze3";
 
 // One canvas switches between the exhibition and the match. The exhibition sleeps after a gesture.
 export function heroStudio(T,renderer,makeHero,restoreSize){
@@ -35,6 +35,11 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       camera.top=half;camera.bottom=-half;camera.left=-half*aspect*(1.+shift);camera.right=half*aspect*(1.-shift);
       camera.position.set(0,level+1.03,6.25);target.set(0,level,0);camera.lookAt(target);camera.updateProjectionMatrix();
       if(!move)model.exhibit?.(seconds);
+      // A tap can trigger a short blink on recovery. A sleeping preview always rests with open eyes.
+      if(model.setBlink){
+        const beat=move?(dt-wind-.09)/.19:-1;
+        model.setBlink(beat>0&&beat<1?Math.sin(beat*Math.PI)**2:0);
+      }
       model.g.rotation.y=angle;model.g.updateMatrixWorld(true);
       if(soleOffset===null){
         const skin=model.g.getObjectByName("骨架角色");

@@ -87,8 +87,8 @@ export function celestialCourt(T,scene){
   key.castShadow=true;key.shadow.mapSize.set(512,512);
   Object.assign(key.shadow.camera,{left:-1.68,right:1.68,top:2,bottom:-1.72,near:.1,far:12});key.shadow.camera.updateProjectionMatrix();key.shadow.bias=-.00065;key.shadow.normalBias=.014;key.shadow.radius=2.0;
   const rimLight=new T.DirectionalLight(0xa3d8ff,2.65);rimLight.position.set(2.5,2.9,-2.6);scene.add(rimLight);
-  const fill=new T.DirectionalLight(0xb8d1e7,.46);fill.position.set(2,.4,3);scene.add(fill);
-  scene.add(new T.HemisphereLight(0xd1e1ee,0x483341,.82));
+  const fill=new T.DirectionalLight(0xc9d6e2,.75);fill.position.set(2,.4,3);scene.add(fill);
+  scene.add(new T.HemisphereLight(0xd1e1ee,0x5c4447,.88));
   const pulse=new T.PointLight(0xa4dfff,0,3.8,2);scene.add(pulse);
   const palettes=[[.19,.43,.56,0xe6b46e],[.14,.44,.60,0x83d4dd],[.31,.33,.56,0xbcabea],[.39,.32,.46,0xffb767],[.14,.43,.46,0xeab379]];
   return {set(id,ratio){const [r,g,b,colour]=palettes[id];sky.value.set(r,g,b);accent.value.setHex(colour);aspect.value=ratio;},

@@ -1,6 +1,6 @@
-export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=celadon7";
+export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=studio-gaze3";
 import {actorStrides,footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {bindImpact} from "./surface-impact.mjs?v=celadon7";
+import {bindImpact} from "./surface-impact.mjs?v=studio-gaze3";
 import {elasticHands} from "./elastic-arm.mjs?v=canyon-armory2";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
@@ -122,6 +122,15 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     palm=new T.Object3D();palm.name="气弹掌心";palm.position.set(-.008,-.098,.084);wrist.add(palm);
   }
   const elastic=hero===4?elasticHands(T,root,body,arms,legs,joints,wrists,bones,shoulders):null;
+  // Only eye surfaces use this bone. Closing from the upper lid keeps eyebrows and cheeks at rest.
+  const lidIndex=bones.length;
+  const lids=hero===0||hero===3||hero===4?new T.Bone():null;
+  if(lids){lids.name="眼睑";lids.position.y=hero===4?.140:.143;head.add(lids);bones.push(lids);}
+  function setBlink(amount){
+    if(!lids)return;
+    const fraction=bound(amount);
+    lids.scale.y=1-.985*fraction;lids.position.z=.0016*fraction;
+  }
   root.updateWorldMatrix(true,true);
   const skeleton=new T.Skeleton(bones);
   // Finger signs stay switchable, with their root attached to the moving forearm.
@@ -137,6 +146,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     while(parent&&bind===-1){if(exclusions.has(parent))return;bind=anchor.get(parent)??-1;parent=parent.parent;}
     if(bind<0)return;
     const geom=mesh.geometry,attr=geom.attributes,base=out.p.length/3,mat=mesh.material;
+    if(lids&&geom.userData.lidSide)bind=lidIndex;
     normals.getNormalMatrix(mesh.matrixWorld);
     for(let j=0;j<attr.position.count;j++){
       point.fromBufferAttribute(attr.position,j).applyMatrix4(mesh.matrixWorld);out.p.push(point.x,point.y,point.z);
@@ -144,7 +154,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
       if(sheet){
         if(geom.userData.robotFaceUV)out.uv.push(attr.uv.getX(j),.0625+.9375*attr.uv.getY(j));
         else if(hero===1)out.uv.push(.5,.018);
-        else if(geom.userData.uniformUV)out.uv.push(attr.uv.getX(j),attr.uv.getY(j));
+        else if(geom.userData.uniformUV||geom.userData.strawWeave)out.uv.push(attr.uv.getX(j),attr.uv.getY(j));
         else if(geom.userData.faceUV)out.uv.push(attr.uv.getX(j),.5+.5*attr.uv.getY(j));
         else out.uv.push(5/6,.625);
       }
@@ -262,7 +272,12 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
         side*(.034+.049*coil*active-.035*release));
     }
   }
-  function pose(phase,weight,action){
+  function pose(phase,weight,action,clock){
+    if(lids&&Number.isFinite(clock)){
+      const at=(clock+hero*.53)%(3.9+hero*.19);
+      const closing=at<.070?ease(at/.070):1-ease((at-.070)/.135);
+      setBlink(action?0:closing);
+    }
     const beat=Math.sin(phase),w=bound(weight||0);
     let coil=0,release=0,left=0,right=0,stance=0;
     if(action&&Number.isFinite(action.elapsed)){
@@ -297,5 +312,5 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
       hinge.rotation.x+=(track.knee-restKnee)*mix;
     }
   }
-  return {pose,joints,skin,palm,facePalm,brace:elastic?.brace,strike:elastic?.strike,knuckles:elastic?.knuckles,dispose(){skeleton.dispose();}};
+  return {pose,joints,skin,palm,facePalm,setBlink:lids?setBlink:null,brace:elastic?.brace,strike:elastic?.strike,knuckles:elastic?.knuckles,dispose(){skeleton.dispose();}};
 }

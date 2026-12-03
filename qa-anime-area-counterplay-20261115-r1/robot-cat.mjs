@@ -1,12 +1,12 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=canyon-march1";
-import {articulate} from "./river-figure.mjs?v=celadon7";
+import {articulate} from "./river-figure.mjs?v=studio-gaze3";
 
 const blue=0x008aca,white=0xfff9ed,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
 const smooth=t=>t*t*(3-2*t);
 
 // A continuous equirectangular face follows the skinned dome through every camera angle.
-// Only the nose stands proud of the cheek. The lower gutter is a neutral swatch for the body.
+// The eyes and nose project from the face. The lower gutter is a neutral swatch for the body.
 const faceSheets=new WeakMap();
 function robotFace(T) {
   if(faceSheets.has(T))return faceSheets.get(T);
@@ -20,8 +20,8 @@ function robotFace(T) {
     ctx.fillStyle=colour;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
   }
   function whisker(side,root,tip) {
-    ctx.strokeStyle='#384049';ctx.lineWidth=.026;ctx.beginPath();
-    ctx.moveTo(side*.39,root);ctx.bezierCurveTo(side*.58,root+.017,side*.91,tip+.018,side*1.18,tip);ctx.stroke();
+    ctx.strokeStyle='#384049';ctx.lineWidth=.023;ctx.beginPath();
+    ctx.moveTo(side*.49,root);ctx.bezierCurveTo(side*.58,root+.017,side*.91,tip+.018,side*1.18,tip);ctx.stroke();
   }
   for(const centre of [128,640]){
     ctx.save();ctx.translate(centre,120);ctx.scale(512/(2*Math.PI),-240/Math.PI);
@@ -33,13 +33,16 @@ function robotFace(T) {
     ctx.bezierCurveTo(.31,-1.32,-.31,-1.32,-.63,-1.23);ctx.bezierCurveTo(-1.39,-1.03,-1.89,-.49,-1.61,-.04);
     ctx.bezierCurveTo(-1.35,.38,-.48,.62,0,.575);ctx.closePath();ctx.fill();
     const mouth=ctx.createLinearGradient(0,-.15,0,-.69);
-    mouth.addColorStop(0,'#52313e');mouth.addColorStop(1,'#933b43');ctx.fillStyle=mouth;
-    ctx.beginPath();ctx.moveTo(-.66,-.15);ctx.bezierCurveTo(-.40,-.28,.40,-.28,.66,-.15);
-    ctx.bezierCurveTo(.51,-.44,.31,-.67,0,-.68);ctx.bezierCurveTo(-.31,-.67,-.51,-.44,-.66,-.15);
-    ctx.closePath();ctx.fill();ctx.save();ctx.clip();oval(.026,-.674,.38,.182,'#eb887e');ctx.restore();
+    mouth.addColorStop(0,'#703942');mouth.addColorStop(.60,'#9b4850');mouth.addColorStop(1,'#bf5b56');ctx.fillStyle=mouth;
+    ctx.beginPath();ctx.moveTo(-.52,-.176);ctx.bezierCurveTo(-.32,-.262,.32,-.264,.52,-.166);
+    ctx.bezierCurveTo(.446,-.36,.230,-.535,0,-.536);ctx.bezierCurveTo(-.237,-.538,-.438,-.373,-.52,-.176);
+    ctx.closePath();ctx.fill();ctx.save();ctx.clip();const tongue=ctx.createLinearGradient(0,-.41,0,-.75);
+    tongue.addColorStop(0,'#ffa28d');tongue.addColorStop(1,'#db726c');
+    oval(.040,-.563,.337,.170,tongue);
+    ctx.strokeStyle='#cc726d';ctx.lineWidth=.014;ctx.beginPath();ctx.moveTo(.076,-.394);ctx.quadraticCurveTo(.087,-.419,.079,-.443);ctx.stroke();ctx.restore();
     ctx.strokeStyle='#4a3c41';ctx.lineWidth=.032;ctx.beginPath();ctx.moveTo(0,.092);ctx.quadraticCurveTo(-.012,-.078,0,-.244);ctx.stroke();
     for(const side of [-1,1]){
-      whisker(side,.006,.168);whisker(side,-.086,-.064);whisker(side,-.174,-.286);
+      whisker(side,.006,.168);whisker(side,-.086,-.064);whisker(side,-.152,-.241);
     }
     ctx.restore();
   }
@@ -165,14 +168,14 @@ export function robotCat(T,team){
   for(const side of [-1,1]){
     const eye=group(head,side*.123,.222,.574);
     eye.rotation.order="YXZ";eye.rotation.y=side*.145;eye.rotation.x=-.29;eye.rotateZ(side*.075);
-    ball(eye,0,0,.012,.130,.192,.072,0x313d45,24);
+    ball(eye,0,0,.013,.126,.190,.066,0x59626a,24);
     const whiteEye=ball(eye,0,.002,.023,.124,.185,.076,0xfffcf1,26);
     whiteEye.geometry.userData.fieldGloss=.59;
-    const pupil=ball(eye,-side*.037,-.021,.093,.037,.063,.021,0x192938,18);
+    const pupil=ball(eye,-side*.023+.003,-.013,.092,.046,.061,.023,0x192938,18);
     pupil.geometry.userData.fieldGloss=.68;
-    ball(eye,-side*.039-.010,.005,.111,.012,.016,.006,0xf7f9ef,12);
+    ball(eye,-side*.023-.010,.011,.112,.012,.016,.006,0xf7f9ef,12);
   }
-  ball(head,0,.072,.664,.115,.109,.102,red,20);
+  ball(head,0,.072,.664,.109,.105,.100,red,20);
   ball(head,-.030,.109,.750,.027,.021,.011,0xffd9c6,12);
   ball(hip,0,.67,-.023,.508,.554,.425,blue,24);
   ball(hip,0,.644,.275,.373,.377,.151,white,24);

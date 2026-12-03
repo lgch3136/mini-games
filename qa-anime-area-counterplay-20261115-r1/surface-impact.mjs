@@ -6,7 +6,7 @@ export function bindFigureFinish(shader,material){
   if(!material.userData.riverFigure)return;
   shader.uniforms.figureKey=material.userData.figureKey||fieldSunUniform;
   shader.vertexShader="attribute float fieldGloss;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.vertexShader.replace(
-    "#include <project_vertex>","#include <project_vertex>\nclothThread=position.xy*vec2(47.,37.)+position.z*vec2(15.,-19.);figureSurface=vec4(normalMatrix*objectNormal,fieldGloss);figureEye=isOrthographic?vec3(0.,0.,1.):-mvPosition.xyz;");
+    "#include <project_vertex>","#include <project_vertex>\nclothThread=position.xy*vec2(47.,37.)+position.z*vec2(15.,-19.);\n#ifdef USE_MAP\nif(fieldGloss<0.){clothThread=uv*vec2(52.,36.);vMapUv=vec2(5./6.,.625);}\n#endif\nfigureSurface=vec4(normalMatrix*objectNormal,fieldGloss);figureEye=isOrthographic?vec3(0.,0.,1.):-mvPosition.xyz;");
   shader.fragmentShader="uniform vec3 figureKey;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
       roughnessFactor=mix(.90,.29,smoothstep(.16,.90,figureSurface.w));`)
@@ -22,11 +22,20 @@ export function bindFigureFinish(shader,material){
       // A broad cool reflected sky on the unlit side, a narrow warm source on the key side.
       // Both are evaluated after skinning and interpolation, so a curved face has no triangle glints.
       bodyFig*=mix(vec3(1.035,1.017,.99),vec3(.68,.76,.87),shadow);
-      float fabric=1.-smoothstep(.18,.26,figureSurface.w);
+      float straw=1.-step(-.5,figureSurface.w);
+      float fabric=(1.-straw)*(1.-smoothstep(.18,.26,figureSurface.w));
       vec2 footprint=fwidth(clothThread);
       float detail=1.-smoothstep(.26,.64,max(footprint.x,footprint.y));
       float thread=sin(clothThread.x*6.28318)*sin(clothThread.y*6.28318);
-      bodyFig*=1.+fabric*detail*thread*.047;
+      bodyFig*=1.+fabric*detail*thread*.029;
+      if(straw>.5){
+        vec2 f=clothThread*6.283185;
+        float rings=cos(f.y+.21*sin(f.x*.5));
+        float over=sin(f.x+f.y*.5)*sin(f.y);
+        float weave=.20*rings+.12*over+.052*cos(2.*f.x-f.y);
+        bodyFig*=1.+detail*weave;
+        bodyFig+=vec3(.031,.017,.005)*shadow;
+      }
       float reflected=clamp(dot(reflect(-eyeFig,nFig),keyFig),0.,1.);
       float gleam=pow(reflected,mix(8.,30.,gloss))*(.012+.115*gloss);
       vec3 bounce=edge*(.028+.10*gloss)*mix(vec3(.82,.69,.53),vec3(.38,.69,.96),shadow);
