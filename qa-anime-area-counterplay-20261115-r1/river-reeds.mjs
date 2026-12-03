@@ -183,26 +183,26 @@ export function sightField(match,team){
 }
 
 export function addReeds(triangle) {
-  const palette=["#627858","#6e8861","#899861","#a3a675","#b6ad78"];
+  const shade=["#536c63","#617766","#627759"],light=["#989d66","#aaa668","#b7a96e"];
   for(const [index,b] of reedBeds.entries()){
     let random=719+index*977;
     function rand(){random=(Math.imul(random,1664525)+1013904223)>>>0;return random/4294967296;}
-    for(let i=0;i<28;i++){
-      const a=i*2.399+index*.4,r=Math.sqrt((i+.35)/28);
+    for(let i=0;i<24;i++){
+      const a=i*2.399+index*.4,r=Math.sqrt((i+.35)/24);
       const x=b.x+Math.cos(a)*b.rx*r,z=b.z+Math.sin(a)*b.rz*r;
+      const wind=rand()*.65+.35,stand=.48+.33*(1-r*r)+rand()*.15;
       for(let j=0;j<5;j++){
-        const phi=rand()*Math.PI*2,co=Math.cos(phi),si=Math.sin(phi),width=.038+rand()*.035;
-        const lean=.14+rand()*.29,h=.36+rand()*.56;
-        const cx=x+co*.09,cz=z+si*.09;
-        const left=[cx-si*width,.073,cz+co*width],right=[cx+si*width,.073,cz-co*width];
-        const mid=[cx+co*lean*.45,h*.7,cz+si*lean*.45],tip=[cx+co*lean,h,cz+si*lean];
-        const mL=[mid[0]-si*width*.63,mid[1],mid[2]+co*width*.63];
-        const mR=[mid[0]+si*width*.63,mid[1],mid[2]-co*width*.63];
-        triangle(left,right,mR,palette[(i+j)%3]);triangle(left,mR,mL,palette[(i+j)%3]);
-        triangle(mL,mR,tip,palette[2+(i+j)%3]);
+        const phi=j*2.4+rand()*.76,co=Math.cos(phi),si=Math.sin(phi),w=.046+rand()*.03;
+        const lean=.16+rand()*.31,h=stand*(.58+rand()*.56),foot=[x+co*.055,.070,z+si*.055];
+        const sec=(t,width,offset)=>[foot[0]+co*lean*t*t+wind*.18*t*t-si*width+co*offset,
+          foot[1]+h*(t-.21*t*t),foot[2]+si*lean*t*t+co*width+si*offset];
+        const left=sec(0,w,0),right=sec(0,-w,0),lo=sec(.67,w*.68,0),hi=sec(.67,-w*.68,0);
+        const spine=sec(.67,0,.025),end=sec(1,0,0),k=(i+j)%3;
+        triangle(left,right,spine,shade[k]);triangle(left,spine,lo,shade[(k+1)%3]);
+        triangle(right,hi,spine,light[k]);triangle(lo,spine,end,shade[(k+1)%3]);triangle(spine,hi,end,light[k]);
         if(j===0&&i%3===0){
-          const c=[tip[0]+.04,h+.09,tip[2]];
-          triangle([tip[0]-.04,h-.025,tip[2]],[tip[0]+.046,h-.01,tip[2]],c,"#c8ac75");
+          const cap=[end[0]+.039,end[1]+.14,end[2]];
+          triangle([end[0]-.024,end[1],end[2]],[end[0]+.037,end[1]-.008,end[2]],cap,"#c4aa72");
         }
       }
     }

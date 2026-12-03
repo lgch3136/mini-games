@@ -1,5 +1,5 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=canyon-march1";
-import {articulate} from "./river-figure.mjs?v=riverlight2";
+import {articulate} from "./river-figure.mjs?v=atelier4";
 
 const blue=0x008aca,white=0xfff9ed,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -189,15 +189,36 @@ export function robotCat(T,team){
   path(hip,[clasp(-.154,1.087),clasp(0,1.096),clasp(.154,1.087)],0x801f31,.022);
   path(hip,[clasp(-.086,1.042),clasp(-.086,1.095),clasp(0,1.107),clasp(.086,1.095),clasp(.086,1.042),clasp(0,1.034),clasp(-.086,1.042)],0xcd994d,.020);
   ball(hip,0,1.067,-.429,.018,.031,.014,0xf4ce79,8);
-  ball(hip,0,.958,.408,.132,.130,.091,gold,18);
-  const hanger=add(hip,new T.TorusGeometry(.034,.008,7,20),0xb98024);
-  hanger.position.set(0,1.044,.458);
-  const bellLip=add(hip,new T.TorusGeometry(.112,.009,8,36),0xfaca4e);
-  bellLip.scale.set(1,.72,1);bellLip.rotation.x=Math.PI/2;bellLip.position.set(0,.979,.411);
-  const bellSurface=(x,y)=>[x,y,.415+.091*Math.sqrt(Math.max(.01,1-(x/.132)**2-((y-.958)/.130)**2))];
-  path(hip,[bellSurface(-.103,.977),bellSurface(0,.986),bellSurface(.103,.977)],0xb27716,.017);
-  ball(hip,...bellSurface(0,.928),.025,.024,.010,0x714918,10);
-  path(hip,[bellSurface(0,.927),bellSurface(0,.870)],0x80511c,.011);
+  // The folded equator and the open sound slot turn with the shell. A dark
+  // recessed cup supplies the depth at the throat, including in profile.
+  const bellRings=[[-.119,.014],[-.111,.053],[-.093,.084],[-.065,.109],
+    [-.040,.121],[-.019,.127],[.002,.129],[.013,.128],[.019,.135],
+    [.026,.135],[.031,.127],[.043,.124],[.060,.115],[.081,.100],
+    [.098,.076],[.110,.045],[.114,.015]];
+  const bellP=[],bellC=[],bellI=[],sectors=64,brass=new T.Color();
+  for(let r=0;r<bellRings.length;r++){
+    const [y,radius]=bellRings[r];
+    brass.setHex(r===7?0x9d6929:r===8||r===9?0xefc76a:y<-.06?0xbc842d:0xd9a344);
+    for(let k=0;k<sectors;k++){
+      const a=Math.PI*2*k/sectors;
+      bellP.push(radius*Math.sin(a),y,radius*.82*Math.cos(a));
+      bellC.push(brass.r,brass.g,brass.b);
+      if(!r)continue;
+      const midAngle=(k+.5)*Math.PI*2/sectors,midY=(y+bellRings[r-1][0])*.5;
+      const x=radius*Math.sin(midAngle);
+      if(Math.cos(midAngle)>.4&&(Math.hypot(x,midY+.046)<.026||midY<-.042&&Math.abs(x)<.008))continue;
+      const a0=(r-1)*sectors+k,b0=(r-1)*sectors+(k+1)%sectors;
+      bellI.push(a0,b0,a0+sectors,b0,b0+sectors,a0+sectors);
+    }
+  }
+  const bell=new T.BufferGeometry();bell.setAttribute("position",new T.Float32BufferAttribute(bellP,3));
+  bell.setAttribute("color",new T.Float32BufferAttribute(bellC,3));bell.setIndex(bellI);bell.computeVertexNormals();
+  bell.userData.figureFinish=4;bell.userData.fieldGloss=.88;
+  add(hip,bell,0xffffff).position.set(0,.956,.411);
+  const cup=ball(hip,0,.923,.418,.108,.087,.071,0x443726,20);
+  cup.geometry.userData.figureFinish=1;cup.geometry.userData.fieldGloss=.17;
+  const hanger=add(hip,new T.TorusGeometry(.031,.007,8,24),0xc89543);
+  hanger.geometry.userData.figureFinish=4;hanger.position.set(0,1.072,.424);
   const tail=group(hip,0,.57,-.368);
   path(tail,[[0,0,0],[-.044,.044,-.133],[-.080,.159,-.253]],0x235b7c,.040);
   const pom=ball(tail,-.083,.203,-.289,.132,.127,.133,red,16);pom.geometry.userData.fieldGloss=.78;

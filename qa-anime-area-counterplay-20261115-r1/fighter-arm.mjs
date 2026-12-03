@@ -34,7 +34,7 @@ const anatomy=[
 ];
 // Material changes follow the same rings, so a cuff cannot float off its arm.
 const dyes=[
-  [[0x344552,0xb46634,0xe98b39,0x303e4b],[0x483b4b,0xa84e36,0xcd6742,0x393345]],
+  [[0x283449,0xa75635,0xc87537,0x2b3547],[0x483b4b,0xa84e36,0xcd6742,0x393345]],
   null,
   [[0x233754,0x30445e,0x364762,0x202b40],[0x393247,0x44394f,0x493b55,0x302c40]],
   [[0xe08b43,0xed9b49,0x294b70,0x253d63],[0xbb533a,0xda7144,0x4b4268,0x483954]],
@@ -42,20 +42,20 @@ const dyes=[
 ];
 
 export function fighterArm(T,arm,attach,hero,team,side,skin){
-  const fit=anatomy[hero],cloth=dyes[hero][team],segments=12;
+  const fit=anatomy[hero],cloth=dyes[hero][team],segments=20;
   const colours=new Map();
   function tint(hex){
     if(!colours.has(hex))colours.set(hex,new T.Color(hex));
     return colours.get(hex);
   }
-  const p=[],c=[],idx=[],chest=[],gloss=[];
+  const p=[],c=[],idx=[],chest=[],gloss=[],finishes=[];
   const sections=hero===4?[0,1,2,3,4,5,6,8,11,12,13,14,15,16,17,18,19,20,21]:[0,1,2,3,4,5,6,8,9,10,11,12,14,15,16,17,18,19,21];
   for(let section=0;section<sections.length;section++){
     const row=sections[section];
     const [x,y,z,r,depth,turn]=profile[row];
     const bare=(hero===3&&row>=10&&row<18)||(hero===4&&row>=3);
     let dye=cloth[1];
-    if(hero===0)dye=row<=3?cloth[0]:row===4?cloth[1]:row<15?cloth[2]:cloth[3];
+    if(hero===0)dye=row<=6?cloth[0]:row===7?cloth[1]:row<16?cloth[2]:cloth[3];
     if(hero===2)dye=row<4?cloth[0]:row<18?cloth[1]:row===18?cloth[2]:cloth[3];
     if(hero===3)dye=row<4?cloth[0]:row===4?cloth[1]:row<10?cloth[2]:row<18?skin:cloth[3];
     if(hero===4)dye=row<2?cloth[0]:row===2?cloth[1]:skin;
@@ -81,7 +81,7 @@ export function fighterArm(T,arm,attach,hero,team,side,skin){
         z+front*depth*fit.depth*(1+fold+bulge));
       const shade=.86+.10*Math.max(-.8,outer)+.045*front+(bare?.026:.069)*Math.sin(2*a+.6+y*8)+fold*.64;
       c.push(base.r*shade,base.g*shade,base.b*shade);
-      gloss.push(bare?.25:hero===2?.16:.12);
+      gloss.push(bare?.25:hero===2?.16:.12);finishes.push(bare?2:1);
       if(section){
         const l=(section-1)*segments+j,n=(section-1)*segments+(j+1)%segments,b=l+segments,d=n+segments;
         if(side>0)idx.push(l,n,b,n,d,b);else idx.push(l,b,n,n,b,d);
@@ -105,6 +105,7 @@ export function fighterArm(T,arm,attach,hero,team,side,skin){
   g.setIndex(idx);g.setAttribute("position",new T.Float32BufferAttribute(p,3));
   g.setAttribute("color",new T.Float32BufferAttribute(c,3));
   g.setAttribute("chestWeight",new T.Float32BufferAttribute(chest,1));
+  g.setAttribute("figureFinish",new T.Uint8BufferAttribute(finishes,1));
   g.setAttribute("fieldGloss",new T.Float32BufferAttribute(gloss,1));
   g.computeVertexNormals();
   attach(arm,g,0xffffff);

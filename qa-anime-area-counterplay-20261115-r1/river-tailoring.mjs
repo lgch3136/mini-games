@@ -372,27 +372,35 @@ export function sewnHeroDetails(T,hero,hip,head,add) {
     // The ring is viewed from outside, using clockwise rows top to bottom.
     panel(parent,rows,col,gloss);
   }
-  for(const side of [-1,1]){
-    const points=[[.246,.146,.017],[.257,.15,.003],[.26,.139,-.016],[.258,.119,-.025],[.25,.103,-.014]];
-    seam(head,points.map(([x,y,z])=>[side*x,y,z]),.005,0xb78770);
-  }
-  if(hero!==2){
-    ring(hip,[[.86,.111,.111,.008],[.825,.151,.134,.006],[.767,.206,.177,.003]],
-      hero===0?0x334957:hero===3?0x294858:0xeabd94);
+  if(hero===3||hero===4){
+    ring(hip,[[.86,.111,.111,.008],[.825,.151,.134,.006],[.767,.206,.177,.003]],hero===3?0x294858:0xeabd94);
   }
   if(hero===0){
-    ring(hip,[[.83,.137,.126,.005],[.804,.184,.161,.006],[.758,.236,.194,.004],[.724,.292,.209,.002]],0x394c57);
-    seam(hip,[[-.168,.801,.071],[-.12,.776,.143],[0,.769,.185],[.12,.776,.143],[.168,.801,.071]],.007,0x78888a);
-    const plateZ=x=>.259*Math.sqrt(1-(x/.273)**2);
-    const plaque=[[.329,.120],[.319,.146],[.251,.146],[.236,.117]].map(([y,half])=>
-      Array.from({length:9},(_,i)=>{const x=(i/4-1)*half;return [x,y,plateZ(x)];}));
-    panel(head,plaque,0xa8bac0,.72);
-    for(const x of [-.123,.123]){
-      const pin=new T.SphereGeometry(.009,7,4);pin.userData.fieldGloss=.82;
-      const rivet=add(head,pin,0x637479);rivet.position.set(x,.282,plateZ(x)+.002);
+    const plateZ=x=>.255*Math.sqrt(1-(x/.281)**2)+.008;
+    const outline=[[.337,.117,-.005],[.333,.133,0],[.327,.142,.002],
+      [.319,.146,.003],[.251,.146,.003],[.242,.141,.002],[.233,.130,0],[.231,.118,-.005]];
+    const plaque=outline.map(([y,half,bevel])=>Array.from({length:25},(_,j)=>{
+      const x=(j/12-1)*half;return [x,y,plateZ(x)+bevel-.003*Math.abs(x/half)**14];
+    }));
+    panel(head,plaque,0x9eaeba,.74);
+    for(const side of [-1,1])for(const y of [.261,.311]){
+      const x=side*.124,pin=new T.SphereGeometry(.0054,9,6);pin.userData.fieldGloss=.86;
+      const rivet=add(head,pin,0x8695a3);rivet.scale.z=.53;rivet.position.set(x,y,plateZ(x)+.005);
     }
-    seam(head,[[-.097,.279,.257],[-.073,.283,.264],[-.029,.306,.268],[.014,.311,.269],[.034,.294,.27],[.018,.275,.269],[-.016,.279,.268],[-.021,.295,.268],[-.003,.300,.27]],.0064,0x3f4b4b);
-    seam(head,[[-.095,.266,.257],[-.073,.283,.266],[-.050,.268,.266],[.052,.268,.263]],.006,0x445250);
+    // Both edges of an incised mark follow the same curved steel as the plate.
+    function incise(knots,w){
+      const curve=new T.CatmullRomCurve3(knots.map(([x,y])=>new T.Vector3(x,y,0)));
+      const line=curve.getPoints(knots.length*4),rows=[[],[],[]];
+      for(let j=0;j<line.length;j++){
+        const t=j/(line.length-1),p=line[j],axis=curve.getTangent(t);
+        const half=w*(.38+.62*Math.sin(Math.PI*t)**.45);
+        for(let k=0;k<3;k++){const d=(k-1)*half,x=p.x-axis.y*d;
+          rows[k].push([x,p.y+axis.x*d,plateZ(x)+.0045]);}
+      }
+      panel(head,[rows[2],rows[1]],0x65737d,.61);panel(head,[rows[1],rows[0]],0x49545f,.56);
+    }
+    incise([[-.070,.259],[-.052,.277],[-.037,.291],[-.014,.306],[.010,.311],[.031,.302],[.037,.287],[.026,.272],[.010,.267],[-.010,.271],[-.020,.285],[-.012,.296],[.000,.297],[.008,.290]],.0032);
+    incise([[-.070,.259],[-.052,.278],[-.037,.257],[-.014,.255],[.025,.255],[.054,.255]],.0032);
   }else if(hero===4){
     strawHat(T,head,add);
     ring(head,[[.440,.289,.265,-.010],[.433,.292,.267,-.010],[.377,.307,.280,-.009],[.368,.307,.280,-.009]],0xb34444,40,.23);

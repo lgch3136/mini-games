@@ -2,8 +2,8 @@
 // The frame is parallel transported so a bent lock cannot turn inside out at its tip.
 function combedLocks(T, specs, hero, head, add) {
   const p=[], c=[], ix=[], attr=[];
-  const tints=[0xf6c44e,0,0xe9ecf1,0x2b3241,0x2d3039];
-  const count=16, steps=10, vec=xyz=>new T.Vector3(...xyz);
+  const tints=[0xe9b34e,0,0xe9eaf1,0x2b3040,0x332c35];
+  const count=22, steps=12, vec=xyz=>new T.Vector3(...xyz);
   for(const [a,b,c1,end,width,normal,falloff=1] of specs) {
     const path=new T.CubicBezierCurve3(vec(a),vec(b),vec(c1),vec(end));
     const facing=vec(normal).normalize(),tangent=path.getTangent(0),right=new T.Vector3().crossVectors(facing,tangent).normalize();
@@ -13,7 +13,10 @@ function combedLocks(T, specs, hero, head, add) {
     for(let j=0;j<=steps;j++){
       const u=j/steps, at=path.getPoint(u),next=path.getTangent(u);
       turn.setFromUnitVectors(tangent,next);right.applyQuaternion(turn);forward.applyQuaternion(turn);tangent.copy(next);
-      const spread=width*(.70+.37*Math.sin(Math.PI*u))*(1-Math.pow(u,1.60))+.0005;
+      // A lock leaves the scalp through a buried point. Its cut cross section
+      // must never open towards the face, even when seen from the crown.
+      const root=T.MathUtils.smoothstep(u,0,.245);
+      const spread=width*(.16+.84*root)*(.70+.37*Math.sin(Math.PI*u))*(1-Math.pow(u,1.60))+.00035;
       for(let i=0;i<count;i++){
         const arc=i*2*Math.PI/count,s=Math.sin(arc),f=Math.cos(arc);
         const ridge=f>0?(.32+.11*Math.exp(-((s+.23)**2)/.10)+.06*Math.sin(s*8+.55*u)):.21;
@@ -22,16 +25,19 @@ function combedLocks(T, specs, hero, head, add) {
         p.push(at.x+right.x*x+forward.x*height,at.y+right.y*x+forward.y*height,at.z+right.z*x+forward.z*height);
         const lit=Math.max(0,f),ridgeLine=Math.exp(-((s+.33+.13*u)**2)/.060);
         const groove=Math.exp(-((s-.27+.11*u)**2)/.04);
-        const value=(.68+.17*lit+.14*ridgeLine*lit-.145*groove*lit+.10*u)*falloff;
-        c.push(value*(hero===0?1.035:.99),value,value*(hero===0?.89:1.045));attr.push(.34+.102*lit*ridgeLine);
+        const fiber=.5+.5*Math.cos(16.*s+1.8*u+.65*Math.sin(u*3.6));
+        const bend=.53+.47*Math.sin(Math.PI*Math.min(1,u*1.53));
+        const value=(.48+.23*lit+.24*ridgeLine*lit*bend-.20*groove*lit+.16*u+.102*fiber*lit)*falloff;
+        c.push(value*(hero===0?1.095:.99),value*(hero===0?.92+.12*u:1),value*(hero===0?.72+.18*u:1.045));attr.push(.34+.102*lit*ridgeLine);
         if(j){const prev=start+(j-1)*count+i,sib=start+(j-1)*count+(i+1)%count;
           ix.push(prev,prev+count,sib,sib,prev+count,sib+count);}
       }
     }
+    for(let j=1;j<count-1;j++)ix.push(start,start+j,start+j+1);
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
   g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('fieldGloss',new T.Float32BufferAttribute(attr,1));
-  g.setIndex(ix);g.computeVertexNormals();add(head,g,tints[hero]);
+  g.setIndex(ix);g.computeVertexNormals();g.userData.figureFinish=3;add(head,g,tints[hero]);
 }
 
 // One closed hairline prevents interleaving layers from showing through the headband.
@@ -64,7 +70,7 @@ function partedCrown(T,hero,head,add){
   for(let i=1;i<n-1;i++)ix.push(0,i+1,i);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
   g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('fieldGloss',new T.Float32BufferAttribute(gloss,1));
-  g.setIndex(ix);g.computeVertexNormals();add(head,g,[0xf2b642,0,0xd8e2ec,0x2b3242,0x292b34][hero]);
+  g.setIndex(ix);g.computeVertexNormals();g.userData.figureFinish=3;add(head,g,[0xd69a38,0,0xd8e2ec,0x2b3242,0x292b34][hero]);
 }
 
 
@@ -73,6 +79,15 @@ export function characterHair(T,id,head,add) {
   const specs=[];
   const strand=(a,b,c,d,w,normal=[0,.16,1],value=1)=>specs.push([a,b,c,d,w,normal,value]);
   if(id===0){
+    // Sweep fine intermediate locks out from the whorl. Breaking the outer
+    // contour into long and short points also exposes the darker roots.
+    for(let k=0;k<8;k++){
+      const a=k*Math.PI*.25+.44,s=Math.sin(a),c=Math.cos(a),front=Math.max(0,c);
+      const h=[.484,.509,.459,.474,.442,.475,.450,.510,.466,.493][k];
+      strand([s*.085,.373,c*.061],[s*.146+.014,.449,c*.110],
+        [s*.219+.028,h+.027,c*.169],[s*.276+.035,h-.018*front,c*.216],
+        .023+.004*(k%3),[s*.59,.29,.61+c*.25],.86+.035*(k%4));
+    }
     // Short tousled hair lifts away from the band. Its outline has breaks between layers.
     for(const s of [-1,1]){
       const dx=s<0?.013:-.012;
@@ -176,7 +191,6 @@ export function signatureCostume(T,id,head,hip,arms,add) {
       }
       for(let i=0;i<3;i++)oval(hip,.112-.023*i,.646-i*.12,.192+.008*i,.014,.014,.009,0x9c8c70,.72);
     }else{
-      for(let i=0;i<7;i++)oval(hip,.011,.25+.065*i,.254-.014*Math.abs(3-i),.011,.009,.008,0xaca390,.65);
       const sleeve=arms[0];
       const patch=oval(sleeve,-.116,-.11,-.006,.029,.082,.068,0xa54839,.14);
       patch.rotation.z=-.15;
@@ -213,7 +227,7 @@ function tailoredTube(T,parent,add,rows,dye,folds,finish) {
   add(parent,g,0xffffff);
 }
 export function shinobiLeg(T,parent,add,team,side) {
-  const orange=team?0xbd5947:0xe78b39;
+  const orange=team?0xb95745:0xc97839;
   tailoredTube(T,parent,add,[[-.487,.091,.091,.011,.025],[-.467,.117,.109,.013,.07],[-.443,.127,.119,.014,.09],
     [-.412,.124,.118,.010,.075],[-.375,.144,.132,.012,.091],[-.321,.139,.131,.009,.065],[-.262,.153,.141,.010,.066],
     [-.169,.146,.144,.006,.049],[-.052,.156,.159,0,.032],[.056,.156,.145,-.001,.028],[.103,.130,.122,-.006,.01]],orange,6,.13);
@@ -223,35 +237,26 @@ export function shinobiLeg(T,parent,add,team,side) {
     const y=-.571+i*.034;
     tailoredTube(T,parent,add,[[y-.004,.104,.108,.004,0],[y+.004,.106,.11,.004,0]],0x736e67,3,.18);
   }
-  tailoredTube(T,parent,add,[[-.777,.100,.172,.069,0],[-.758,.118,.200,.071,.005],
-    [-.728,.120,.207,.075,.015],[-.706,.118,.205,.075,.012],[-.671,.107,.154,.048,.017],
-    [-.631,.098,.113,.014,.019],[-.581,.093,.096,.004,.012]],0x293c4f,5,.26);
-  seam(T,parent,add,[[.098*side,-.696,.092],[.060*side,-.673,.138],[-.037*side,-.686,.163],[-.084*side,-.707,.140]],.011,0x465664);
-}
-export function shinobiJacket(T,parent,add,team){
-  const rows=[[-.052,.255,.214,-.005,.02],[-.022,.283,.229,-.003,.045],[.011,.282,.230,0,.035],
-    [.052,.267,.212,.005,.045],[.128,.261,.209,.006,.063],[.232,.289,.227,.009,.054],
-    [.330,.322,.243,.009,.05],[.435,.344,.257,.006,.035],[.525,.357,.249,.003,.033],
-    [.61,.361,.235,-.001,.02],[.686,.338,.202,-.006,.018],[.726,.292,.185,-.009,.01],[.777,.182,.143,0,0]];
-  tailoredTube(T,parent,add,rows,(y,a)=>{
-    const front=Math.cos(a);
-    if(y>.63||y>.435&&Math.abs(Math.sin(a))>.64||front<-.78&&y>.23)return team?0x4b4147:0x33454c;
-    if(y<.035)return 0x3a4846;
-    return team?0xbf6351:0xdf8538;
-  },7,.15);
-  seam(T,parent,add,[[0,-.031,.227],[.002,.082,.225],[.01,.242,.241],[.008,.425,.269],[-.004,.591,.245],[-.014,.714,.193]],.011,0x373f46);
-  seam(T,parent,add,[[-.011,-.012,.233],[-.013,.147,.222],[-.001,.316,.257],[-.005,.478,.262],[-.016,.649,.222]],.004,0xcfb687,.48);
-  for(const side of [-1,1]){
-    seam(T,parent,add,[[.182*side,.717,.153],[.236*side,.657,.17],[.288*side,.599,.148],[.319*side,.545,.103]],.010,0x586067);
-    seam(T,parent,add,[[.236*side,.321,.174],[.196*side,.264,.198],[.153*side,.210,.208]],.012,0x3e4347);
-    seam(T,parent,add,[[.240*side,.321,.179],[.205*side,.277,.202],[.158*side,.219,.216]],.0039,0xcfaa70,.50);
+  tailoredTube(T,parent,add,[[-.780,.100,.173,.067,0],[-.770,.115,.195,.069,0],
+    [-.750,.118,.200,.072,0],[-.740,.117,.198,.071,0]],0x252936,5,.24);
+  tailoredTube(T,parent,add,[[-.745,.113,.150,.038,.005],[-.723,.116,.147,.041,.016],
+    [-.687,.111,.140,.044,.018],[-.651,.103,.117,.021,.012],[-.616,.099,.109,.009,.013],
+    [-.585,.095,.099,.005,.010]],0x344052,5,.29);
+  for(let toe=0;toe<5;toe++){
+    const g=new T.SphereGeometry(1,10,7);g.userData.figureFinish=2;g.userData.fieldGloss=.26;
+    const t=add(parent,g,0xd4a27f),x=(toe-2)*.031;
+    t.scale.set(.022-.0015*toe,.022-.0017*toe,.050-.004*toe);
+    t.position.set(side*x,-.736,.211-.011*Math.abs(toe-1));
   }
-  const pouch=new T.SphereGeometry(1,16,9);pouch.userData.fieldGloss=.12;
-  const bag=add(parent,pouch,0x56564a);bag.scale.set(.114,.111,.088);bag.position.set(.246,-.008,-.107);
-  seam(T,parent,add,[[.313,.045,-.067],[.341,.016,-.111],[.304,-.004,-.169]],.012,0x878371);
+  seam(T,parent,add,[[.106*side,-.710,.110],[.062*side,-.692,.161],[0,-.687,.181],[-.055*side,-.698,.162],[-.101*side,-.716,.117]],.009,0x566379);
+  if(side===1){
+    const band=(y)=>tailoredTube(T,parent,add,[[y-.014,.151,.146,.006,.013],[y+.014,.152,.146,.006,.012]],0xcac2b2,4,.19);
+    band(-.151);band(-.215);
+    const pouch=seam(T,parent,add,[[.141,-.127,-.040],[.153,-.164,-.043],[.152,-.229,-.042],[.145,-.267,-.039]],.055,0x41424a,.25);
+    pouch.scale.z=.74;
+    seam(T,parent,add,[[.163,-.144,-.068],[.183,-.163,-.044],[.184,-.160,-.011]],.009,0x858074,.46);
+  }
 }
-
-
 export function pirateShorts(T,parent,add,team){
   tailoredTube(T,parent,add,[[-.357,.126,.117,.005,.01],[-.337,.143,.131,.009,.035],
     [-.307,.139,.129,.010,.068],[-.276,.141,.133,.012,.059],[-.206,.158,.151,.006,.067],

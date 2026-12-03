@@ -1,5 +1,5 @@
 import {shotCourse,airTrails} from "./flight-course.mjs?v=canyon-shaft1";
-import {spellTint} from "./surface-impact.mjs?v=riverlight2";
+import {spellTint} from "./surface-impact.mjs?v=atelier4";
 // Directional bolts, cart shells and hero shots follow the same live simulation positions.
 // Each shape occupies at most one instanced draw regardless of the size of the wave.
 function laneShotGeometry(T,kind){

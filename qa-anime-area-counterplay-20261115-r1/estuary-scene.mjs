@@ -1,9 +1,9 @@
 import {extent,routes,streams,jungles,homes,keeps,rushes,garden,banks,stoneLandmarks,huntingGrounds,floorHeight,riverbedHeight,waterDistance,along,measure} from "./estuary-map.mjs?v=riverlight2";
-import {addReeds} from "./river-reeds.mjs?v=riverlight2";
+import {addReeds} from "./river-reeds.mjs?v=atelier4";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
 import {terrainPaint} from "./field-mask.mjs?v=river-marching6";
 import {paintedSun} from "./painted-sun.mjs?v=celadon7";
-import {spellVertex,battleLight} from "./surface-impact.mjs?v=riverlight2";
+import {spellVertex,battleLight} from "./surface-impact.mjs?v=atelier4";
 // A periodic light field for sun refracted onto the bed. Its ridges converge
 // between bent wave fronts, with a narrow focus and a softer shoulder.
 export function riverCausticField(){
@@ -169,7 +169,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
         // pigment of the submerged stone recedes as the water column deepens.
         float shallows=smoothstep(.32,2.61,flowInk.z);
         float depth=1.-shallows;
-        vec3 water=mix(bed.rgb*.78+vec3(.027,.11,.147),vec3(.155,.48,.51),.20*depth);
+        vec3 water=mix(bed.rgb*.93+vec3(.009,.032,.041),vec3(.21,.55,.60),.13*depth);
         float stoneLuma=dot(slab.rgb,vec3(.27,.56,.17));
         float ford=1.-smoothstep(2.25,4.8,length(groundXZ));
         float broken=smoothstep(.22,.79,shoreInk.z+.15*shoreInk.y);
@@ -195,7 +195,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       float tuft=(1.-smoothstep(.025,.12,blade))*(1.-smoothstep(.16,.43,abs(local.y)))*smoothstep(.32,.65,seed);
       float meadow=(1.-smoothstep(.08,.70,laneCover))*smoothstep(2.9,4.1,flowInk.z)
         *smoothstep(.01,.10,colour.g-colour.b);
-      colour+=meadow*mix(vec3(-.041,-.013,.005),vec3(.008,.047,-.008),shoreInk.z);
+      colour+=meadow*mix(vec3(-.008,-.008,.006),vec3(.013,.009,-.002),shoreInk.z);
       colour+=grass*tuft*mix(vec3(-.063,-.052,-.031),vec3(.058,.087,.042),smoothstep(-.14,.09,local.y));
       // Both courts are cut into the terrain itself. Marks and unit feet
       // therefore keep their original depth and use the same shadow receiver.
@@ -206,7 +206,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
         vec4 course=textureGrad(court,offset/14.+.5,courtDx,courtDy);
         float jade=clamp((course.a*255.-192.)/63.,0.,1.);
         vec3 stone=course.rgb;
-        if(home.x>0.)stone=mix(stone,stone.grb*vec3(1.26,.91,.78),jade);
+        if(home.x>0.)stone=mix(stone,stone.brg*vec3(1.22,1.02,.89),jade);
         colour=mix(colour,stone*(.91+.15*bed.rgb),1.-smoothstep(6.12,6.40,length(offset)));
       }
       vec3 daylight=colour+reflection;
@@ -222,7 +222,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       float shelter=1.-bed.a;
       daylight*=vec3(bed.a,1.-.73*shelter,1.-.49*shelter);
       daylight+=castLight*(.11+.30*colour);
-      vec3 shade=daylight*vec3(.56,.62,.72)+vec3(.024,.029,.034);
+      vec3 shade=daylight*vec3(.63,.64,.72)+vec3(.031,.028,.041);
       paint=vec4(mix(shade,daylight,smoothstep(0.,1.,sight)),1.);
       // field-shadow
     }`
@@ -273,7 +273,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
           image.colorSpace=T.NoColorSpace;image.anisotropy=filterLevel;bind(image);
         }).catch(()=>{});
       }
-      const bedURL=new URL("./assets/observatory-ground.webp",import.meta.url).href;
+      const bedURL=new URL("./assets/highland-daylight.webp",import.meta.url).href;
       loading=Promise.all([
         load(bedURL,image=>{
           texture=image;uniforms.field.value=image;uniforms.ready.value=1;
@@ -284,7 +284,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
           image.minFilter=T.LinearMipmapLinearFilter;image.magFilter=T.LinearFilter;
           uniforms.flags.value=image;uniforms.flagsReady.value=1;
         }),
-        load(new URL("./assets/observatory-court.webp",import.meta.url).href,image=>{
+        load(new URL("./assets/sapphire-court.webp",import.meta.url).href,image=>{
           courtTexture=image;image.flipY=false;
           uniforms.court.value=image;uniforms.courtReady.value=1;
         })
@@ -373,11 +373,11 @@ export function estuaryStonework(T){
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}));
   mesh.userData.cull=fieldVisibility(T,g);return mesh;
 }
-export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=riverlight2";
+export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=atelier4";
 export function fieldMini(ctx,width,height){
   const map=v=>(v+extent)/(2*extent),x=v=>map(v)*width,z=v=>map(v)*height,unit=width/(2*extent);
   const land=ctx.createRadialGradient(width*.45,height*.52,0,width*.5,height*.5,width*.71);
-  land.addColorStop(0,'#3a6252');land.addColorStop(1,'#1a3834');
+  land.addColorStop(0,'#686950');land.addColorStop(1,'#2c3b46');
   ctx.fillStyle=land;ctx.fillRect(0,0,width,height);ctx.lineCap='round';ctx.lineJoin='round';
   function trace(line,tint,w){
     ctx.strokeStyle=tint;ctx.lineWidth=w*unit;ctx.beginPath();
@@ -386,7 +386,7 @@ export function fieldMini(ctx,width,height){
   function patch(px,pz,rx,rz,colour){
     ctx.fillStyle=colour;ctx.beginPath();ctx.ellipse(x(px),z(pz),rx*unit,rz*unit,0,0,2*Math.PI);ctx.fill();
   }
-  for(const t of garden)if(t.kind<2)patch(t.x,t.z,t.size*.54,t.size*.43,'#305343');
+  for(const t of garden)if(t.kind<2)patch(t.x,t.z,t.size*.54,t.size*.43,'#405547');
   for(const b of banks){patch(b.x,b.z,b.rx+.34,b.rz+.34,'#212f35');patch(b.x-.1,b.z-.13,b.rx,b.rz,'#6a776b');}
   ctx.beginPath();ctx.fillStyle='#849184';
   for(const rock of stoneLandmarks)if(rock){
@@ -396,8 +396,8 @@ export function fieldMini(ctx,width,height){
   }
   ctx.fill();
   for(const r of jungles)trace(r,'#72816b',1.05);
-  trace(streams,'#1a474c',6.7);trace(streams,'#447e84',5.6);trace(streams,'#68a2a0',2.5);
-  for(const r of routes){trace(r,'#35473f',3.75);trace(r,'#a09a7a',2.82);trace(r,'#c5b99a',1.28);}
+  trace(streams,'#244b62',6.7);trace(streams,'#4d849a',5.6);trace(streams,'#86adc0',2.5);
+  for(const r of routes){trace(r,'#35473f',3.75);trace(r,'#ada18c',2.82);trace(r,'#c5b99a',1.28);}
   const mid=routes[1],a=along(mid,mid.length*.457),b=along(mid,mid.length*.543);
   trace({points:[a,b]},'#5c6056',3.55);trace({points:[a,b]},'#d4bd91',2.55);
   for(const r of rushes)patch(r.x,r.z,r.rx,r.rz,'#9bac70');

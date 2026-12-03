@@ -1,4 +1,4 @@
-import {groundSeen,visibleTo} from "./river-reeds.mjs?v=riverlight2";
+import {groundSeen,visibleTo} from "./river-reeds.mjs?v=atelier4";
 import {huntingGrounds,keepOutsideBanks,nearestLane} from "./estuary-map.mjs?v=riverlight2";
 
 // The upstream ford is reachable on foot from mid, outside either outer tower's range.

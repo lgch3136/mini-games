@@ -252,6 +252,10 @@ export function bindKeepFinish(T,material,relief,slot,lamp={value:0},team=0){
         vec2 courses=(cell-.009)/.982*vec2(10.,6.);
         tileSample=texture2D(keepTileFinish,courses);
         diffuseColor.rgb*=mix(.56,1.,tileSample.a);
+        if(keepLampTint.b>keepLampTint.r){
+          float pigment=dot(diffuseColor.rgb,vec3(.30,.54,.16));
+          diffuseColor.rgb=mix(diffuseColor.rgb,pigment*vec3(.69,.85,1.32),.81);
+        }
       }
       if(abs(keepKind-5.)<.25 && abs(keepFace.y)<.8){
         float course=keepLocal.y/.35+.15;

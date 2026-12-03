@@ -1,7 +1,7 @@
 import {joinStandingKeep} from "./standing-keep.mjs?v=canyon-lane-read1";
-import {bindKeepFinish} from "./keep-light.mjs?v=riverlight2";
+import {bindKeepFinish} from "./keep-light.mjs?v=atelier4";
 import {pavilionRoof} from "./pavilion-roof.mjs?v=canyon-lane-read1";
-import {addUv,stone,jadeTile,timber,plain,clayTile,indexStoneFaces} from "./field-architecture.mjs?v=riverlight2";
+import {addUv,stone,jadeTile,timber,plain,clayTile,indexStoneFaces} from "./field-architecture.mjs?v=atelier4";
 import {towerSight} from "./tower-sight.mjs?v=canyon-lane-read1";
 
 // Local heights of the socket, widest facet, shoulder and tip; followed by radius and model scale.
@@ -60,7 +60,7 @@ function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
   const wooden=new Set(["#69493a","#735a45","#856848","#784f39","#a77e48","#945735","#805137","#ac7950"]);
   const carved=new Set(["#4c6265","#a1aba0","#667a76","#8a8977","#c2b793","#8e9483","#b8ac8b","#a59e89","#827e69","#a29b83"]);
   const brass=new Set(["#d4ac77","#d4b77b","#e0bd79","#c4a777","#ead398"]);
-  const glass=core?(team?["#862641","#e66360","#ab394c","#ffc19b"]:["#175670","#36bfcc","#277eab","#a4f7e9"]):
+  const glass=core?(team?["#862641","#e66360","#ab394c","#ffc19b"]:["#214b83","#539dd2","#436faf","#b8e4fb"]):
     team?["#a84551","#ec7c68","#b45669","#ffc08f"]:["#348884","#81ccbc","#448e9d","#b3e5ce"];
   // The atlas carries grain. Recover the authored linear-light pigment for
   // each course from its ratio to the neutral limestone or timber swatch.

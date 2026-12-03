@@ -1,7 +1,7 @@
-import {basicDamage} from "./river-supplies.mjs?v=riverlight2";
-import {commissionRam} from "./river-keeper.mjs?v=riverlight2";
+import {basicDamage} from "./river-supplies.mjs?v=atelier4";
+import {commissionRam} from "./river-keeper.mjs?v=atelier4";
 import {routes,homes,keeps,along,measure,nearestLane} from "./estuary-map.mjs?v=riverlight2";
-import {visibleTo,groundSeen} from "./river-reeds.mjs?v=riverlight2";
+import {visibleTo,groundSeen} from "./river-reeds.mjs?v=atelier4";
 const alive=u=>u&&!u.dead&&u.hp>0;
 const far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const labels=["上路","中路","下路"],names=["外塔","二塔","高地塔"],lanes=[-1,1,0,0,1];

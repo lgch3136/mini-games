@@ -1,36 +1,12 @@
+import {duskPanorama} from "./dusk-panorama.mjs?v=atelier4";
 // An evening sky, layered mountain silhouettes and an engraved brass astrolabe.
 export function celestialCourt(T,scene){
-  const accent={value:new T.Color()},sky={value:new T.Vector3()},aspect={value:1};
+  const accent={value:new T.Color()},panorama=duskPanorama(T),skyMap={value:null};
   const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms:{skyTint:sky,screenAspect:aspect},depthWrite:false,depthTest:false,toneMapped:false,
-    vertexShader:`varying vec2 plane;void main(){plane=uv;gl_Position=vec4(position.xy,.999,1.);}`,
-    fragmentShader:`varying vec2 plane;uniform vec3 skyTint;uniform float screenAspect;
-    float h(vec2 p){return fract(sin(dot(p,vec2(78.233,39.41)))*42158.731);}
-    float hash1(float i){return fract(sin(i*74.49+3.7)*37832.233);}
-    float noise1(float x){float i=floor(x),f=fract(x);return mix(hash1(i),hash1(i+1.),f*f*(3.-2.*f));}
-    float ridge(float x,float seed){return .52*noise1(x*4.+seed)+.27*noise1(x*11.+seed)+.14*noise1(x*23.+seed)+.07*noise1(x*49.+seed);}
-    void main(){
-      vec2 uv=plane;
-      vec2 p=vec2((uv.x-.62)*screenAspect,uv.y-.38);
-      float glow=exp(-2.15*dot(p,p))*exp(-.58*abs(p.y));
-      vec3 c=mix(vec3(.036,.073,.137),skyTint,glow*(.94-.28*uv.y)) + .017*uv.y;
-      vec2 moon=vec2((uv.x-.865)*screenAspect,uv.y-.79);float mr=length(moon);
-      float disc=1.-smoothstep(.027,.0285,mr),shade=1.-smoothstep(.0263,.028,length(moon-vec2(.009,.006)));
-      c+=vec3(.41,.43,.36)*disc*(1.-shade)+vec3(.031,.055,.063)*exp(-mr*12.);
-      float x=uv.x*screenAspect,cloud=noise1(uv.y*8.+noise1(x*2.)*1.1)+.45*noise1(uv.y*25.+noise1(x*3.)*1.75);
-      c+=vec3(.047,.052,.065)*smoothstep(.7,1.25,cloud)*glow;
-      vec2 cell=vec2(x,uv.y)*73.;vec2 id=floor(cell),star=fract(cell)-vec2(h(id),h(id+9.1));
-      float d=length(star);c+=vec3(.56,.65,.64)*(1.-smoothstep(.012,.088,d))*step(.94,h(id+3.67))*smoothstep(.24,.62,uv.y);
-      float far=.15+.17*ridge(x,6.),mid=.10+.14*ridge(x,17.),near=.030+.13*ridge(x,.2);
-      float farMask=1.-smoothstep(far-.001,far+.002,uv.y);
-      c=mix(c,mix(.53*skyTint,vec3(.11,.16,.21),.29),farMask);
-      c+=vec3(.067,.088,.099)*exp(-abs(uv.y-far)*72.)*(.48+.52*glow);
-      c=mix(c,mix(.29*skyTint,vec3(.068,.105,.137),.43),1.-smoothstep(mid-.0015,mid+.002,uv.y));
-      c=mix(c,vec3(.038,.069,.087),1.-smoothstep(near-.001,near+.002,uv.y));
-      c*=.87+.13*(1.-smoothstep(.53,1.03,length((uv-.5)*1.35)));
-      c+=(h(floor(gl_FragCoord.xy))-.5)*.0043;
-      gl_FragColor=vec4(c,1.);
-    }`}));
+    uniforms:{skyMap},depthWrite:false,depthTest:false,toneMapped:false,
+    vertexShader:"varying vec2 plane;void main(){plane=uv;gl_Position=vec4(position.xy,.999,1.);}",
+    fragmentShader:"varying vec2 plane;uniform sampler2D skyMap;void main(){gl_FragColor=vec4(texture2D(skyMap,plane).rgb,1.);}"
+  }));
   backdrop.frustumCulled=false;backdrop.renderOrder=-100;scene.add(backdrop);
   const metal=new T.MeshStandardMaterial({color:0xc7985b,metalness:.48,roughness:.42});
   const edge=new T.MeshStandardMaterial({color:0x796846,metalness:.35,roughness:.55});
@@ -83,14 +59,15 @@ export function celestialCourt(T,scene){
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(marks,3));g.setAttribute('color',new T.Float32BufferAttribute(colours,3));
   const chart=new T.LineSegments(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.40,depthWrite:false}));scene.add(chart);
-  const key=new T.DirectionalLight(0xffe3be,2.65);key.position.set(-3.7,4.2,3.2);key.target.position.set(0,1,0);scene.add(key,key.target);
+  const key=new T.DirectionalLight(0xffe7d0,2.45);key.position.set(-3.7,4.2,3.2);key.target.position.set(0,1,0);scene.add(key,key.target);
   key.castShadow=true;key.shadow.mapSize.set(512,512);
   Object.assign(key.shadow.camera,{left:-1.68,right:1.68,top:2,bottom:-1.72,near:.1,far:12});key.shadow.camera.updateProjectionMatrix();key.shadow.bias=-.00065;key.shadow.normalBias=.014;key.shadow.radius=2.0;
-  const rimLight=new T.DirectionalLight(0xa3d8ff,2.65);rimLight.position.set(2.5,2.9,-2.6);scene.add(rimLight);
-  const fill=new T.DirectionalLight(0xc9d6e2,.75);fill.position.set(2,.4,3);scene.add(fill);
-  scene.add(new T.HemisphereLight(0xd1e1ee,0x5c4447,.88));
+  const rimLight=new T.DirectionalLight(0xbcc9ff,2.34);rimLight.position.set(2.5,2.9,-2.6);scene.add(rimLight);
+  const fill=new T.DirectionalLight(0xedd9cf,1.05);fill.position.set(2,.4,3);scene.add(fill);
+  scene.add(new T.HemisphereLight(0xe1e6f4,0x7a5354,.98));
   const pulse=new T.PointLight(0xa4dfff,0,3.8,2);scene.add(pulse);
-  const palettes=[[.19,.43,.56,0xe6b46e],[.14,.44,.60,0x83d4dd],[.31,.33,.56,0xbcabea],[.39,.32,.46,0xffb767],[.14,.43,.46,0xeab379]];
-  return {set(id,ratio){const [r,g,b,colour]=palettes[id];sky.value.set(r,g,b);accent.value.setHex(colour);aspect.value=ratio;},
+  const metals=[0xdabd88,0xa7cad7,0xb8a6cf,0xdeab76,0xdbb086];
+  return {set(id,ratio){skyMap.value=panorama.paint(ratio);accent.value.setHex(metals[id]);},
+    sleep(){skyMap.value=null;panorama.sleep();},
     keyDirection:key.position.clone().sub(key.target.position).normalize(),pulse,key};
 }

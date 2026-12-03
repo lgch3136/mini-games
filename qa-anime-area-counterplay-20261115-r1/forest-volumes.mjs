@@ -2,7 +2,7 @@
 // vertex buffers, but stone establishes real depth before the fighters are drawn.
 import {garden,groundContact,riverbedHeight,stoneLandmarks} from "./estuary-map.mjs?v=riverlight2";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
-import {spellVertex} from "./surface-impact.mjs?v=riverlight2";
+import {spellVertex} from "./surface-impact.mjs?v=atelier4";
 import {sceneryOcclusion} from "./scenery-occlusion.mjs?v=canyon-eave-batch1";
 
 // The two halves are a pine spray and a willow spray. Alpha cuts out the actual
@@ -285,10 +285,23 @@ export function growRiverGarden(T,lighting,hasStencil=false){
       const n=leaves.length;for(const v of vertices)vertex(...v,nx,ny,nz,c,gain);
       triangles.push(n,n+1,n+2);if(vertices.length===4)triangles.push(n,n+2,n+3);
     }
+    // Keep the mapped contact outline. Break the top into a weathered ledge
+    // and a few pale dry faces, with a small rock lip at the exposed corner.
+    const shelf=rings[3].map((v,j)=>{
+      const t=.32+.10*Math.sin(j*1.93+site.x);
+      return [v[0]+(peak[0]-v[0])*t,v[1]+(peak[1]-v[1])*t+.016*Math.cos(j*1.34),
+        v[2]+(peak[2]-v[2])*t];
+    });
+    const steel=((colour>>16)*.84|0)<<16|(((colour>>8)&255)*.88|0)<<8|Math.min(255,(colour&255)*1.06+8|0);
     for(let i=0;i<count;i++){
-      const k=(i+1)%count;
-      for(let j=0;j<3;j++)face([rings[j][i],rings[j+1][i],rings[j+1][k],rings[j][k]],colour,[.67,.87,1.00][j]);
-      face([rings[3][k],rings[3][i],peak],colour,1.03);
+      const k=(i+1)%count,facet=.94+.082*Math.sin(i*1.89+site.z);
+      for(let j=0;j<3;j++){
+        const seam=j===1&&i%3===0;
+        face([rings[j][i],rings[j+1][i],rings[j+1][k],rings[j][k]],
+          j===0||seam?steel:colour,[.71,.89,1.0][j]*facet);
+      }
+      face([rings[3][k],rings[3][i],shelf[i],shelf[k]],i%3===1?steel:colour,1.05*facet);
+      face([shelf[k],shelf[i],peak],colour,1.01+.04*Math.cos(i+site.x));
     }
   }
   function stoneGrass(){
@@ -358,10 +371,16 @@ export function growRiverGarden(T,lighting,hasStencil=false){
           float grain=sampleInk.b-.5;
           coloured=albedo*(1.+grain*.53)+max(0.,grain)*vec3(.039,.047,.017);
           if(finish>2.5){
-            float band=materialUv.y*12.+materialUv.x*3.+grain*1.9;
-            float split=1.-smoothstep(.032,.13+min(.15,fwidth(band)),abs(fract(band)-.5));
-            coloured*=1.-.115*split*smoothstep(-.14,.26,grain);
-            coloured+=smoothstep(.055,.25,grain)*vec3(.029,.036,-.006);
+            vec2 uv=materialUv;
+            float layer=uv.y*3.5+uv.x*.8+.19*sin(uv.x*7.1+uv.y)+grain*.66;
+            float width=.020+min(.09,fwidth(layer));
+            float cut=abs(fract(layer)-.5),breaks=smoothstep(.08,.68,.48+grain+sin(uv.x*5.3)*.26);
+            float cleft=(1.-smoothstep(width,width*2.+.026,cut))*breaks;
+            float rim=(1.-smoothstep(width*.65,.060+width,abs(fract(layer)-.55)))*breaks;
+            coloured*=1.-.28*cleft;
+            coloured+=vec3(.075,.073,.061)*rim;
+            float lichen=smoothstep(.13,.25,grain+.061*sin(uv.x*5.+uv.y));
+            coloured=mix(coloured,coloured*vec3(.91,1.04,.79)+vec3(.021,.022,.001),lichen*.72);
           }
         }
         float covered=veil;

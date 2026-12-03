@@ -1,7 +1,7 @@
-export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=studio-gaze3";
+export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=atelier4";
 import {actorStrides,footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {bindImpact} from "./surface-impact.mjs?v=riverlight2";
-import {elasticHands} from "./elastic-arm.mjs?v=riverlight2";
+import {bindImpact} from "./surface-impact.mjs?v=atelier4";
+import {elasticHands} from "./elastic-arm.mjs?v=atelier4";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
 
@@ -138,7 +138,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     if(!node?.isGroup || !arms.includes(node.parent))continue;
     const arm=arms.indexOf(node.parent);(wrists[arm]||joints[arm]).attach(node);
   }
-  const out={p:[],n:[],c:[],idx:[],uv:[],gloss:[],weight:[],bone:[]},retired=[],heldIndices=[];
+  const out={p:[],n:[],c:[],idx:[],uv:[],gloss:[],finish:[],weight:[],bone:[]},retired=[],heldIndices=[];
   const point=new T.Vector3(),local=new T.Vector3(),normal=new T.Vector3(),normals=new T.Matrix3();
   root.traverse(mesh=>{
     if(!mesh.isMesh||!mesh.material?.isMeshStandardMaterial||mesh.material.transparent)return;
@@ -159,7 +159,9 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
         else out.uv.push(5/6,.625);
       }
       const col=attr.color;
-      out.gloss.push(attr.fieldGloss?.getX(j) ?? geom.userData.fieldGloss ?? (geom.userData.faceUV ? .25 : geom.userData.uniformUV ? .11 : hero===1 ? .56 : .15));
+      const gloss=attr.fieldGloss?.getX(j) ?? geom.userData.fieldGloss ?? (geom.userData.faceUV ? .25 : geom.userData.uniformUV ? .11 : hero===1 ? .56 : .15);
+      out.gloss.push(gloss);
+      out.finish.push(attr.figureFinish?.getX(j)??geom.userData.figureFinish??(gloss>=.67?4:hero===1?5:geom.userData.handJoint?2:gloss>=.22&&gloss<.32&&bind===2?2:1));
       out.c.push(mat.color.r*(col?col.getX(j):1),mat.color.g*(col?col.getY(j):1),mat.color.b*(col?col.getZ(j):1));
       const limb=bind-3;
       let first=bind,second=bind,w=0;
@@ -204,6 +206,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
   const g=new T.BufferGeometry();
   g.setAttribute("position",new T.Float32BufferAttribute(out.p,3));g.setAttribute("normal",new T.Float32BufferAttribute(out.n,3));
   g.setAttribute("color",new T.Float32BufferAttribute(out.c,3));
+  g.setAttribute("figureFinish",new T.Uint8BufferAttribute(out.finish,1));
   g.setAttribute("fieldGloss",new T.Float32BufferAttribute(out.gloss,1));g.setAttribute("skinIndex",new T.Uint16BufferAttribute(out.bone,4));
   g.setAttribute("skinWeight",new T.Float32BufferAttribute(out.weight,4));const bodyIndices=out.idx.length;
   if(heldIndices.length){

@@ -1,6 +1,6 @@
-import {celestialCourt} from "./celestial-court.mjs?v=studio-gaze3";
+import {celestialCourt} from "./celestial-court.mjs?v=atelier4";
 import {spellRibbons} from "./spell-ribbons.mjs?v=canyon-stage3";
-import {spellTint} from "./surface-impact.mjs?v=riverlight2";
+import {spellTint} from "./surface-impact.mjs?v=atelier4";
 
 // One canvas switches between the exhibition and the match. The exhibition sleeps after a gesture.
 export function heroStudio(T,renderer,makeHero,restoreSize){
@@ -24,7 +24,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
     frame=0;if(!active||document.hidden||!model)return;
     const w=Math.max(1,slot.clientWidth),h=Math.max(1,slot.clientHeight);
     if(t-last>=39||!last){
-      const ratio=Math.min(1.8,window.devicePixelRatio||1,Math.sqrt(840000/(w*h)));
+      const ratio=Math.min(1.8,window.devicePixelRatio||1,Math.sqrt(2120000/(w*h)));
       if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setDrawingBufferSize(w,h,ratio);
       const seconds=t/1000,dt=(t-start)/1000,wind=[.45,.48,.58][skill]??.38;
       const move=skill>=0&&dt<wind+.47?{kind:"skill",skillIndex:skill,elapsed:dt,windup:wind,recover:.47,duration:wind+.47,face:0,targetX:0,targetZ:4,resolved:dt>=wind}:null;
@@ -79,14 +79,14 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       model.g.traverse(n=>{if(n.isMesh&&!n.material?.transparent){
         n.castShadow=true;n.receiveShadow=true;n.material.userData?.figureKey?.value.copy(court.keyDirection);
       }});
-      soleOffset=null;model.g.position.y=0;scene.add(model.g);angle=[-.34,.32,.32,-.32,.32][id];skill=-1;sent=false;pulse.intensity=0;ribbons.reset();
+      soleOffset=null;model.g.position.y=0;scene.add(model.g);angle=[-.46,.32,.32,-.32,.32][id];skill=-1;sent=false;pulse.intensity=0;ribbons.reset();
     }
     wake(reduced?0:600);
   }
   function pose(index){if(!active)return;ribbons.reset();sent=false;skill=index;start=performance.now();wake(1100);}
   function hide(){
     if(!active)return;active=false;cancelAnimationFrame(frame);frame=0;until=0;skill=-1;
-    slot.classList.remove("studio-ready");original.insertBefore(canvas,next);dropModel();ribbons.reset();pulse.intensity=0;court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();
+    slot.classList.remove("studio-ready");original.insertBefore(canvas,next);dropModel();ribbons.reset();pulse.intensity=0;court.sleep();court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();
   }
   slot.addEventListener("pointerdown",e=>{if(!active||e.button!==0)return;drag={id:e.pointerId,x:e.clientX};slot.setPointerCapture(e.pointerId);});
   slot.addEventListener("pointermove",e=>{if(drag?.id!==e.pointerId)return;angle+=(e.clientX-drag.x)*.012;drag.x=e.clientX;wake();});

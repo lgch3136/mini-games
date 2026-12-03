@@ -1,13 +1,13 @@
-import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=riverlight2";
+import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=atelier4";
 // One uniform belongs to each skinned hero; program code stays shared by all ten.
 // Surface character stays in the existing skinned draw. A coat absorbs light, skin keeps a soft shoulder, enamel catches a small crisp reflection.
 const fieldSunUniform={value:new Float32Array([-13,30,10])};
 export function bindFigureFinish(shader,material){
   if(!material.userData.riverFigure)return;
   shader.uniforms.figureKey=material.userData.figureKey||fieldSunUniform;
-  shader.vertexShader="attribute float fieldGloss;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.vertexShader.replace(
-    "#include <project_vertex>","#include <project_vertex>\nclothThread=position.xy*vec2(47.,37.)+position.z*vec2(15.,-19.);\n#ifdef USE_MAP\nif(fieldGloss<0.){clothThread=uv*vec2(52.,36.);vMapUv=vec2(5./6.,.625);}\n#endif\nfigureSurface=vec4(normalMatrix*objectNormal,fieldGloss);figureEye=isOrthographic?vec3(0.,0.,1.):-mvPosition.xyz;");
-  shader.fragmentShader="uniform vec3 figureKey;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.fragmentShader
+  shader.vertexShader="attribute float fieldGloss,figureFinish;\nvarying float finishKind;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.vertexShader.replace(
+    "#include <project_vertex>","#include <project_vertex>\nfinishKind=figureFinish;clothThread=position.xy*vec2(47.,37.)+position.z*vec2(15.,-19.);\n#ifdef USE_MAP\nif(fieldGloss<0.){clothThread=uv*vec2(52.,36.);vMapUv=vec2(5./6.,.625);}\n#endif\nfigureSurface=vec4(normalMatrix*objectNormal,fieldGloss);figureEye=isOrthographic?vec3(0.,0.,1.):-mvPosition.xyz;");
+  shader.fragmentShader="uniform vec3 figureKey;\nvarying float finishKind;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
       roughnessFactor=mix(.90,.29,smoothstep(.16,.90,figureSurface.w));`)
     .replace("#include <metalnessmap_fragment>",`#include <metalnessmap_fragment>
@@ -22,12 +22,25 @@ export function bindFigureFinish(shader,material){
       // A broad cool reflected sky on the unlit side, a narrow warm source on the key side.
       // Both are evaluated after skinning and interpolation, so a curved face has no triangle glints.
       bodyFig*=mix(vec3(1.035,1.017,.99),vec3(.68,.76,.87),shadow);
+      // A warm skin terminator, violet reflected light in cloth, and a thin
+      // grazing band on polished materials keep a small silhouette readable.
+      float skin=1.-smoothstep(.10,.49,abs(finishKind-2.));
+      float hair=1.-smoothstep(.10,.49,abs(finishKind-3.));
+      float metal=1.-smoothstep(.10,.49,abs(finishKind-4.));
+      float lacquer=1.-smoothstep(.10,.49,abs(finishKind-5.));
+      vec3 dye=diffuseColor.rgb;
+      bodyFig+=skin*(.22+.37*shadow)*dye*vec3(.54,.30,.25);
+      bodyFig+=skin*.048*vec3(.99,.60,.50)*smoothstep(-.47,.12,incidence)*(1.-smoothstep(.12,.62,incidence));
+      bodyFig+=hair*dye*(.07+.20*pow(1.-abs(dot(nFig,keyFig)),3.));
+      bodyFig+=metal*vec3(.32,.34,.38)*smoothstep(.34,.74,reflect(-eyeFig,nFig).y)*(.45+.55*edge);
+      bodyFig+=lacquer*vec3(.17,.23,.31)*(.15+.85*edge)*smoothstep(-.16,.78,reflect(-eyeFig,nFig).y);
       float straw=1.-step(-.5,figureSurface.w);
-      float fabric=(1.-straw)*(1.-smoothstep(.18,.26,figureSurface.w));
+      float fabric=(1.-straw)*(1.-smoothstep(.18,.26,figureSurface.w))*(1.-skin);
       vec2 footprint=fwidth(clothThread);
       float detail=1.-smoothstep(.26,.64,max(footprint.x,footprint.y));
       float thread=sin(clothThread.x*6.28318)*sin(clothThread.y*6.28318);
-      bodyFig*=1.+fabric*detail*thread*.029;
+      bodyFig*=1.+fabric*detail*thread*.041;
+      bodyFig+=fabric*shadow*dye*vec3(.055,.052,.106);
       if(straw>.5){
         vec2 f=clothThread*6.283185;
         float rings=cos(f.y+.21*sin(f.x*.5));
