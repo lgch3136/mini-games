@@ -1,7 +1,7 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=canyon-march1";
-import {articulate} from "./river-figure.mjs?v=canyon-stage3";
+import {articulate} from "./river-figure.mjs?v=celadon7";
 
-const blue=0x078dd0,white=0xfff9ed,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
+const blue=0x008aca,white=0xfff9ed,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
 const smooth=t=>t*t*(3-2*t);
 
@@ -10,11 +10,11 @@ const smooth=t=>t*t*(3-2*t);
 const faceSheets=new WeakMap();
 function robotFace(T) {
   if(faceSheets.has(T))return faceSheets.get(T);
-  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
-  const ctx=canvas.getContext('2d');
+  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=384;
+  const ctx=canvas.getContext('2d');ctx.scale(1.5,1.5);
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,256);
   const enamel=ctx.createLinearGradient(0,0,0,240);
-  for(const [latitude,colour] of [[0,'#8ed9ea'],[.16,'#51b9e0'],[.36,'#239dd1'],[.53,'#1087be'],[.69,'#126da8'],[.84,'#277ea9'],[1,'#315e83']])enamel.addColorStop(latitude,colour);
+  for(const [latitude,colour] of [[0,'#43bce1'],[.16,'#139cd4'],[.36,'#0086c7'],[.53,'#0876b6'],[.69,'#126da8'],[.84,'#277ea9'],[1,'#315e83']])enamel.addColorStop(latitude,colour);
   ctx.fillStyle=enamel;ctx.fillRect(0,0,512,242);
   function oval(x,y,w,h,colour) {
     ctx.fillStyle=colour;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
@@ -36,15 +36,9 @@ function robotFace(T) {
     mouth.addColorStop(0,'#52313e');mouth.addColorStop(1,'#933b43');ctx.fillStyle=mouth;
     ctx.beginPath();ctx.moveTo(-.66,-.15);ctx.bezierCurveTo(-.40,-.28,.40,-.28,.66,-.15);
     ctx.bezierCurveTo(.51,-.44,.31,-.67,0,-.68);ctx.bezierCurveTo(-.31,-.67,-.51,-.44,-.66,-.15);
-    ctx.closePath();ctx.fill();ctx.save();ctx.clip();oval(.01,-.69,.37,.14,'#df8074');ctx.restore();
+    ctx.closePath();ctx.fill();ctx.save();ctx.clip();oval(.026,-.674,.38,.182,'#eb887e');ctx.restore();
     ctx.strokeStyle='#4a3c41';ctx.lineWidth=.032;ctx.beginPath();ctx.moveTo(0,.092);ctx.quadraticCurveTo(-.012,-.078,0,-.244);ctx.stroke();
     for(const side of [-1,1]){
-      ctx.save();ctx.translate(.206*side,.377);ctx.rotate(-.090*side);
-      oval(0,0,.211,.317,'#383b42');
-      const porcelain=ctx.createLinearGradient(0,.28,0,-.29);
-      porcelain.addColorStop(0,'#fffdf6');porcelain.addColorStop(.65,'#fff9ef');porcelain.addColorStop(1,'#dedfd8');
-      oval(0,.008,.186,.288,porcelain);
-      oval(-.059*side,-.038,.057,.100,'#28333c');oval(-.073*side-.014,.005,.020,.027,'#fcf8e8');ctx.restore();
       whisker(side,.006,.168);whisker(side,-.086,-.064);whisker(side,-.174,-.286);
     }
     ctx.restore();
@@ -125,7 +119,7 @@ export function robotCat(T,team){
   }
   function ball(parent,x,y,z,sx,sy,sz,tint,n=16){
     const radius=Math.max(sx,sy,sz);
-    const segments=Math.min(radius<.085?8:radius<.18?12:32,Math.max(8,Math.round(n*.83)));
+    const segments=Math.min(radius<.085?12:radius<.18?20:48,Math.max(10,n));
     const m=add(parent,new T.SphereGeometry(1,segments,Math.max(5,Math.round(segments*.60))),tint);
     m.position.set(x,y,z);m.scale.set(sx,sy,sz);return m;
   }
@@ -164,8 +158,20 @@ export function robotCat(T,team){
     geom.setAttribute("color",new T.Float32BufferAttribute(c,3));geom.computeVertexNormals();geom.userData.fieldGloss=.29;
     add(leg,geom,white);
   }
-  const shell=ball(head,0,0,0,rx,ry,rz,0xffffff,36);
+  const shell=ball(head,0,0,0,rx,ry,rz,0xffffff,44);
   shell.geometry.userData.robotFaceUV=true;shell.geometry.userData.fieldGloss=.66;
+  // Convex eye whites and pupils sit in each socket's tangent frame. A turn now
+  // changes the silhouette and moves the highlights across the eye and nose.
+  for(const side of [-1,1]){
+    const eye=group(head,side*.123,.222,.574);
+    eye.rotation.order="YXZ";eye.rotation.y=side*.145;eye.rotation.x=-.29;eye.rotateZ(side*.075);
+    ball(eye,0,0,.012,.130,.192,.072,0x313d45,24);
+    const whiteEye=ball(eye,0,.002,.023,.124,.185,.076,0xfffcf1,26);
+    whiteEye.geometry.userData.fieldGloss=.59;
+    const pupil=ball(eye,-side*.037,-.021,.093,.037,.063,.021,0x192938,18);
+    pupil.geometry.userData.fieldGloss=.68;
+    ball(eye,-side*.039-.010,.005,.111,.012,.016,.006,0xf7f9ef,12);
+  }
   ball(head,0,.072,.664,.115,.109,.102,red,20);
   ball(head,-.030,.109,.750,.027,.021,.011,0xffd9c6,12);
   ball(hip,0,.67,-.023,.508,.554,.425,blue,24);
@@ -181,6 +187,10 @@ export function robotCat(T,team){
   path(hip,[clasp(-.086,1.042),clasp(-.086,1.095),clasp(0,1.107),clasp(.086,1.095),clasp(.086,1.042),clasp(0,1.034),clasp(-.086,1.042)],0xcd994d,.020);
   ball(hip,0,1.067,-.429,.018,.031,.014,0xf4ce79,8);
   ball(hip,0,.958,.408,.132,.130,.091,gold,18);
+  const hanger=add(hip,new T.TorusGeometry(.034,.008,7,20),0xb98024);
+  hanger.position.set(0,1.044,.458);
+  const bellLip=add(hip,new T.TorusGeometry(.112,.009,8,36),0xfaca4e);
+  bellLip.scale.set(1,.72,1);bellLip.rotation.x=Math.PI/2;bellLip.position.set(0,.979,.411);
   const bellSurface=(x,y)=>[x,y,.415+.091*Math.sqrt(Math.max(.01,1-(x/.132)**2-((y-.958)/.130)**2))];
   path(hip,[bellSurface(-.103,.977),bellSurface(0,.986),bellSurface(.103,.977)],0xb27716,.017);
   ball(hip,...bellSurface(0,.928),.025,.024,.010,0x714918,10);

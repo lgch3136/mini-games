@@ -1,6 +1,6 @@
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
-const runtime = new URL("./game.min.js?v=canyon-shaft1",import.meta.url);
+const runtime = new URL("./game.min.js?v=celadon7",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -91,13 +91,17 @@ function openingLabels(button){
   const id=Number(button.dataset.hero),kit=button.lastElementChild.textContent;
   const labels=kit.split(" · ");
   if(labels?.length>=2)for(let slot=0;slot<2;slot++)openingSkill.querySelector('option[value="'+slot+'"]').textContent=labels[slot].trim();
-  document.getElementById("draft-name").textContent=button.querySelector("b").textContent;
+  const name=document.getElementById("draft-name");
+  name.textContent=button.querySelector("b").textContent;name.classList.toggle("long",id===4);
+  document.getElementById("menu").style.setProperty("--hero-tint",["#edc479","#93d9dd","#cbbaee","#f8bb75","#e7bd87"][id]);
   document.getElementById("draft-role").textContent=button.querySelector("em").textContent;
   const kitBox=document.getElementById("draft-kit");kitBox.replaceChildren();
   labels.forEach((label,slot)=>{
     const control=document.createElement("button");control.type="button";control.className="rehearse";control.dataset.slot=slot;
     const key=document.createElement("kbd");key.textContent=["Q","E","R"][slot];
-    control.append(key,document.createTextNode(label.trim()));control.setAttribute("aria-label","预览"+label.trim()+"动作");
+    const icon=document.createElement("i");icon.className="skill-seal";icon.setAttribute("aria-hidden","true");
+    const cell=1+id*3+slot;icon.style.backgroundPosition=(cell%4*100/3)+"% "+(Math.floor(cell/4)*100/3)+"%";
+    icon.append(key);control.append(icon,document.createTextNode(label.trim()));control.setAttribute("aria-label","预览"+label.trim()+"动作");
     control.addEventListener("click",async()=>{if(opening)return;const battle=await getEngine();battle.showLobbyHero(selected);battle.rehearseHero(slot);});
     kitBox.append(control);
   });

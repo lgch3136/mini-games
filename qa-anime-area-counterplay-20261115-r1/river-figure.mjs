@@ -1,7 +1,6 @@
+export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=celadon7";
 import {actorStrides,footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {bindImpact} from "./surface-impact.mjs?v=canyon-stage3";
-import {paintedCheeks} from "./river-tailoring.mjs?v=canyon-keep-lit2";
-import {skullBand} from "./character-plates.mjs?v=canyon-clavicle1";
+import {bindImpact} from "./surface-impact.mjs?v=celadon7";
 import {elasticHands} from "./elastic-arm.mjs?v=canyon-armory2";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
@@ -11,56 +10,6 @@ function shape(T, points, indices) {
   geometry.setAttribute("position", new T.Float32BufferAttribute(points,3));
   geometry.setIndex(indices); geometry.computeVertexNormals();
   return geometry;
-}
-
-// The jaw, cheeks and brow share a sculpted surface. Cheek detail follows the same curve.
-export function sculptHead(T, hero, head, add, skin, sheet) {
-  const levels = [
-    [-.112,.058,.069,.065],[-.065,.153,.133,.055],[.012,.204,.169,.036],
-    [.125,.232,.203,.020],[.247,.231,.207,.008],[.337,.199,.179,-.008],[.401,.108,.115,-.022]
-  ];
-  const points=[], indices=[], segments=16;
-  for (let j=0;j<levels.length;j++){
-    const [y,rx,rz,forward]=skullBand(hero,...levels[j]);
-    for(let n=0;n<segments;n++){
-      const a=n*Math.PI*2/segments;
-      points.push(rx*Math.sin(a),y,forward+rz*Math.cos(a));
-      if(j){const low=(j-1)*segments+n,next=(j-1)*segments+(n+1)%segments;
-        indices.push(low,next,low+segments,next,next+segments,low+segments);}
-    }
-  }
-  for(let n=1;n+1<segments;n++)indices.push(0,n+1,n);
-  add(head,shape(T,points,indices),skin);
-  if(sheet){
-    paintedCheeks(T,hero,head,add);
-    // The nose retains a bridge and a near-side wing when the cheek turns out of view.
-    const tip=hero===3?.265:hero===4?.253:.246;
-    const profile=[[-.018,.151,.229],[.018,.151,.229],[-.032,.052,.228],[.032,.052,.228],
-      [0,.069,tip],[-.027,.042,.228],[.027,.042,.228],[0,.037,.238]];
-    const nose=shape(T,profile.flat(),[0,4,1,0,2,4,1,4,3,2,5,4,4,5,7,4,7,6,3,4,6]);
-    nose.userData.fieldGloss=.20;add(head,nose,hero===3?0xe3ad83:0xefc19b);
-    head.scale.set(hero===3?.985:hero===4?.955:.94,hero===2?1.02:.98,.96);return;
-  }
-  function patch(vertices, hue) {
-    const ix=[];
-    const winding=vertices.reduce((sum,p,j)=>{const q=vertices[(j+1)%vertices.length];return sum+p[0]*q[1]-p[1]*q[0];},0);
-    for(let j=1;j+1<vertices.length;j++)ix.push(0,winding>0?j:j+1,winding>0?j+1:j);
-    add(head,shape(T,vertices.flat(),ix),hue);
-  }
-  function front(x,y){const z=y<.10?.206:.223;return z-.36*x*x/.23;}
-  function facePatch(poly, side, depth, hue) {
-    patch(poly.map(([x,y])=>[side*x,y,front(x,y)+depth]),hue);
-  }
-  if(hero!==2)for(const side of [-1,1]){
-    facePatch([[.034,.180],[.087,.204],[.166,.203],[.123,.164],[.056,.163]],side,.009,0xf3dfc5);
-    facePatch([[.070,.190],[.103,.195],[.108,.178],[.091,.161],[.072,.169]],side,.014,
-      hero===0?0x355c67:hero===1?0x623b47:0x443431);
-    facePatch([[.033,.183],[.081,.209],[.170,.211],[.158,.197],[.087,.197]],side,.017,0x362c32);
-    facePatch([[.041,.224],[.088,.250],[.163,.253],[.137,.238]],side,.008,hero===0?0x8a663a:0x49373a);
-  }
-  patch([[-.028,.152,.215],[.006,.141,.223],[.030,.080,.229],[.007,.071,.249],[-.028,.086,.231]],0xd89b7a);
-  patch([[-.059,.013,.211],[-.005,.020,.222],[.052,.019,.212],[.018,.009,.224],[-.026,.009,.221]],0x935f5b);
-  head.scale.set(.88,.95,.92);
 }
 
 export function hairLock(T, radius, height) {
@@ -256,7 +205,8 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.76,metalness:.025,side:T.FrontSide});
   if(sheet){g.setAttribute("uv",new T.Float32BufferAttribute(out.uv,2));material.map=sheet;}
   material.userData.robotFaceSheet=hero===1&&Boolean(sheet);material.userData.riverFigure=true;material.userData.impactUniform={value:0};material.userData.fieldContact={value:new T.Vector3(0,.5,1)};
-  material.onBeforeCompile=shader=>bindImpact(shader,material);material.customProgramCacheKey=()=>"field-sculpted-finish-v1";
+  material.userData.figureKey={value:new T.Vector3(-13,30,10).normalize()};
+  material.onBeforeCompile=shader=>bindImpact(shader,material);material.customProgramCacheKey=()=>"field-celadon-finish-v2";
   const skin=new T.SkinnedMesh(g,material);skin.name="骨架角色";skin.castShadow=true;skin.receiveShadow=true;
   root.add(skin);skin.bind(skeleton);
   skin.boundingSphere=g.boundingSphere.clone();skin.boundingSphere.radius+=elastic?elastic.reach+.4:2.2;

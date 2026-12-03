@@ -22,7 +22,7 @@ export function paintedSun(T,mesh,plain,uniforms){
           DirectionalLightShadow sun=directionalLightShadows[0];
           float lit=getShadow(directionalShadowMap[0],sun.shadowMapSize,sun.shadowIntensity,
                    sun.shadowBias,sun.shadowRadius,vDirectionalShadowCoord[0]);
-          paint.rgb*=mix(vec3(.72,.77,.84),vec3(1.),lit);
+          paint.rgb*=mix(vec3(.66,.74,.83),vec3(1.),lit);
         #endif`);
     return new T.ShaderMaterial({uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),...uniforms},
       vertexShader:vertex,fragmentShader:fragment,defines:{RIVER_CROSS_LIGHT:1},lights:true,glslVersion:T.GLSL3,toneMapped:false});

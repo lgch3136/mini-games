@@ -1,29 +1,37 @@
 import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=canyon-armory2";
 // One uniform belongs to each skinned hero; program code stays shared by all ten.
 // Surface character stays in the existing skinned draw. A coat absorbs light, skin keeps a soft shoulder, enamel catches a small crisp reflection.
+const fieldSunUniform={value:new Float32Array([-13,30,10])};
 export function bindFigureFinish(shader,material){
   if(!material.userData.riverFigure)return;
-  shader.vertexShader="attribute float fieldGloss;\nvarying vec4 vFigureFinish;\n"+shader.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
-    vec3 fN=normalize(normalMatrix*objectNormal), fEye=normalize(-mvPosition.xyz);
-    vec3 fSun=normalize(mat3(viewMatrix)*vec3(-13.,30.,10.));
-    float fFacing=clamp(dot(fN,fEye),0.,1.);
-    float fLit=dot(fN,fSun);
-    float fGloss=smoothstep(.18,.7,fieldGloss);
-    float fBand=mix(.78,1.055,smoothstep(-.40,.33,fLit));
-    float fEdge=mix(.76,1.,smoothstep(.03,.31,fFacing));
-    float fShine=clamp(dot(fN,normalize(fEye+fSun)),0.,1.);
-    float broad=pow(fShine,mix(6.,13.,fGloss))*(.012+.108*fGloss);
-    float pin=pow(fShine,46.)*(.005+.32*fGloss);
-    float fRim=(1.-fFacing)*(1.-fFacing)*smoothstep(-.06,.61,fLit)*(.030+.086*fGloss);
-    float sky=clamp(dot(fN,viewMatrix[1].xyz)*.5+.5,0.,1.);
-    float bounce=(1.-smoothstep(-.57,.27,fLit))*(.026+.064*fGloss)+sky*(1.-fFacing)*(.022+.068*fGloss);
-    vFigureFinish=vec4(fBand*fEdge,broad+pin,fRim,bounce);`);
-  shader.fragmentShader="varying vec4 vFigureFinish;\n"+shader.fragmentShader.replace("#include <tonemapping_fragment>",`
-    vec3 fBase=max(gl_FragColor.rgb,vec3(0.));
-    gl_FragColor.rgb=fBase*vFigureFinish.x+(vec3(.18)+.82*sqrt(fBase))*vFigureFinish.y*vec3(1.,.91,.75)
-      +vFigureFinish.z*sqrt(fBase)*vec3(1.,.85,.66)
-      +vFigureFinish.w*(.09+.60*sqrt(fBase))*vec3(.32,.67,.95);
-    #include <tonemapping_fragment>`);
+  shader.uniforms.figureKey=material.userData.figureKey||fieldSunUniform;
+  shader.vertexShader="attribute float fieldGloss;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.vertexShader.replace(
+    "#include <project_vertex>","#include <project_vertex>\nclothThread=position.xy*vec2(47.,37.)+position.z*vec2(15.,-19.);figureSurface=vec4(normalMatrix*objectNormal,fieldGloss);figureEye=isOrthographic?vec3(0.,0.,1.):-mvPosition.xyz;");
+  shader.fragmentShader="uniform vec3 figureKey;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.fragmentShader
+    .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+      roughnessFactor=mix(.90,.29,smoothstep(.16,.90,figureSurface.w));`)
+    .replace("#include <metalnessmap_fragment>",`#include <metalnessmap_fragment>
+      metalnessFactor=.02+.29*smoothstep(.70,.92,figureSurface.w);`)
+    .replace("#include <tonemapping_fragment>",`
+      vec3 nFig=normalize(figureSurface.xyz),eyeFig=normalize(figureEye),keyFig=normalize(mat3(viewMatrix)*figureKey);
+      float incidence=dot(nFig,keyFig),facing=clamp(dot(nFig,eyeFig),0.,1.);
+      float gloss=smoothstep(.21,.72,figureSurface.w),shadow=1.-smoothstep(-.37,.42,incidence);
+      float edge=pow(1.-facing,2.2);
+      vec3 bodyFig=max(gl_FragColor.rgb,vec3(0.));
+      vec3 pigment=sqrt(bodyFig);
+      // A broad cool reflected sky on the unlit side, a narrow warm source on the key side.
+      // Both are evaluated after skinning and interpolation, so a curved face has no triangle glints.
+      bodyFig*=mix(vec3(1.035,1.017,.99),vec3(.68,.76,.87),shadow);
+      float fabric=1.-smoothstep(.18,.26,figureSurface.w);
+      vec2 footprint=fwidth(clothThread);
+      float detail=1.-smoothstep(.26,.64,max(footprint.x,footprint.y));
+      float thread=sin(clothThread.x*6.28318)*sin(clothThread.y*6.28318);
+      bodyFig*=1.+fabric*detail*thread*.047;
+      float reflected=clamp(dot(reflect(-eyeFig,nFig),keyFig),0.,1.);
+      float gleam=pow(reflected,mix(8.,30.,gloss))*(.012+.115*gloss);
+      vec3 bounce=edge*(.028+.10*gloss)*mix(vec3(.82,.69,.53),vec3(.38,.69,.96),shadow);
+      gl_FragColor.rgb=bodyFig+(vec3(.22)+pigment)*bounce+(vec3(.19)+pigment)*gleam*vec3(1.,.87,.68);
+      #include <tonemapping_fragment>`);
 }
 export function bindImpact(shader,material){
   bindFigureFinish(shader,material);

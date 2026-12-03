@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=canyon-stage3";
+import {bindImpact} from "./surface-impact.mjs?v=celadon7";
 // Low-power opaque geometry shares vertex lighting. The ordinary texture, fog and colour pipeline stays intact.
 export function riverLight(T) {
   const saved=new WeakMap();
@@ -18,7 +18,7 @@ export function riverLight(T) {
       float riverSun=smoothstep(-.29,.65,dot(riverNormal,normalize(vec3(-13.,30.,10.))));
       
       float lightBand=mix(riverSun,smoothstep(.34,.62,riverSun),.36);
-      vRiverLight=mix(vec3(.43,.51,.65),vec3(1.28,1.15,1.03),.24*riverSky+.76*lightBand);
+      vRiverLight=mix(vec3(.35,.44,.59),vec3(1.34,1.18,1.01),.21*riverSky+.79*lightBand);
       #ifdef USE_SKINNING
         vec3 localEye=normalize(cameraPosition-(modelMatrix*vec4(transformed,1.)).xyz);
         float facing=clamp(dot(riverNormal,localEye),0.,1.);
