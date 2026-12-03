@@ -1,6 +1,6 @@
 import {celestialCourt} from "./celestial-court.mjs?v=studio-gaze3";
 import {spellRibbons} from "./spell-ribbons.mjs?v=canyon-stage3";
-import {spellTint} from "./surface-impact.mjs?v=studio-gaze3";
+import {spellTint} from "./surface-impact.mjs?v=riverlight2";
 
 // One canvas switches between the exhibition and the match. The exhibition sleeps after a gesture.
 export function heroStudio(T,renderer,makeHero,restoreSize){

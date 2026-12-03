@@ -1,7 +1,7 @@
 import {joinStandingKeep} from "./standing-keep.mjs?v=canyon-lane-read1";
-import {bindKeepFinish} from "./keep-light.mjs?v=canyon-lane-read1";
+import {bindKeepFinish} from "./keep-light.mjs?v=riverlight2";
 import {pavilionRoof} from "./pavilion-roof.mjs?v=canyon-lane-read1";
-import {addUv,stone,jadeTile,timber,plain,clayTile,indexStoneFaces} from "./field-architecture.mjs?v=canyon-armory2";
+import {addUv,stone,jadeTile,timber,plain,clayTile,indexStoneFaces} from "./field-architecture.mjs?v=riverlight2";
 import {towerSight} from "./tower-sight.mjs?v=canyon-lane-read1";
 
 // Local heights of the socket, widest facet, shoulder and tip; followed by radius and model scale.
@@ -60,7 +60,8 @@ function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
   const wooden=new Set(["#69493a","#735a45","#856848","#784f39","#a77e48","#945735","#805137","#ac7950"]);
   const carved=new Set(["#4c6265","#a1aba0","#667a76","#8a8977","#c2b793","#8e9483","#b8ac8b","#a59e89","#827e69","#a29b83"]);
   const brass=new Set(["#d4ac77","#d4b77b","#e0bd79","#c4a777","#ead398"]);
-  const glass=team?["#a84551","#ec7c68","#b45669","#ffc08f"]:["#348884","#81ccbc","#448e9d","#b3e5ce"];
+  const glass=core?(team?["#862641","#e66360","#ab394c","#ffc19b"]:["#175670","#36bfcc","#277eab","#a4f7e9"]):
+    team?["#a84551","#ec7c68","#b45669","#ffc08f"]:["#348884","#81ccbc","#448e9d","#b3e5ce"];
   // The atlas carries grain. Recover the authored linear-light pigment for
   // each course from its ratio to the neutral limestone or timber swatch.
   const limestone=new T.Color("#c2b696"),oak=new T.Color("#8b5c3c");
@@ -147,84 +148,130 @@ function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
     connect(course,next,colour);course=next;
   }
   cap(course,"#a1aba0");
-  const postSpan=span*.65;
-  const lintel=core?2.09:1.77;
-  function extrudeTimber(a,b,colours,cut){
-    const normal=new T.Triangle(...a.slice(0,3).map(p=>new T.Vector3(...p))).getNormal(new T.Vector3());
-    const direction=new T.Vector3(...b[0]).sub(new T.Vector3(...a[0]));
-    if(normal.dot(direction)>0)[a,b]=[b,a];
-    for(let i=0;i<a.length;i++){
-      const j=(i+1)%a.length;quad(a[i],b[i],b[j],a[j],colours[i]);
+  // The objective has a stone instrument bed and an open armillary frame.
+  // Its upper assembly uses the existing collapse and occlusion geometry.
+  function buildObservatory(){
+    cylinder(0,0,.64,.76,1.56,1.49,"#667a76",16);
+    cylinder(0,0,.76,.82,1.49,1.47,"#d4b77b",16);
+    cylinder(0,0,.82,.90,1.42,1.29,"#a1aba0",16);
+    cylinder(0,0,.90,1.06,.94,.81,"#4c6265",12);
+    cylinder(0,0,1.06,1.15,.85,.80,"#e0bd79",12);
+    // Cast bronze claws rise from four feet. Each profile has a ridge that
+    // catches the key light and an open return through which the gem is visible.
+    const claw=[[1.10,.86,.21],[1.27,1.10,.20],[1.37,1.46,.15],[1.28,1.86,.115],
+      [1.08,2.13,.073],[.93,2.33,.018]];
+    for(let i=0;i<4;i++){
+      const a=(i+.5)*Math.PI/2,ux=Math.cos(a),uz=Math.sin(a);
+      const point=(r,y,t)=>[ux*r-uz*t,y,uz*r+ux*t];
+      const rows=claw.map(([r,y,w])=>[point(r+w*.53,y,0),point(r,y,w),
+        point(r-w*.83,y,0),point(r,y,-w)]);
+      for(let j=0;j<rows.length-1;j++)for(let k=0;k<4;k++)
+        quad(rows[j][(k+1)%4],rows[j][k],rows[j+1][k],rows[j+1][(k+1)%4],
+          ["#d4b77b","#805137","#a77e48","#ead398"][k]);
+      cap(rows.at(-1),"#e0bd79");
     }
-    for(let i=1;i<a.length-1;i++){tri(a[0],a[i],a[i+1],cut);tri(b[0],b[i+1],b[i],cut);}
-  }
-  // The tie beams project past the posts. The sloping lower edge catches the
-  // paving light and the exposed end grain is visible from a playing camera.
-  function tieBeam(alongX,side){
-    const reach=postSpan+.23,offset=side*(postSpan+.035),base=lintel-.245;
-    const profile=[[-.098,.040],[-.060,0],[.071,0],[.116,.050],[.116,.168],[.077,.215],[-.098,.215]];
-    const face=(end)=>profile.map(([d,h])=>alongX?[end,base+h,offset+side*d]:[offset+side*d,base+h,end]);
-    extrudeTimber(face(-reach),face(reach),["#805137","#805137","#805137","#945735","#ac7950","#805137","#805137"],"#ac7950");
-  }
-  for(const sign of [-1,1]){
-    tieBeam(true,sign);tieBeam(false,sign);
-  }
-  function corbel(x,z,alongX,sign){
-    // Rising brackets open towards the middle of each bay. Their underside
-    // slopes from a broad heel on the column to a shallow nose under the beam.
-    const arm=core?.57:.43;
-    const outline=[[-.09,-.37],[.065,-.37],[arm*.54,-.253],[arm,-.195],[arm,-.12],[-.09,-.12]];
-    sign=-sign;
-    const cheek=(across)=>outline.map(([u,h])=>[x+(alongX?sign*u:across),lintel+h,z+(alongX?across:sign*u)]);
-    extrudeTimber(cheek(-.092),cheek(.092),["#805137","#805137","#ac7950","#805137","#805137","#805137"],"#945735");
-  }
-  function pillar(x,z){
-    const foot=core?.21:.175,top=lintel-.09,turn=Math.PI/8;
-    const footRim=ring(x,.81,z,foot*1.13,foot*1.13,8,turn);
-    const shoulder=ring(x,.90,z,foot*1.11,foot*1.11,8,turn);
-    const neck=ring(x,.935,z,foot*.90,foot*.90,8,turn);
-    connect(ring(x,.765,z,foot*1.24,foot*1.24),footRim,"#667a76");
-    connect(footRim,shoulder,"#a1aba0");connect(shoulder,neck,"#c2b793");
-    const lower=ring(x,.935,z,foot*.90,foot*.90),upper=ring(x,top,z,foot*.79,foot*.79);
-    const slope=foot*.11/(top-.935),length=Math.hypot(1,slope);
-    const normal=lower.map(([px,,pz])=>[(px-x)/(foot*.90*length),slope/length,(pz-z)/(foot*.90*length)]);
-    const grain=(u,h)=>[.13+.72*u,.85-.72*h];
+    surface=tiles;
+    const bottom=ring(0,1.08,0,.24,.24,8),girdle=ring(0,1.90,0,.77,.77,8);
+    const crown=ring(0,2.61,0,.66,.66,8),spire=ring(0,3.18,0,.41,.41,8);
+    const top=[-.055,4.17,.085];
     for(let i=0;i<8;i++){
-      const j=(i+1)%8,u=i/8,v=(i+1)/8;
-      tri(lower[j],lower[i],upper[i],"#945735",[grain(v,0),grain(u,0),grain(u,1)],[normal[j],normal[i],normal[i]]);
-      tri(lower[j],upper[i],upper[j],"#945735",[grain(v,0),grain(u,1),grain(v,1)],[normal[j],normal[i],normal[j]]);
+      const j=(i+1)%8;
+      const glint=[2,0,2,1,3,1,2,0][i];
+      quad(bottom[j],bottom[i],girdle[i],girdle[j],glass[i%2?0:2]);
+      tri(girdle[j],girdle[i],crown[i],glass[glint]);
+      tri(girdle[j],crown[i],crown[j],glass[[1,2,1,3,1,2,0,2][i]]);
+      quad(crown[j],crown[i],spire[i],spire[j],glass[glint]);
+      tri(spire[j],spire[i],top,glass[[2,0,1,3,1,1,2,0][i]]);
     }
-    connect(upper,ring(x,lintel+.004,z,foot,foot),"#856848");
-  }
-  for(const x of [-postSpan,postSpan])for(const z of [-postSpan,postSpan]){
-    pillar(x,z);
-    corbel(x,z,true,Math.sign(x));corbel(x,z,false,Math.sign(z));
-  }
-  // Four boards meet in shallow V joints. Their bevels catch the same sun as the columns.
-  const halfDeck=span*.80,decks=span*.79,plank=halfDeck/2;
-  for(let i=0;i<4;i++){
-    const lo=-halfDeck+i*plank,hi=lo+plank,cut=.018;
-    const profile=[[lo,.750],[lo+cut,.783],[hi-cut,.783],[hi,.750]];
-    const near=profile.map(([x,h])=>[x,h,decks]),far=profile.map(([x,h])=>[x,h,-decks]);
-    const wood=i%3===1?"#735a45":"#856848";
-    for(let j=0;j<3;j++)quad(near[j],near[j+1],far[j+1],far[j],wood);
-    for(const z of [-decks,decks]){
-      const face=profile.map(([x,h])=>[x,h,z]);
-      quad([lo,.64,z],[hi,.64,z],face[3],face[0],"#69493a");
-      quad(face[0],face[3],face[2],face[1],wood);
+    // A tilted meridian crosses the four claws. Flat cut sides keep its
+    // highlights resolved at normal camera distance on a phone.
+    const steps=40,sides=6,slope=.69,cos=Math.cos(slope),sin=Math.sin(slope),orbit=[];
+    for(let i=0;i<steps;i++){
+      const a=i*2*Math.PI/steps,ca=Math.cos(a),sa=Math.sin(a),section=[];
+      for(let j=0;j<sides;j++){
+        const b=j*2*Math.PI/sides,r=1.11+.075*Math.cos(b),t=.055*Math.sin(b);
+        section.push([r*ca,2.08+r*sa*sin+t*cos,r*sa*cos-t*sin]);
+      }
+      orbit.push(section);
     }
+    for(let i=0;i<steps;i++)for(let j=0;j<sides;j++){
+      const k=(i+1)%steps,m=(j+1)%sides;
+      quad(orbit[i][j],orbit[k][j],orbit[k][m],orbit[i][m],
+        j===0||j===5?"#ead398":j<3?"#d4b77b":"#a77e48");
+    }
+    surface=masonry;
   }
-  for(const x of [-halfDeck,halfDeck])quad([x,.64,-decks],[x,.64,decks],[x,.750,decks],[x,.750,-decks],"#69493a");
-  quad([-halfDeck,.64,-decks],[halfDeck,.64,-decks],[halfDeck,.64,decks],[-halfDeck,.64,decks],"#69493a");
-  if(core){
-    cylinder(0,0,.80,1.36,.40,.57,colors.cloth,6);
-    cylinder(0,0,1.36,2.13,.57,.08,colors.light,6);
-    roof(2.20,.70,span);
-    for(const x of [-.46,.46])for(const z of [-.46,.46])beam(x,2.73,z,.14,.68,.14,"#784f39");
-    roof(3.35,.64,span*.63);
-    cylinder(0,0,3.97,4.38,.13,.015,"#e0bd79",6);
-  }else{
-    cylinder(0,0,.98,1.10,.41,.41,"#d4b77b");cylinder(0,0,1.10,1.55,.40,.23,"#a77e48");
+  function buildPavilion(){
+    const postSpan=span*.65;
+    const lintel=1.77;
+    function extrudeTimber(a,b,colours,cut){
+      const normal=new T.Triangle(...a.slice(0,3).map(p=>new T.Vector3(...p))).getNormal(new T.Vector3());
+      const direction=new T.Vector3(...b[0]).sub(new T.Vector3(...a[0]));
+      if(normal.dot(direction)>0)[a,b]=[b,a];
+      for(let i=0;i<a.length;i++){
+        const j=(i+1)%a.length;quad(a[i],b[i],b[j],a[j],colours[i]);
+      }
+      for(let i=1;i<a.length-1;i++){tri(a[0],a[i],a[i+1],cut);tri(b[0],b[i+1],b[i],cut);}
+    }
+    // The tie beams project past the posts. The sloping lower edge catches the
+    // paving light and the exposed end grain is visible from a playing camera.
+    function tieBeam(alongX,side){
+      const reach=postSpan+.23,offset=side*(postSpan+.035),base=lintel-.245;
+      const profile=[[-.098,.040],[-.060,0],[.071,0],[.116,.050],[.116,.168],[.077,.215],[-.098,.215]];
+      const face=(end)=>profile.map(([d,h])=>alongX?[end,base+h,offset+side*d]:[offset+side*d,base+h,end]);
+      extrudeTimber(face(-reach),face(reach),["#805137","#805137","#805137","#945735","#ac7950","#805137","#805137"],"#ac7950");
+    }
+    for(const sign of [-1,1]){
+      tieBeam(true,sign);tieBeam(false,sign);
+    }
+    function corbel(x,z,alongX,sign){
+      // Rising brackets open towards the middle of each bay. Their underside
+      // slopes from a broad heel on the column to a shallow nose under the beam.
+      const arm=.43;
+      const outline=[[-.09,-.37],[.065,-.37],[arm*.54,-.253],[arm,-.195],[arm,-.12],[-.09,-.12]];
+      sign=-sign;
+      const cheek=(across)=>outline.map(([u,h])=>[x+(alongX?sign*u:across),lintel+h,z+(alongX?across:sign*u)]);
+      extrudeTimber(cheek(-.092),cheek(.092),["#805137","#805137","#ac7950","#805137","#805137","#805137"],"#945735");
+    }
+    function pillar(x,z){
+      const foot=.175,top=lintel-.09,turn=Math.PI/8;
+      const footRim=ring(x,.81,z,foot*1.13,foot*1.13,8,turn);
+      const shoulder=ring(x,.90,z,foot*1.11,foot*1.11,8,turn);
+      const neck=ring(x,.935,z,foot*.90,foot*.90,8,turn);
+      connect(ring(x,.765,z,foot*1.24,foot*1.24),footRim,"#667a76");
+      connect(footRim,shoulder,"#a1aba0");connect(shoulder,neck,"#c2b793");
+      const lower=ring(x,.935,z,foot*.90,foot*.90),upper=ring(x,top,z,foot*.79,foot*.79);
+      const slope=foot*.11/(top-.935),length=Math.hypot(1,slope);
+      const normal=lower.map(([px,,pz])=>[(px-x)/(foot*.90*length),slope/length,(pz-z)/(foot*.90*length)]);
+      const grain=(u,h)=>[.13+.72*u,.85-.72*h];
+      for(let i=0;i<8;i++){
+        const j=(i+1)%8,u=i/8,v=(i+1)/8;
+        tri(lower[j],lower[i],upper[i],"#945735",[grain(v,0),grain(u,0),grain(u,1)],[normal[j],normal[i],normal[i]]);
+        tri(lower[j],upper[i],upper[j],"#945735",[grain(v,0),grain(u,1),grain(v,1)],[normal[j],normal[i],normal[j]]);
+      }
+      connect(upper,ring(x,lintel+.004,z,foot,foot),"#856848");
+    }
+    for(const x of [-postSpan,postSpan])for(const z of [-postSpan,postSpan]){
+      pillar(x,z);
+      corbel(x,z,true,Math.sign(x));corbel(x,z,false,Math.sign(z));
+    }
+    // Four boards meet in shallow V joints. Their bevels catch the same sun as the columns.
+    const halfDeck=span*.80,decks=span*.79,plank=halfDeck/2;
+    for(let i=0;i<4;i++){
+      const lo=-halfDeck+i*plank,hi=lo+plank,cut=.018;
+      const profile=[[lo,.750],[lo+cut,.783],[hi-cut,.783],[hi,.750]];
+      const near=profile.map(([x,h])=>[x,h,decks]),far=profile.map(([x,h])=>[x,h,-decks]);
+      const wood=i%3===1?"#735a45":"#856848";
+      for(let j=0;j<3;j++)quad(near[j],near[j+1],far[j+1],far[j],wood);
+      for(const z of [-decks,decks]){
+        const face=profile.map(([x,h])=>[x,h,z]);
+        quad([lo,.64,z],[hi,.64,z],face[3],face[0],"#69493a");
+        quad(face[0],face[3],face[2],face[1],wood);
+      }
+    }
+    for(const x of [-halfDeck,halfDeck])quad([x,.64,-decks],[x,.64,decks],[x,.750,decks],[x,.750,-decks],"#69493a");
+    quad([-halfDeck,.64,-decks],[halfDeck,.64,-decks],[halfDeck,.64,decks],[-halfDeck,.64,decks],"#69493a");
+   cylinder(0,0,.98,1.10,.41,.41,"#d4b77b");cylinder(0,0,1.10,1.55,.40,.23,"#a77e48");
     cylinder(0,0,1.55,1.72,.22,.10,"#ead398");
     if(tier===0){
       roof(1.89,.72,span*.91);
@@ -255,21 +302,22 @@ function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
       const k=(i+1)%8,a=gem[j],b=gem[j+1];quad(a[k],a[i],b[i],b[k],glass[(i+2*j)%4]);
     }
     cap(gem[3],glass[3]);surface=masonry;
-  }
-  const front=postSpan+.168,y=lintel-.196,half=core?.195:.157;
-  for(const sign of [-1,1]){
-    const x=sign*postSpan*.53,length=core?.52:.40;
-    const edge=(u,v)=>[x+u*half+.016*v,y-v*length,front+.014+(.016+.026*v)*(1-Math.abs(u))+.013*u*v];
-    const left=edge(-1,.79),peak=edge(0,1),right=edge(1,.76),middle=edge(0,.77);
-    quad(edge(-1,0),edge(0,0),middle,left,colors.cloth);
-    quad(edge(0,0),edge(1,0),right,middle,colors.cloth);
-    tri(left,middle,peak,colors.cloth);tri(middle,right,peak,colors.cloth);
-    // The chevrons lie on the same two cloth planes as the pennant.
-    for(const s of [-1,1]){
-      const stitch=(u,v)=>{const pt=edge(u,v);pt[2]+=.006;return pt;};
-      quad(stitch(0,.44),stitch(s*.63,.28),stitch(s*.63,.34),stitch(0,.51),colors.light);
+    const front=postSpan+.168,y=lintel-.196,half=.157;
+    for(const sign of [-1,1]){
+      const x=sign*postSpan*.53,length=.40;
+      const edge=(u,v)=>[x+u*half+.016*v,y-v*length,front+.014+(.016+.026*v)*(1-Math.abs(u))+.013*u*v];
+      const left=edge(-1,.79),peak=edge(0,1),right=edge(1,.76),middle=edge(0,.77);
+      quad(edge(-1,0),edge(0,0),middle,left,colors.cloth);
+      quad(edge(0,0),edge(1,0),right,middle,colors.cloth);
+      tri(left,middle,peak,colors.cloth);tri(middle,right,peak,colors.cloth);
+      // The chevrons lie on the same two cloth planes as the pennant.
+      for(const s of [-1,1]){
+        const stitch=(u,v)=>{const pt=edge(u,v);pt[2]+=.006;return pt;};
+        quad(stitch(0,.44),stitch(s*.63,.28),stitch(s*.63,.34),stitch(0,.51),colors.light);
+      }
     }
   }
+  if(core)buildObservatory();else buildPavilion();
   surface=ruin;
   cylinder(0,0,.01,.18,span*1.07,span*.93,"#827e69");
   for(let i=0;i<8;i++){

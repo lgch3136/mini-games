@@ -1,5 +1,5 @@
 // Each bed is walkable. The visible plants and the sight rule use the same ellipse.
-import {rushes,extent} from "./estuary-map.mjs?v=canyon-bank-grove2";
+import {rushes,extent} from "./estuary-map.mjs?v=riverlight2";
 export const reedBeds=rushes;
 export function patchAt(x,z) {
   for(let i=0;i<reedBeds.length;i++){

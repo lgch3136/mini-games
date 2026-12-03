@@ -1,4 +1,4 @@
-import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=canyon-armory2";
+import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=riverlight2";
 // One uniform belongs to each skinned hero; program code stays shared by all ten.
 // Surface character stays in the existing skinned draw. A coat absorbs light, skin keeps a soft shoulder, enamel catches a small crisp reflection.
 const fieldSunUniform={value:new Float32Array([-13,30,10])};

@@ -1,6 +1,6 @@
 // A stone's rings describe both the visible cut faces and its walkable boundary.
 // A low chip can decorate a rim without making an invisible obstacle on the lane.
-export const rockRings=[[.91,-.06],[1,.57],[.90,.82],[.78,1]];
+const rockRings=[[.88,-.09],[1,.38],[.85,.71],[.57,.94]];
 
 function outerHull(points) {
   points.sort((a,b)=>a.x-b.x || a.z-b.z);
@@ -37,32 +37,36 @@ export function stoneSites(garden) {
     const pieces=[],corners=[];
     let seed=15497+index*7307;
     function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
-    function rock(cx,cy,cz,rx,ry,rz,colour,count=7) {
-      const hull=[],tilt=(random()-.5)*.30;
+    const heading=(random()-.5)*2.1,cs=Math.cos(heading),sn=Math.sin(heading);
+    const orient=(x,y,z)=>[cs*x-sn*z,y,sn*x+cs*z];
+    function rock(cx,cz,rx,ry,rz,colour,count=8) {
+      const rim=[],tilt=(random()-.5)*.58,lean=(random()-.45)*.26;
       for(let j=0;j<count;j++) {
-        const a=j*2*Math.PI/count+.43+.15*(random()-.5),co=Math.cos(a),si=Math.sin(a);
-        const r=.82+.24*random(),x=Math.sign(co)*Math.abs(co)**.62*r,z=Math.sign(si)*Math.abs(si)**.68*r;
-        const top=.89+.11*random()+tilt*x;
-        hull.push([x,z,top]);
-        if((cy+ry)*site.size<.25)continue;
-        for(let k=0;k<rockRings.length;k++) {
-          const radial=rockRings[k][0];
-          corners.push({x:site.x+site.size*(cx+rx*(x*radial+.052*k)),
-            z:site.z+site.size*(cz+rz*(z*radial-.023*k))});
-        }
+        const a=(j+.32+.27*(random()-.5))*2*Math.PI/count;
+        const r=.81+.26*random(),x=Math.cos(a)*r,z=Math.sin(a)*r;
+        rim.push([x,z,.78+.27*random()+tilt*x]);
       }
-      pieces.push({cx,cy,cz,rx,ry,rz,colour,count,tilt,hull});
+      const rings=rockRings.map(([rad,h])=>rim.map(([x,z,top])=>
+        orient(cx+rx*(x*rad+lean*h),ry*(h*top-.045),cz+rz*(z*rad-.12*h))));
+      if(ry*site.size>.25)for(const row of rings)for(const [x,,z] of row)
+        corners.push({x:site.x+site.size*x,z:site.z+site.size*z});
+      pieces.push({rings,colour,peak:orient(cx+rx*(lean+.10),ry*.98,cz-rz*.19)});
     }
-    if(site.art===2 || site.art===4) {
-      for(let layer=0;layer<3;layer++)for(let j=0;j<3-layer*.52;j++) {
-        const x=-.38+j*.32+.085*(layer%2),z=.02*Math.sin(j*3);
-        rock(x,layer*.125-.025,z,.205,.145,.17,layer===2?0xa5ab91:0x8b9487,5);
-      }
-      rock(.44,-.014,.14,.17,.15,.13,0x858e77);
-    } else {
-      rock(-.12,-.045,0,.46,.32,.31,0x8f9b94);
-      rock(.22,-.026,.10,.255,.16,.19,0xa6ada0);
-      rock(.06,-.018,.26,.14,.10,.10,0x7d8b81);
+    // An exposed bed breaks into a ridge, a split slab or low scree.
+    // Each patch has its own bedding direction and shares one collision hull.
+    if(site.art===4){
+      rock(-.13,-.04,.35,.40,.26,0x879797,9);
+      rock(.24,.07,.24,.29,.20,0x939f99,8);
+      rock(.04,.23,.18,.12,.13,0x869483,7);
+    }else if(site.art===2){
+      rock(-.23,-.08,.32,.23,.23,0x85908a);
+      rock(.17,-.06,.33,.32,.19,0x9ba199,9);
+      rock(.32,.14,.15,.14,.15,0x83928c);
+      rock(-.12,.18,.17,.10,.12,0x9caa93,7);
+    }else{
+      rock(-.10,-.03,.47,.32,.32,0x899998,10);
+      rock(.23,.12,.21,.16,.18,0xa2aaa1,7);
+      rock(-.01,.24,.12,.09,.09,0x849388,6);
     }
     return {id:-1000-index,hp:1,kind:"stone",pieces,...stoneFootprint(outerHull(corners))};
   });

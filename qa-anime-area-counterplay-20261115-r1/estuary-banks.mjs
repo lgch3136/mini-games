@@ -1,5 +1,5 @@
-import {streams,routes,along,measure,floorHeight} from "./estuary-map.mjs?v=canyon-bank-grove2";
-import {addUv,slate} from "./field-architecture.mjs?v=canyon-armory2";
+import {streams,routes,along,measure,floorHeight} from "./estuary-map.mjs?v=riverlight2";
+import {addUv,slate} from "./field-architecture.mjs?v=riverlight2";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
 
 const wave=(a,b)=>.5+.5*Math.sin(a*8.346+b*13.36);

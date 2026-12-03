@@ -1,7 +1,7 @@
 export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=studio-gaze3";
 import {actorStrides,footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {bindImpact} from "./surface-impact.mjs?v=studio-gaze3";
-import {elasticHands} from "./elastic-arm.mjs?v=canyon-armory2";
+import {bindImpact} from "./surface-impact.mjs?v=riverlight2";
+import {elasticHands} from "./elastic-arm.mjs?v=riverlight2";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
 

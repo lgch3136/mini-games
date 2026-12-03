@@ -1,9 +1,8 @@
 // Each stand grows from its map coordinate. Solid stone and soft foliage share
 // vertex buffers, but stone establishes real depth before the fighters are drawn.
-import {garden,groundContact,riverbedHeight,stoneLandmarks} from "./estuary-map.mjs?v=canyon-bank-grove2";
-import {rockRings} from "./garden-stones.mjs?v=canyon-archway1";
+import {garden,groundContact,riverbedHeight,stoneLandmarks} from "./estuary-map.mjs?v=riverlight2";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
-import {spellVertex} from "./surface-impact.mjs?v=studio-gaze3";
+import {spellVertex} from "./surface-impact.mjs?v=riverlight2";
 import {sceneryOcclusion} from "./scenery-occlusion.mjs?v=canyon-eave-batch1";
 
 // The two halves are a pine spray and a willow spray. Alpha cuts out the actual
@@ -276,10 +275,9 @@ export function growRiverGarden(T,lighting,hasStencil=false){
       }
     }
   }
-  function rock({cx,cy,cz,rx,ry,rz,colour,count,tilt,hull}){
+  function rock({rings,colour,peak}){
     finish=3;
-    const rings=rockRings.map(([rad,h],j)=>hull.map(([x,z,top])=>
-      [cx+rx*(x*rad+.052*j),cy+ry*h*top,cz+rz*(z*rad-.023*j)]));
+    const count=rings[0].length;
     function face(vertices,c,gain){
       const [a,b,d]=vertices,ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],
         vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];
@@ -289,8 +287,8 @@ export function growRiverGarden(T,lighting,hasStencil=false){
     }
     for(let i=0;i<count;i++){
       const k=(i+1)%count;
-      for(let j=0;j<3;j++)face([rings[j][i],rings[j+1][i],rings[j+1][k],rings[j][k]],colour,[.66,.91,1.0][j]);
-      face([rings[3][k],rings[3][i],[cx+rx*.07,cy+ry*(1.01+.02*tilt),cz-rz*.08]],colour,1.06);
+      for(let j=0;j<3;j++)face([rings[j][i],rings[j+1][i],rings[j+1][k],rings[j][k]],colour,[.67,.87,1.00][j]);
+      face([rings[3][k],rings[3][i],peak],colour,1.03);
     }
   }
   function stoneGrass(){
@@ -359,6 +357,12 @@ export function growRiverGarden(T,lighting,hasStencil=false){
         }else{
           float grain=sampleInk.b-.5;
           coloured=albedo*(1.+grain*.53)+max(0.,grain)*vec3(.039,.047,.017);
+          if(finish>2.5){
+            float band=materialUv.y*12.+materialUv.x*3.+grain*1.9;
+            float split=1.-smoothstep(.032,.13+min(.15,fwidth(band)),abs(fract(band)-.5));
+            coloured*=1.-.115*split*smoothstep(-.14,.26,grain);
+            coloured+=smoothstep(.055,.25,grain)*vec3(.029,.036,-.006);
+          }
         }
         float covered=veil;
         #ifdef SOFT_FOREGROUND

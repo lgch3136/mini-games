@@ -233,6 +233,15 @@ export function bindKeepFinish(T,material,relief,slot,lamp={value:0},team=0){
       if(abs(keepKind-7.)<.25){
         float hot=keepCharge*keepCharge;
         totalEmissiveRadiance+=diffuseColor.rgb*(.10+1.85*hot)+vec3(.42,.31,.20)*hot*hot;
+        if(abs(keepSlot-3.)<.25){
+          // Bands visible through the polished facets. Two inclined cuts taper
+          // into the crystal instead of drawing an outline around its silhouette.
+          vec2 cut=vec2(keepLocal.y+keepLocal.x*.68-keepLocal.z*.44-2.38,
+                        keepLocal.y-keepLocal.x*.32+keepLocal.z*.74-2.62);
+          vec2 ridge=1.-smoothstep(vec2(.014,.010),vec2(.14,.085),abs(cut));
+          float interior=1.-smoothstep(.0,.97,abs(keepLocal.y-2.35));
+          totalEmissiveRadiance+=keepLampTint*(.13*interior+.22*ridge.x+.13*ridge.y);
+        }
       }`);
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       bool glaze=abs(keepKind-1.)<.25;
@@ -270,7 +279,12 @@ export function bindKeepFinish(T,material,relief,slot,lamp={value:0},team=0){
       material.specularShininess=glaze?mix(24.,76.,tileSample.b):brass?54.:wood?15.:trim?35.:8.;
       vec2 ray=keepLocal.xz+vec2(.43333333,-.33333333)*keepLocal.y;
       float blocker=texture2D(keepDepth,keepTile(ray,keepSlot)).r*5.1;
-      float shelter=smoothstep(.095,.26,blocker-keepLocal.y);`);
+      float shelter=smoothstep(.095,.26,blocker-keepLocal.y);
+      bool jade=abs(keepKind-7.)<.25 && abs(keepSlot-3.)<.25;
+      if(jade){
+        material.specularColor=vec3(.24,.37,.40);
+        material.specularShininess=47.;
+      }`);
     s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>',lights);
     s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
       vec3 ambientShade=vec3(.63,.70,.79);
@@ -283,6 +297,13 @@ export function bindKeepFinish(T,material,relief,slot,lamp={value:0},team=0){
         ambientShade+=vec3(.53,.37,.20)*openSide*underside;
       }
       reflectedLight.indirectDiffuse*=mix(vec3(1.),ambientShade,shelter);
+      if(jade){
+        vec3 viewRay=normalize(vViewPosition);
+        float rim=1.-clamp(dot(normal,viewRay),0.,1.);
+        float facet=clamp(dot(reflect(-viewRay,normal),viewMatrix[1].xyz)*1.35+.17,0.,1.);
+        reflectedLight.indirectDiffuse+=diffuseColor.rgb*(.21+.30*facet)*(1.-.50*shelter);
+        reflectedLight.indirectSpecular+=vec3(.11,.16,.17)*facet*(.16+.84*rim*rim);
+      }
       if(glaze){
         vec3 eye=normalize(vViewPosition);
         float rim=1.-clamp(dot(normal,eye),0.,1.);
@@ -297,7 +318,7 @@ export function bindKeepFinish(T,material,relief,slot,lamp={value:0},team=0){
       if(brass)response+=vec3(.49,.37,.21);
       reflectedLight.directDiffuse+=glow*keepLampTint*response*2.65;`);
   };
-  material.customProgramCacheKey=()=>'keep-overlapping-barrels-v1';
+  material.customProgramCacheKey=()=>'keep-observatory-crystal-v1';
 }
 
 // The ground uses the same footprint as the surface shadow test. Static vertices follow
