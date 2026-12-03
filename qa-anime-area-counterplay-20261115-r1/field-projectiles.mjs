@@ -1,4 +1,5 @@
-import {spellTint} from "./surface-impact.mjs?v=canyon-armory2";
+import {shotCourse,airTrails} from "./flight-course.mjs?v=canyon-stage3";
+import {spellTint} from "./surface-impact.mjs?v=canyon-stage3";
 // Directional bolts, cart shells and hero shots follow the same live simulation positions.
 // Each shape occupies at most one instanced draw regardless of the size of the wave.
 function laneShotGeometry(T,kind){
@@ -23,6 +24,11 @@ function laneShotGeometry(T,kind){
       const x=Math.cos(angle)*.112,y=Math.sin(angle)*.112;
       tri([0,0,-.82],[x,y,-.74],[0,0,-.36],i===0?"#367b7e":"#ffe5a3");
     }
+  }else if(kind==="orb"){
+    taper(-.32,-.11,.012,.104,"#e5d8cd",10);
+    taper(-.11,.07,.104,.135,"#ffffff",12);taper(.07,.28,.135,.006,"#fff7dd",12);
+    for(let i=0;i<3;i++){const a=i*Math.PI*2/3,r=.15;
+      tri([0,0,-.36],[Math.cos(a)*r,Math.sin(a)*r,-.12],[0,0,.11],"#fffbed");}
   }else if(kind==="tower"){
     taper(-.52,-.13,.012,.078,"#c39775",5);
     taper(-.18,.045,.072,.162,"#ffd7a8",6);
@@ -36,7 +42,7 @@ function laneShotGeometry(T,kind){
     taper(.22,.28,.143,.022,"#f0d5a0",8);
   }
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
-  g.setAttribute("color",new T.Float32BufferAttribute(rgb,3));g.computeBoundingSphere();return g;
+  g.setAttribute("color",new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
 
 export function towerShotPose(out,shot,target,floor){
@@ -54,7 +60,8 @@ export function towerShotPose(out,shot,target,floor){
 
 export function fieldProjectiles(T,scene,floor,applyLight){
   const pose=new T.Matrix4(),tint=new T.Color(),bounds=new T.Sphere(new T.Vector3(),.84),batches=new Map();
-  const rotation=new T.Euler(0,0,0,"YXZ"),towerPose={};
+  const rotation=new T.Euler(0,0,0,"YXZ"),path={},origins=new Map(),live=new Map();
+  const trails=airTrails(T,scene),hand=new T.Vector3();let serial=0;
   function allocate(batch,size){
     const mesh=new T.InstancedMesh(batch.geometry,batch.material,size);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -71,39 +78,47 @@ export function fieldProjectiles(T,scene,floor,applyLight){
   function group(kind){
     let b=batches.get(kind);
     if(!b){
-      const lane=kind!=="orb";
-      const geometry=lane?laneShotGeometry(T,kind):new T.SphereGeometry(.18,9,6);
-      const material=lane?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}):
-        new T.MeshStandardMaterial({color:0xffffff,roughness:.78});
+      const geometry=laneShotGeometry(T,kind);
+      const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:kind==="bolt"?.55:.32,
+        metalness:kind==="bolt"?.26:.16,emissive:kind==="orb"?0x6a6862:kind==="tower"?0x302d29:0x11100e,emissiveIntensity:.52});
       b={kind,geometry,material,used:0};batches.set(kind,b);allocate(b,12);
     }
     if(b.used>=b.capacity)allocate(b,b.capacity*2);
     return b;
   }
-  function reset(){for(const b of batches.values()){b.used=0;b.mesh.count=0;b.mesh.visible=false;}}
-  return {draw(shots=[],frustum,units=[]){
+  function reset(){live.clear();origins.clear();trails.begin();trails.end();for(const b of batches.values()){b.used=0;b.mesh.count=0;b.mesh.visible=false;}}
+  return {pointOf:id=>live.get(id),draw(shots=[],frustum,units=[],muzzleOf){
+    serial++;live.clear();trails.begin();
     for(const b of batches.values())b.used=0;
     for(const shot of shots){
       if(shot.kind==="ki")continue;
       const visual=shot.visual,form=visual?.formation;
       const kind=visual?.muzzleHeight!=null&&visual.sourceKind==="tower"?"tower":form==="ranged"?"bolt":form==="siege"?"shell":"orb";
-      let y=floor(shot.x,shot.z)+.90;
-      if(kind==="tower"){
-        y=towerShotPose(towerPose,shot,units.find(u=>u.id===shot.target&&!u.sceneryOnly),floor).y;
-      }else if(kind==="shell"){
-        const total=Math.hypot(visual.targetX-visual.fromX,visual.targetZ-visual.fromZ)||1;
-        const travelled=Math.hypot(shot.x-visual.fromX,shot.z-visual.fromZ);
-        y+=.54*Math.sin(Math.PI*Math.min(1,travelled/total));
+      if(!visual)continue;
+      let origin=origins.get(shot.id);
+      if(!origin){
+        origin={stamp:serial,socket:null};
+        if(visual.sourceKind==="hero"){
+          const socket=muzzleOf?.(shot.source);
+          if(socket){socket.getWorldPosition(hand);if(Math.hypot(hand.x-visual.fromX,hand.z-visual.fromZ)<2.6)origin.socket=hand.clone();}
+        }
+        origins.set(shot.id,origin);
       }
-      bounds.center.set(shot.x,y,shot.z);
+      origin.stamp=serial;
+      shotCourse(path,shot,units.find(u=>u.id===shot.target&&!u.sceneryOnly),floor,origin.socket);
+      bounds.center.set(path.x,path.y,path.z);
       if(frustum&&!frustum.intersectsSphere(bounds))continue;
-      const b=group(kind),slot=b.used++;
-      if(kind==="tower")pose.makeRotationFromEuler(rotation.set(-towerPose.pitch,towerPose.yaw,0,"YXZ")).setPosition(shot.x,y,shot.z);
-      else if(kind==="orb")pose.makeTranslation(shot.x,y,shot.z);
-      else pose.makeRotationY(shot.yaw??visual.face??0).setPosition(shot.x,y,shot.z);
-      b.mesh.setMatrixAt(slot,pose);
-      b.mesh.setColorAt(slot,tint.setHex(kind==="orb"?shot.color:kind==="tower"?(shot.team?0xffaa8c:0x81f1ea):shot.team?0xffd6c3:0xf4ffff));
+      const b=group(kind),slot=b.used++,hex=kind==="orb"?shot.color:kind==="tower"?(shot.team?0xffae90:0x8cf0da):shot.team?0xffd2be:0xe2f7e8;
+      pose.makeRotationFromEuler(rotation.set(-path.pitch,path.yaw,0,"YXZ")).setPosition(path.x,path.y,path.z);
+      b.mesh.setMatrixAt(slot,pose);b.mesh.setColorAt(slot,tint.set(hex??0xece6d5));
+      trails.add(path,kind,tint.getHex());
+      if(kind!=="bolt"){
+        origin.x=path.x;origin.y=path.y;origin.z=path.z;origin.kind=kind;
+        live.set(shot.id,origin);
+      }
     }
+    for(const [id,entry] of origins)if(entry.stamp!==serial)origins.delete(id);
+    trails.end();
     for(const b of batches.values()){
       const mesh=b.mesh;mesh.count=b.used;mesh.visible=b.used>0;
       if(!b.used)continue;
@@ -111,7 +126,7 @@ export function fieldProjectiles(T,scene,floor,applyLight){
         attribute.clearUpdateRanges();attribute.addUpdateRange(0,b.used*attribute.itemSize);attribute.needsUpdate=true;
       }
     }
-  },reset,dispose(){for(const b of batches.values()){
+  },reset,dispose(){origins.clear();live.clear();trails.dispose();for(const b of batches.values()){
     b.mesh.removeFromParent();b.mesh.dispose();b.geometry.dispose();b.material.dispose();
   }batches.clear();}};
 }

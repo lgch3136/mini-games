@@ -3,7 +3,7 @@ import {addReeds} from "./river-reeds.mjs?v=canyon-bank-grove2";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
 import {terrainPaint} from "./field-mask.mjs?v=river-marching6";
 import {paintedSun} from "./painted-sun.mjs?v=canyon-refracted-bed1";
-import {spellVertex,battleLight} from "./surface-impact.mjs?v=canyon-armory2";
+import {spellVertex,battleLight} from "./surface-impact.mjs?v=canyon-stage3";
 // A periodic light field for sun refracted onto the bed. Its ridges converge
 // between bent wave fronts, with a narrow focus and a softer shoulder.
 export function riverCausticField(){
@@ -162,6 +162,16 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
         float cover=smoothstep(cut-vergeAA,cut+vergeAA,laneCover);
         colour=mix(colour,stone,cover);
       }
+      // Small, oriented cuts in turf have an unlit root and a sunward edge.
+      // Fade subpixel blades out on the scouting map instead of letting them shimmer.
+      highp vec2 turf=vec2(coord.x+.29*coord.y,coord.y-.17*coord.x)*214.;
+      highp vec2 cell=floor(turf),local=fract(turf)-.5;
+      highp float seed=fract(sin(dot(mod(cell,128.),vec2(11.91,31.77)))*18673.67);
+      float grass=(1.-smoothstep(.10,.67,laneCover))*smoothstep(2.5,3.7,flowInk.z)
+        *smoothstep(.008,.075,colour.g-colour.b)*(1.-smoothstep(.30,.60,max(fwidth(turf.x),fwidth(turf.y))));
+      float blade=abs(local.x+.43*local.y-(seed-.5)*.54);
+      float tuft=(1.-smoothstep(.025,.12,blade))*(1.-smoothstep(.16,.43,abs(local.y)))*smoothstep(.32,.65,seed);
+      colour+=grass*tuft*mix(vec3(-.063,-.052,-.031),vec3(.058,.087,.042),smoothstep(-.14,.09,local.y));
       vec3 daylight=colour+reflection;
       #ifdef RIVER_CROSS_LIGHT
       highp vec2 flowDx=dFdx(flowInk.xy),flowDy=dFdy(flowInk.xy);
@@ -321,7 +331,7 @@ export function estuaryStonework(T){
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}));
   mesh.userData.cull=fieldVisibility(T,g);return mesh;
 }
-export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=canyon-armory2";
+export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=canyon-stage3";
 export function fieldMini(ctx,width,height){
   const map=v=>(v+extent)/(2*extent),x=v=>map(v)*width,z=v=>map(v)*height,unit=width/(2*extent);
   const land=ctx.createRadialGradient(width*.45,height*.52,0,width*.5,height*.5,width*.71);
@@ -356,7 +366,7 @@ export function fieldMini(ctx,width,height){
 export function fieldCamera(actor,aspect,wide,opponent=null){
   if(wide)return {x:0,z:1.8,height:72,back:37};
   const narrow=Math.min(1,Math.max(0,(1.05-aspect)/.56));
-  const height=14.2+3.1*narrow,back=12.0+2.4*narrow;
+  const height=18.9+1.8*narrow,back=15.7+1.6*narrow;
   let x=actor?.x??0,z=actor?.z??0,scale=1;
   if(aspect>0&&aspect<.88){
     const distance=Math.hypot(height,back);

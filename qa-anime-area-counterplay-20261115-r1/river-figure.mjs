@@ -1,5 +1,5 @@
 import {actorStrides,footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {bindImpact} from "./surface-impact.mjs?v=canyon-armory2";
+import {bindImpact} from "./surface-impact.mjs?v=canyon-stage3";
 import {paintedCheeks} from "./river-tailoring.mjs?v=canyon-keep-lit2";
 import {skullBand} from "./character-plates.mjs?v=canyon-clavicle1";
 import {elasticHands} from "./elastic-arm.mjs?v=canyon-armory2";
@@ -321,6 +321,11 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
       const fade=action.elapsed<=wind?1:1-ease((action.elapsed-wind)/(duration-wind));
       coil=ease(at/.57)*(1-ease((at-.68)/.32))*fade;
       release=ease((at-.66)/.34)*fade;
+      if(action.kind==="attack"){
+        const recovery=Math.max(0,(action.elapsed-wind)/(duration-wind));
+        coil=.92*ease(at/.64)*(1-ease((at-.63)/.37));
+        release=ease((at-.62)/.38)*(1-ease((recovery-.13)/.87));
+      }
       right=action.kind==="attack"||action.skillIndex===0?1:.74;
       left=hero===1||hero===3&&action.skillIndex===2?.78:.35;
       stance=fade;

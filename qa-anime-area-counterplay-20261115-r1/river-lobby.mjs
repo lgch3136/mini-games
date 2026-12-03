@@ -1,6 +1,6 @@
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
-const runtime = new URL("./game.min.js?v=canyon-armory2",import.meta.url);
+const runtime = new URL("./game.min.js?v=canyon-stage3",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -21,9 +21,17 @@ function choose(event) {
     other.classList.toggle("selected", other === button);
     other.setAttribute("aria-pressed", String(other === button));
   }
-  warm();
+  showHero();
 }
 
+let engine,openingHero=0;
+async function getEngine(){return engine??=await import(runtime.href);}
+async function showHero(){
+  if(document.hidden||opening||document.getElementById("menu").classList.contains("hidden"))return;
+  const serial=++openingHero;
+  try{const battle=await getEngine();if(serial===openingHero&&!opening)battle.showLobbyHero(selected);}
+  catch{document.getElementById("draft-stage").dataset.unavailable="true";}
+}
 let pendingAudio = null;
 function releasePendingAudio() {
   const context = pendingAudio;
@@ -49,7 +57,7 @@ async function enter() {
   start.textContent = "正在进入战场…";
   const audio = pendingAudio = unlockAudio();
   try {
-    const battle = await import(runtime.href);
+    const battle = await getEngine();
     await battle.prepareFromLobby(selected);
     if (document.hidden || (audio && pendingAudio !== audio)) {
       releasePendingAudio();
@@ -57,12 +65,11 @@ async function enter() {
       start.disabled = false; start.removeAttribute("aria-busy"); start.textContent = label;
       return;
     }
-    choices.removeEventListener("click",choose);
-    start.removeEventListener("click",enter);
+
     start.disabled = false; start.removeAttribute("aria-busy"); start.textContent = label;
     battle.selectFromLobby(selected);
     battle.enterFromLobby(audio);
-    pendingAudio = null;
+    pendingAudio = null;opening=false;
   } catch {
     releasePendingAudio();
     start.disabled = false; start.removeAttribute("aria-busy"); start.textContent = "重新载入战场";
@@ -86,7 +93,14 @@ function openingLabels(button){
   if(labels?.length>=2)for(let slot=0;slot<2;slot++)openingSkill.querySelector('option[value="'+slot+'"]').textContent=labels[slot].trim();
   document.getElementById("draft-name").textContent=button.querySelector("b").textContent;
   document.getElementById("draft-role").textContent=button.querySelector("em").textContent;
-  document.getElementById("draft-kit").textContent=kit;
+  const kitBox=document.getElementById("draft-kit");kitBox.replaceChildren();
+  labels.forEach((label,slot)=>{
+    const control=document.createElement("button");control.type="button";control.className="rehearse";control.dataset.slot=slot;
+    const key=document.createElement("kbd");key.textContent=["Q","E","R"][slot];
+    control.append(key,document.createTextNode(label.trim()));control.setAttribute("aria-label","预览"+label.trim()+"动作");
+    control.addEventListener("click",async()=>{if(opening)return;const battle=await getEngine();battle.showLobbyHero(selected);battle.rehearseHero(slot);});
+    kitBox.append(control);
+  });
   document.getElementById("draft-play").textContent=tactics[id];
   document.getElementById("draft-model").style.backgroundPositionX=(id*25)+"%";
 }
@@ -96,3 +110,7 @@ choices.addEventListener("click",choose);
 start.addEventListener("click",enter);
 
 start.addEventListener("focus",warm,{once:true});
+
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)showHero();});
+window.addEventListener("pageshow",showHero);
+if(!document.hidden)showHero();

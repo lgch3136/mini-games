@@ -86,7 +86,7 @@ export function battleLight(T,height){
     return p;
   }
   function reset(){cursor=last=0;lastTime=-1;for(const p of pulses)p.end=-1;for(const p of points)p.w=0;}
-  function update(view,centre,muzzleOf,kiPoint){
+  function update(view,centre,muzzleOf,kiPoint,shotPoint){
     const time=view.time;if(time<lastTime)reset();lastTime=time;
     for(const e of view.events){
       if(e.id<=last)continue;last=e.id;
@@ -162,6 +162,10 @@ export function battleLight(T,height){
       if(shot.kind==="ki"){
         const orb=kiPoint?.(shot.id);
         if(orb)consider(orb.x,orb.y,orb.z,2.25,ki,.53);
+      }else{
+        const point=shotPoint?.(shot.id);
+        if(point){const fiery=point.kind==="shell",ink=fiery?flash:point.kind==="tower"?towerInks[shot.team]:spellTint(shot.visual?.hero,0)||beam;
+          consider(point.x,point.y,point.z,fiery?2.3:1.9,ink,fiery?.40:.32);}
       }
     }
     for(let i=0;i<2;i++){

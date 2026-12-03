@@ -1,5 +1,5 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=canyon-march1";
-import {articulate} from "./river-figure.mjs?v=canyon-armory2";
+import {articulate} from "./river-figure.mjs?v=canyon-stage3";
 
 const blue=0x078dd0,white=0xfff9ed,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -325,6 +325,11 @@ export function robotCat(T,team){
       hip.rotation.set(.095*movingWeight+.115*load-.10*reach+.235*recoil,
         .10*swing+(-.17+.38*farSide)*load+(-.30+(1.68-.30*smooth(limit((back-.34)/.38)))*farSide-.78*nearRight)*brace+.21*openStance,
         -.064*swing+.12*load-.10*reach+.13*openStance-.09*recoil*openStance);
+      if(action?.kind==="attack"){
+        const impulse=after>=0?smooth(limit(after/.026))*(1-smooth(limit((after-.032)/.18))):0;
+        hip.position.z-=.105*impulse;hip.position.y-=.045*impulse;
+        hip.rotation.x+=.17*impulse;hip.rotation.z-=.08*impulse;
+      }
       hip.rotation.z+=.205*gather-.15*drive+.18*returned;
       head.position.set(-(.145+.075*farSide)*brace-.045*load-.060*openStance,1.54-.044*load-.025*openStance,.019-.105*brace);
       head.position.x-=.11*gather+.045*returned;
@@ -361,9 +366,12 @@ export function robotCat(T,team){
         if(footPlant>.001){
           // Establish the same foothold during the aim drag, cast and recoil.
           // A planted sole stays level with the bridge when the upper body twists or dips.
-          firingFoot.set(side*(.268+.075*footPlant),.164+ground*foot.lift,side*.174*footPlant+foot.z*ground);
+          firingFoot.set(side*(.236+.033*footPlant),.170+ground*foot.lift,side*.09*footPlant+foot.z*ground);
           firingFoot.sub(hip.position).applyQuaternion(hipInverse);
           legs[j].position.lerp(firingFoot,footPlant);
+          // His legs are short. A planted shoe can roll to follow the hip, but cannot leave the blue cuff.
+          const cx=side*.217,dx=legs[j].position.x-cx,dz=legs[j].position.z;
+          const reach=Math.hypot(dx,dz);if(reach>.14){legs[j].position.x=cx+dx*.14/reach;legs[j].position.z=dz*.14/reach;}
           soleAngles.set(foot.roll*ground+(j?.065*returned:0),side*(.09+.10*footPlant),side*.025);
           soleAim.setFromEuler(soleAngles).premultiply(hipInverse);
           legs[j].quaternion.slerp(soleAim,footPlant);

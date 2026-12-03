@@ -1,5 +1,5 @@
 import {footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {spellVertex} from "./surface-impact.mjs?v=canyon-armory2";
+import {spellVertex} from "./surface-impact.mjs?v=canyon-stage3";
 const barVertex=`precision highp float;
 in vec3 position;in vec4 anchor;in vec3 life;uniform vec4 playerRect;
 uniform mat4 modelViewMatrix,projectionMatrix;out vec2 uv;flat out vec3 status;
@@ -89,9 +89,11 @@ function marchingModel(T,role,compact=false) {
       oval(x,.137,.118,.102,.056,.128,steel,shoe,0,.47);
       oval(side*.265,.927,-.012,.158,.124,.151,coat,arm,.91,.25);
       shell(side*.278,.899,.004,.148,.137,.046,.91,gold,arm,0,.53);
-      limb([side*.266,.886,.00],[side*.335,.675,.055],.088,hem,arm,.65,.17,.86);
-      limb([side*.335,.67,.055],[side*.342,.762,.218],.075,steel,arm,0,.37,.83);
-      oval(side*.342,.762,.21,.073,.081,.075,leather,arm);
+      const elbow=role===1?[side*.32,.70,side<0?.135:.035]:[side*.335,.675,.055];
+      const grip=role===1?[side<0?-.035:.115,.79,side<0?.382:.102]:[side*.342,.762,.218];
+      limb([side*.266,.886,0],elbow,.088,hem,arm,.65,.17,.86);
+      limb(elbow,grip,.068,steel,arm,0,.37,.83);
+      oval(...grip,.067,.071,.071,leather,arm);
     }
     shell(0,.527,0,.226,.29,.205,.79,hem,0,.80);
     shell(0,.458,0,.286,.29,.033,.78,bronze,0,0,.49);
@@ -147,20 +149,18 @@ function marchingModel(T,role,compact=false) {
       limb([.331,.424,.175],[.353,1.078,.275],.025,wood,8,0,.17);
       plate([[.35,1.068,.277],[.411,1.22,.297],[.367,1.458,.32],[.295,1.219,.307]],.031,8,light,0,.77);
     }else{
-      // A horizontal bow, swept wood limbs, string and visible bolt; the rear arm braces the stock.
-      limb([-.22,.737,.072],[.30,.756,.436],.047,wood,8,0,.13,.83);
-      limb([-.135,.74,.345],[.108,.77,.448],.027,bronze,8,0,.38);
-      limb([.108,.77,.448],[.43,.78,.272],.031,wood,8,0,.13,.52);
-      limb([-.135,.74,.345],[-.378,.773,.235],.027,wood,8,0,.13,.55);
-      limb([-.378,.773,.235],[.43,.78,.272],.011,light,8);
-      limb([.07,.795,.337],[.168,.802,.523],.013,light,8,0,.5);
-      limb([-.185,.63,-.12],[.10,1.065,-.175],.071,leather,12,0,.12,.92);
-      for(let j=0;j<3;j++){
-        const x=.047+j*.037,top=1.18+.038*(j%2);
-        limb([x-.077,1.005,-.177],[x,top,-.202],.010,wood,12,0,.12,.86,4);
-        plate([[x-.03,top-.048,-.218],[x-.025,top+.025,-.224],
-          [x+.008,top+.032,-.216],[x+.011,top-.006,-.207]],-.008,12,teal,.60);
+      // The stock, cams, nock, limbs and both hands share a shoulder-space sight line.
+      limb([.15,.75,-.02],[.025,.807,.54],.046,wood,15,0,.23,.80);
+      limb([.12,.797,.10],[.020,.827,.565],.016,steel,15,0,.74);
+      box(.105,.743,.150,.056,.083,.063,bronze,15,0,.54);
+      for(const side of [-1,1]){
+        limb([.025,.81,.49],[.025+side*.20,.826,.435],.032,bronze,16,0,.48,.85);
+        limb([.025+side*.20,.826,.435],[.025+side*.36,.843,.31],.025,wood,16,0,.23,.60);
+        limb([.025+side*.36,.843,.31],[.025,.841,.41],.0095,light,17,0,.49,1,5);
       }
+      limb([.025,.846,.16],[.025,.846,.60],.012,wood,18,0,.24);
+      limb([.025,.846,.56],[.025,.846,.65],.030,light,18,0,.82,.06);
+
     }
   }else{
     box(0,.47,0,.82,.19,1.09,wood);box(0,.595,.03,.68,.085,1.01,bronze,0,0,.4);
@@ -194,9 +194,26 @@ function marchingModel(T,role,compact=false) {
   g.setIndex(indices);g.instanceCount=0;return g;
 }
 
+const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+const weaponState={aim:0,recoil:0,reload:0};
+export function weaponPose(action,role,out=weaponState){
+  out.aim=out.recoil=out.reload=0;if(!action)return out;
+  const wind=Math.max(.025,action.windup),t=action.elapsed-wind;
+  const after=Math.max(0,t)/Math.max(.04,action.recover??(action.duration-wind));
+  if(t<0){
+    const p=smooth(action.elapsed/wind);
+    out.aim=role===1?smooth(p/.84):p*(1-.52*smooth((p-.65)/.35));
+    if(role===0)out.recoil=.86*smooth((p-.67)/.33);
+  }else{
+    out.aim=role===1?1-smooth(t/.043):.48*(1-smooth(after/.65));
+    out.recoil=role===1?smooth(t/.032)*(1-smooth((t-.036)/.15)):(.86+.14*smooth(after/.12))*(1-smooth((after-.13)/.87));
+    if(role===1)out.reload=after<.70?-1:Math.sin(Math.PI*smooth((after-.70)/.30));
+  }
+  return out;
+}
 const soldierVertex=`precision highp float;
   ${spellVertex}
-  in vec3 position,normal;in vec4 dye,anchor,bearing,feetA,feetB;in vec2 binding;
+  in vec3 position,normal;in vec4 dye,anchor,bearing,feetA,feetB,weapon;in vec2 binding;
   uniform mat4 modelViewMatrix,projectionMatrix;
   out vec3 cloth;out float finish;
   vec3 pitch(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);}
@@ -214,10 +231,19 @@ const soldierVertex=`precision highp float;
     }else if(part==10||part==14){
       hinge(p,n,vec3(0.,.302,part==14?.34:-.34),wheel);
     }else{
-      if(part==7||part==8){
-        float side=part==7?-1.:1.;float drive=side*march*.33;
-        drive+=part==8?-swing*.72:swing*.18;
+      if((part==7||part==8||part>=15)&&weapon.w>.5){
+        float brace=weapon.x,kick=weapon.y,load=weapon.z;
+        if(part==16||part==17){float tip=smoothstep(.07,.36,abs(p.x-.025));p.z-=tip*.075*brace;}
+        if(part==17){float center=1.-clamp(abs(p.x-.025)/.36,0.,1.);p.z-=.255*center*brace;}
+        if(part==18){p.z-=.11*brace;if(load<.0)p=vec3(.08,.75,.10);}
+        hinge(p,n,vec3(.05,.86,.015),-.36*brace+.13*kick+.25*max(load,0.)+.12*march*(1.-brace));
+        p.z+=.07*brace-.14*kick;p.y+=.09*brace-.025*kick;
+        if(part==8){p.z-=.065*max(load,0.);p.y-=.035*max(load,0.);}
+      }else if(part==7||part==8){
+        float side=part==7?-1.:1.;float drive=side*march*.32;
+        drive+=part==8?.80*weapon.x+1.05*weapon.y:-.19*weapon.x+.20*weapon.y;
         hinge(p,n,vec3(side*.27,.94,0.),drive);
+        p.z+=(part==8?.23:-.07)*weapon.y;
       }else if(part==11){p.z-=swing*.15;p.y-=swing*.034;}
       else if(part==12){
         float loose=clamp((.93-p.y)*1.90,0.,1.);
@@ -225,7 +251,7 @@ const soldierVertex=`precision highp float;
         p.x+=.040*loose*march;n.z-=.10*march*sign(p.x)*loose;
       }
       if(part!=11){
-        float bend=part==9?.52:1.;p.x+=march*.030*bend;p.y+=abs(march)*.018*bend;
+        float bend=part==9?.52:1.;p.z+=bend*(.045*weapon.x-.055*weapon.y*weapon.w);p.y-=bend*.025*weapon.x;p.x+=march*.030*bend;p.y+=abs(march)*.018*bend;
       }
     }
     p.y+=min(wheel,0.); // Walking legs share the pelvis drop; wheel rotation is non-negative.
@@ -274,7 +300,7 @@ export function laneCompany(T,scene,floor,markFighter){
   const armour=new T.RawShaderMaterial({vertexShader:soldierVertex,fragmentShader:soldierFragment,
     uniforms:scene.userData.battleLight?.uniforms??{},glslVersion:T.GLSL3,side:T.DoubleSide});
   const ranks=["河卫 · 盾枪","河卫 · 弩手","河卫 · 炮车"].map(name=>batch(name,new T.InstancedBufferGeometry(),armour,
-    {anchor:attribute(4),bearing:attribute(4),feetA:attribute(4),feetB:attribute(4)}));
+    {anchor:attribute(4),bearing:attribute(4),feetA:attribute(4),feetB:attribute(4),weapon:attribute(4)}));
   if(markFighter)for(const rank of ranks)markFighter(rank.mesh);
   let economical=null;
   function setTier(tier){
@@ -325,6 +351,8 @@ export function laneCompany(T,scene,floor,markFighter){
         const progress=impact.elapsed/Math.max(.02,impact.windup);
         swing=progress<1?-.38*Math.sin(progress*Math.PI):Math.sin(Math.PI*Math.min(1,(impact.elapsed-impact.windup)/Math.max(.04,impact.recover)));
       }
+      const timing=weaponPose(impact,role);
+      b.attrs.weapon.setXYZW(row,timing.aim,timing.recoil,timing.reload,role===1?1:0);
       const flash=Math.max(0,1-(match.time-(u.lastImpactTime??-1))/.145);
       const floorY=floor(u.x,u.z)+.021,tint=u.team+(u.tideRam?2:0),a=b.attrs;
       a.anchor.setXYZW(row,u.x,floorY,u.z,tint);

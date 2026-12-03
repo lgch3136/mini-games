@@ -196,12 +196,12 @@ export function fieldFootmark(T, scene, target) {
           // Soft light on the ground, an enamel body, and a small bright lip.
           // The forward spear and the inner indexed marks remain readable without a dark outline.
           float bearing=abs(angle),gap=smoothstep(.14,.24,bearing);
-          float rim=ribbon(r,.767,.066,aa)*gap;
-          float edge=ribbon(r,.797,.021,aa)*gap;
-          float inner=ribbon(r,.725,.013,aa)*gap;
+          float rim=ribbon(r,.767,.036,aa)*gap;
+          float edge=ribbon(r,.788,.013,aa)*gap;
+          float inner=ribbon(r,.739,.010,aa)*gap;
           float phase=cos(angle*12.-time*.55);
           float index=smoothstep(-.24-fwidth(phase),-.24+max(.02,fwidth(phase)),phase);
-          float scale=ribbon(r,.659,.022,aa)*index*smoothstep(.30,.43,bearing);
+          float scale=ribbon(r,.675,.014,aa)*index*smoothstep(.30,.43,bearing);
           float broad=(1.-smoothstep(.046,.185,abs(r-.773)))*gap;
           float haze=(1.-smoothstep(.056,.104,abs(r-.773)))*gap;
           float bevel=max(abs(side)+.69*(forward-.715)-.173,max(.668-forward,forward-.965));
@@ -209,14 +209,14 @@ export function fieldFootmark(T, scene, target) {
           float tipHalo=1.-smoothstep(-aa,.062+aa,bevel);
           float spine=1.-smoothstep(.006,.030+aa,abs(side+.025)*(1.+.45*forward));
           float key=.5+.5*dot(p/max(r,.001),vec2(-.70,-.714));
-          vec3 jade=mix(vec3(.48,.81,.28),vec3(.86,.98,.40),.27+.65*key);
-          vec3 col=mix(vec3(.40,.80,.25),jade,rim);
-          col=mix(col,vec3(.83,.99,.50),edge*(.57+.43*key));
-          col=mix(col,vec3(.91,.99,.63),inner*.80);
-          col=mix(col,vec3(.76,.91,.46),scale*.89);
-          col=mix(col,mix(vec3(.80,.96,.34),vec3(1.,.99,.61),spine+.14*accent),tip);
+          vec3 jade=mix(vec3(.26,.67,.61),vec3(.74,.90,.78),.27+.65*key);
+          vec3 col=mix(vec3(.23,.59,.54),jade,rim);
+          col=mix(col,vec3(.86,.94,.78),edge*(.57+.43*key));
+          col=mix(col,vec3(.76,.90,.77),inner*.80);
+          col=mix(col,vec3(.60,.80,.73),scale*.89);
+          col=mix(col,mix(vec3(.74,.72,.49),vec3(.99,.93,.70),spine+.14*accent),tip);
           float opacity=max(max(rim*.95,edge),max(inner*.9,scale*.79));
-          opacity=max(opacity,max(broad*.20+haze*.12,max(tip*.97,tipHalo*.23)));
+          opacity=max(opacity,max(broad*.07+haze*.045,max(tip*.97,tipHalo*.23)));
           float clearance=10000.;
           for(int i=0;i<8;i++){
             vec4 oval=keepout[i];
@@ -227,7 +227,7 @@ export function fieldFootmark(T, scene, target) {
           float exposed=smoothstep(3.2,5.6,gapToActor);
           float lit=exposed*mix(.67,1.,smoothstep(5.,12.,gapToActor));
           opacity*=lit;
-          emitted=vec3(.105,.145,.036)*(broad*.44+edge*.40+tipHalo*.16)*lit;
+          emitted=vec3(.022,.055,.047)*(broad*.44+edge*.40+tipHalo*.16)*lit;
         #endif
         if(opacity<.015)discard;
         gl_FragColor=vec4(col*opacity+emitted,opacity);
