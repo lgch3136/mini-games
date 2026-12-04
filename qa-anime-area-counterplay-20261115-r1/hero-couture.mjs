@@ -1,10 +1,13 @@
 // Cross sections are wider on the lit face and pinch along an offset ridge.
 // The same closed geometry reads as a pointed drawing at the front and a
 // connected volume in profile. All locks are merged before skinning.
-function inkLocks(T, strands, hero, head, add) {
+function inkLocks(T, strands, hero, head, add, closeup) {
   const position=[],colour=[],index=[];
   const pigment=[0xf5c343,0,0xeff0ff,0x222231,0x282732][hero];
-  const sides=12, rings=9, v=p=>new T.Vector3(...p);
+  const drawn=hero===0||hero===2;
+  const sections=drawn&&closeup?[-3.14159,-2.62,-2.08,-1.57,-1.20,-.91,-.76,-.70,-.64,-.57,-.46,-.26,.03,.32,.61,.89,1.22,1.57,2.08,2.62]:
+    Array.from({length:closeup?12:10},(_,i)=>i*2*Math.PI/(closeup?12:10));
+  const sides=sections.length,rings=closeup?(drawn?12:9):6,v=p=>new T.Vector3(...p);
   const tangent=new T.Vector3(),across=new T.Vector3(),out=new T.Vector3(),turn=new T.Quaternion();
   for(const [root,lower,upper,tip,width,face,tilt] of strands){
     const path=new T.CubicBezierCurve3(v(root),v(lower),v(upper),v(tip));
@@ -15,16 +18,18 @@ function inkLocks(T, strands, hero, head, add) {
     for(let j=0;j<=rings;j++){
       const u=j/rings,at=path.getPoint(u);path.getTangent(u,tangent);
       turn.setFromUnitVectors(prev,tangent);across.applyQuaternion(turn);out.applyQuaternion(turn);prev.copy(tangent);
-      const envelope=width*(.74+.30*Math.sin(Math.PI*u))*(1-u**1.32)+.0004;
+      const rootFill=drawn?.32+.68*T.MathUtils.smoothstep(u,0,.28):.74;
+      const envelope=width*(rootFill+.30*Math.sin(Math.PI*u))*(1-u**1.32)+.0004;
       for(let i=0;i<sides;i++){
-        const a=i*2*Math.PI/sides,side=Math.sin(a),front=Math.cos(a);
+        const a=sections[i],side=Math.sin(a),front=Math.cos(a);
         const keel=tilt*(1-u)+.16*u;
         const roof=front>=0?(.15+.42*Math.max(0,1-Math.abs(side-keel)))*front:.29*front;
         const x=side*envelope,y=roof*envelope;
         position.push(at.x+across.x*x+out.x*y,at.y+across.y*x+out.y*y,at.z+across.z*x+out.z*y);
         const plane=front<0?.55:side<keel?.80:1.09;
         const stripe=front>0&&Math.abs(side-keel)<.35&&u>.17&&u<.75?.16:0;
-        const light=plane+stripe+.045*u;
+        const pen=drawn?Math.exp(-(((a+.67)/.059)**2))*T.MathUtils.smoothstep(u,.07,.30)*(1-T.MathUtils.smoothstep(u,.74,.98)):0;
+        const light=(plane+stripe+.045*u)*(drawn?.81+.19*T.MathUtils.smoothstep(u,0,.62):1.)*(1.-.56*pen);
         colour.push(light,light*(hero===0?.92+.078*u:1.),light*(hero===0?.67+.18*u:1.02));
         if(j){const k=base+(j-1)*sides+i,next=base+(j-1)*sides+(i+1)%sides;
           index.push(k,k+sides,next,next,k+sides,next+sides);}
@@ -71,52 +76,27 @@ function partedCrown(T,hero,head,add){
 }
 
 
-// A single skin covers the whorl and the temple. Each peak pushes a triangular
-// area of the scalp out to a point; adjacent locks meet at a crease and cannot
-// leave open roots or detached teeth when the character turns.
-function sweptScalp(T,id,head,add){
-  const ninja=id===0,n=96,levels=32,positions=[],colours=[],indices=[];
-  const peaks=[];
-  const rows=ninja?
-    [[.34,4,.13,.093],[.79,8,-.08,.108],[1.18,9,.18,.099],[1.57,10,-.23,.064]]:
-    [[.34,5,-.45,.106],[.74,8,.12,.129],[1.12,10,-.17,.102],[1.46,12,.11,.070],[1.68,12,-.14,.037]];
-  for(const [phi,count,offset,size] of rows)for(let k=0;k<count;k++){
-    const theta=k*2*Math.PI/count+offset+.055*Math.sin(k*2.7+phi);
-    const v=phi+.044*Math.sin(k*2.4+.7);
-    peaks.push({theta,phi:v,w:2*Math.PI/count*.83,h:ninja?.41:.46,
-      length:size*(.82+.27*(.5+.5*Math.sin(k*2.65+v))),turn:Math.sin(2*k+.7)*.18});
-  }
+// The scalp is continuous beneath the locks. A carved meridian begins at the
+// uneven hairline, then follows the whorl back from the forehead.
+function sweptScalp(T,id,head,add,closeup){
+  const ninja=id===0,n=closeup?96:54,levels=closeup?19:12,positions=[],colours=[],indices=[];
   for(let j=0;j<=levels;j++)for(let i=0;i<n;i++){
-    const theta=2*Math.PI*i/n,s=Math.sin(theta),c=Math.cos(theta),front=Math.max(0,c);
-    const lip=ninja?.192+.116*front:.181+.062*front;
-    const end=Math.acos((lip-.273)/.205),phi=.002+end*j/levels,rad=Math.sin(phi),top=Math.cos(phi);
-    let lift=0,shade=.91;
-    for(const p of peaks){
-      let angle=theta-p.theta;
-      angle-=2*Math.PI*Math.round(angle/(2*Math.PI));
-      const vertical=(phi-p.phi)/p.h,wing=(angle-p.turn*vertical)/p.w;
-      const weight=1.-Math.abs(wing)-Math.abs(vertical)*(vertical<0?1.14:.78);
-      if(weight<=0)continue;
-      const crest=weight*p.length;
-      if(crest>lift){lift=crest;shade=.85+.21*(.5+.5*Math.tanh(wing*5))+.12*weight;}
-    }
-    const insert=j===levels?.012:0;
-    // Forward-facing locks sweep up rather than toward the viewer.
-    // Use the same radial displacement on all three axes. A ray from the
-    // scalp centre then crosses the shell exactly once, including at the lip.
-    const gate=Math.min(1,(levels-j)/3),offset=lift*gate*(ninja?.81:.97);
-    const x=(.246+offset)*s*rad-s*insert;
-    const y=.273+(.205+offset)*top;
-    const z=-.009+(.239+offset)*c*rad-c*insert;
-    positions.push(x,y,z);
-    const value=shade*(.96+.035*top);
-    colours.push(value*(ninja?1.04:.99),value*(ninja?.94:1.),value*(ninja?.71:1.04));
-    if(j){const k=(j-1)*n+i,next=(j-1)*n+(i+1)%n;indices.push(k,k+n,next,next,k+n,next+n);}
+    const u=j/levels,theta=2*Math.PI*i/n,s=Math.sin(theta),c=Math.cos(theta),front=Math.max(0,c);
+    const seam=(ninja?11:15)*theta+1.0*Math.sin(2.*theta)+(ninja?-.9:1.5)*(1-u);
+    const strand=.5+.5*Math.cos(seam),bay=.5+.5*Math.cos(seam+.52);
+    const lip=(ninja?.206+.112*front:.196+.063*front)-.019*strand**3;
+    const phi=.004+u*Math.acos((lip-.261)/.210),round=Math.sin(phi),top=Math.cos(phi);
+    const rib=(.006+.004*front)*strand,hem=j===levels?.009:0;
+    positions.push((.243+rib)*s*round-s*hem,.261+.210*top+.004*strand,
+      -.010+(.234+rib)*c*round-c*hem);
+    const v=(.78+.20*strand-.12*bay**8)*(.92+.08*top);
+    colours.push(v,v*(ninja?.90:1),v*(ninja?.68:1.08));
+    if(j){const k=(j-1)*n+i,b=(j-1)*n+(i+1)%n;indices.push(k,k+n,b,b,k+n,b+n);}
   }
   for(let i=1;i<n-1;i++)indices.push(0,i+1,i);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   g.setAttribute('color',new T.Float32BufferAttribute(colours,3));g.setIndex(indices);g.computeVertexNormals();
-  g.userData.figureFinish=3;g.userData.fieldGloss=.26;add(head,g,ninja?0xf5c343:0xe8e9fb);
+  g.userData.figureFinish=3;g.userData.fieldGloss=.26;add(head,g,ninja?0xe1a435:0xcad0e5);
 }
 
 export function foreheadWrap(T,head,add){
@@ -138,8 +118,8 @@ export function foreheadWrap(T,head,add){
   g.userData.fieldGloss=.14;add(head,g,0x253347);
 }
 
-export function characterHair(T,id,head,add){
-  if(id===0||id===2)sweptScalp(T,id,head,add);else partedCrown(T,id,head,add);
+export function characterHair(T,id,head,add,closeup=false){
+  if(id===0||id===2)sweptScalp(T,id,head,add,closeup);else partedCrown(T,id,head,add);
   const strokes=[];
   // Offsetting the mid-arc independently gives one edge a concave sweep and
   // the other a convex sweep. The roots overlap, including behind the ears.
@@ -148,30 +128,51 @@ export function characterHair(T,id,head,add){
     strokes.push([root,control(.27,.77),control(.68,1),tip,width,face,tilt]);
   }
   if(id===0){
-    // The crown fans out above the forehead protector in alternating short
-    // triangles. Two pointed sideburns fall forward of the knot behind.
-    lock([-.154,.349,-.049],[-.326,.426,-.102],.056,[-.008,.035,.014],[-.44,.24,1]);
-    lock([.135,.376,-.061],[.293,.494,-.165],.060,[.008,.026,.028],[.40,.24,1.]);
-    lock([-.039,.418,-.054],[-.099,.558,-.103],.054,[.012,.018,.010]);
-    lock([-.096,.383,-.041],[-.238,.537,-.115],.063,[.005,.022,.018],[-.33,.17,1]);
-    lock([.016,.405,-.012],[.078,.578,-.066],.064,[-.015,.018,.013]);
-    lock([.097,.384,.013],[.228,.536,-.033],.059,[.014,.026,.006]);
-    // Near the forehead, two stray locks break the otherwise unbroken band.
-    lock([-.10,.382,.13],[-.167,.301,.216],.040,[.015,.012,.019]);
-    lock([.043,.408,.132],[.107,.320,.209],.050,[.019,.017,.018]);
+    // Two staggered rows sweep away from the protector. Profile points sit
+    // lower at the temples and lift toward the off-centre whorl.
+    for(const [i,[x,y,z,tx,ty,tz,w]] of [
+      [-.09,.363,-.07,-.257,.523,-.145,.070],[-.05,.391,-.09,-.117,.588,-.135,.071],
+      [.022,.401,-.065,.056,.594,-.140,.067],[.09,.375,-.08,.226,.561,-.157,.073],
+      [.134,.342,-.08,.310,.457,-.148,.068],[-.135,.340,-.07,-.325,.430,-.140,.070],
+      [-.15,.316,-.11,-.289,.364,-.215,.057],[.13,.304,-.13,.271,.345,-.230,.066],
+      [0,.363,-.13,-.007,.448,-.327,.096]].entries()){
+      lock([x,y,z],[tx,ty,tz],w,[x<0?-.015:.016,.016,-.002],[x*.95,.41,.89],i%2?.18:-.22);
+    }
+    const crest=[
+      [-.135,.323,.036,-.294,.453,-.025,.075],[-.100,.345,.064,-.232,.501,-.030,.074],
+      [-.067,.351,.083,-.137,.550,-.018,.068],[-.025,.355,.095,.003,.555,-.034,.071],
+      [.039,.349,.096,.118,.527,.016,.067],[.089,.334,.080,.225,.502,-.005,.071],
+      [.135,.323,.046,.297,.443,-.023,.071]];
+    for(const [i,[x,y,z,tx,ty,tz,w]] of crest.entries())
+      lock([x,y,z],[tx,ty,tz],w,[.014,.019,.073],[x*2,.18,1],i%2?.23:-.26);
+    // A few short forelocks overlap the top seam. Only the temple points
+    // reach down to the sides of the fabric.
+    lock([-.105,.396,.102],[-.140,.321,.218],.035,[-.010,.000,.032]);
+    lock([-.033,.413,.098],[.044,.320,.226],.050,[.021,.000,.026]);
+    lock([.072,.396,.092],[.144,.327,.192],.044,[.014,.005,.023]);
     for(const s of [-1,1]){
-      lock([s*.17,.368,.059],[s*.236,.204,.141],.051,[s*.031,.008,.025],[s*.67,.12,.79]);
-      lock([s*.18,.289,-.115],[s*.246,.163,-.204],.051,[s*.021,.007,.008],[s,.13,-.33]);
+      lock([s*.172,.358,.035],[s*.230,.215,.142],.049,[s*.030,-.004,.025],[s*.68,.09,.83]);
+      lock([s*.168,.284,-.105],[s*.241,.148,-.177],.046,[s*.013,-.002,.005],[s,.09,-.37]);
     }
   }else if(id===2){
-    // The lifted forelock opens like a fan over the mask. The long centre
-    // tuft and the low, wind-swept temple spikes have different silhouettes.
-    for(const [x,y,z,w] of [[-.30,.445,-.065,.043],[-.229,.505,-.092,.045],
-      [-.079,.647,-.078,.051],[.102,.653,-.100,.050],[.259,.527,-.074,.045],[.323,.430,-.071,.041]]){
-      lock([x*.54,.325,-.015],[x,y,z],w,[x<0?.018:-.013,.043,.027]);
+    // Locks grow away from the lower edge of the blindfold, in a fan with
+    // alternating bends. Strong outer clumps carry the silhouette in profile.
+    for(let i=0;i<12;i++){
+      const a=1.22+.343*i,s=Math.sin(a),c=Math.cos(a);
+      lock([.151*s,.312,.124*c],[.292*s+.018,.455+.119*(1-Math.abs(s))+.028*Math.cos(3*a),.272*c-.044],
+        .056+.012*(i%3),[.011,.043,-.010],[s,.31,c],i%2?.12:-.27);
     }
-    for(const [x,tip,top] of [[-.20,-.232,.31],[-.13,-.073,.29],[-.042,.026,.296],[.075,.102,.29],[.161,.206,.31]]){
-      lock([x,.368,.112],[tip,top,.192],.035,[.019,.007,.016]);
+    const fan=[[-.182,-.337,.405,-.044,.049],[-.163,-.302,.470,-.056,.050],
+      [-.134,-.262,.512,-.084,.054],[-.104,-.208,.553,-.066,.057],
+      [-.078,-.151,.587,-.090,.060],[-.044,-.071,.584,-.068,.057],
+      [-.012,-.007,.624,-.083,.062],[.021,.073,.601,-.090,.058],
+      [.055,.135,.624,-.114,.057],[.084,.164,.558,-.099,.059],
+      [.118,.226,.548,-.102,.055],[.146,.248,.498,-.082,.051],
+      [.174,.315,.475,-.085,.051],[.179,.328,.418,-.056,.045]];
+    for(const [i,[x,tx,ty,tz,width]] of fan.entries()){
+      const side=x<0?-1:1,front=Math.sqrt(Math.max(.08,1-(x/.21)**2));
+      lock([x,.257+.032*front,.175*front],[tx,ty,tz],width,
+        [-.018*side+.013*Math.sin(i*2.1),.062,.071*front],[side*.26,.16,1],i%2?.24:-.26);
     }
   }else if(id===3){
     // Dragon Ball's main silhouette is asymmetric: a tall bank to one side
@@ -200,7 +201,7 @@ export function characterHair(T,id,head,add){
     lock([-.086,.324,.114],[-.040,.199,.226],.059,[.013,-.005,.044]);
     lock([.034,.325,.102],[.122,.184,.206],.063,[.037,-.010,.058]);
   }
-  inkLocks(T,strokes,id,head,add);
+  inkLocks(T,strokes,id,head,add,closeup);
 }
 
 function seam(T,parent,add,points,radius,tint,gloss=.18) {
