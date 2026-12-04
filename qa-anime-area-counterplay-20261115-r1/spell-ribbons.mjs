@@ -17,6 +17,7 @@ export function spellRibbons(T,scene,ground,handOf){
       void main(){
         float u=position.x,side=position.y,lane=position.z,t=origin.w,mode=motion.w;
         float life=smoothstep(0.,.075,t)*(1.-smoothstep(.52,1.,t));
+        if(mode>2.5&&mode<4.5)life=1.-smoothstep(.53,1.,t);
         float taper=sin(3.141593*u),rad=motion.z,phase=lane*2.094395,angle;
         vec3 p=origin.xyz,across=vec3(1.,0.,0.);float width=.025;
         if(mode<.5){
@@ -24,7 +25,7 @@ export function spellRibbons(T,scene,ground,handOf){
           angle=phase+u*5.55+t*7.3;float r=rad*(.27+.40*sin(t*3.14159));
           vec3 a=vec3(cos(phase),.35,sin(phase)),b=vec3(-sin(phase)*.58,.81,cos(phase)*.58);
           across=normalize(cos(angle)*a+sin(angle)*b);
-          p+=across*r; width=.034+.036*(1.-t);
+          p+=across*r; width=.008+.010*(1.-t);
         }else if(mode<1.5){
           // Wind rises from a broad footing and curls back round an open eye.
           angle=phase+u*5.7+t*4.5;float r=rad*(.52+.43*sin(1.5*u))*(.53+.47*t);
@@ -42,14 +43,28 @@ export function spellRibbons(T,scene,ground,handOf){
           across=normalize(cos(angle)*a+sin(angle)*b);
           p+=radius*across;p.y+=.80;width=.060;
         }else{
-          // A double helix travels along the beam axis.
+          // A continuous pulse grows out of the actual palm. Only after the
+          // leading pressure front arrives does the tail lift off the hand.
           vec3 dir=vec3(motion.x,0.,motion.y),ortho=vec3(dir.z,0.,-dir.x);
-          angle=phase+u*4.4-t*7.;float front=(1.-(1.-t)*(1.-t))*rad;
-          float along=max(0.,front-(1.-u)*min(2.6,rad*.60));
-          across=ortho*cos(angle)+vec3(0.,sin(angle),0.);
-          p+=dir*along+across*(.16+.25*taper);p.y+=.88;width=.039;
+          float front=smoothstep(0.,.52,t),tail=smoothstep(.31,.96,t);
+          // Damage resolves along the full line on release. Its thin white core
+          // reaches the hit in that frame; the coloured sheath travels after it.
+          float progress=mix(tail,lane<.5?1.:front,u),along=progress*rad;
+          p+=dir*along;p.y+=pigment.w*progress;
+          float envelope=.56+.44*sin(3.14159*u);
+          if(lane<.5){
+            vec3 viewDir=normalize(transpose(mat3(modelViewMatrix))*vec3(0.,0.,1.));
+            vec3 axis=normalize(vec3(dir.x*rad,pigment.w,dir.z*rad));
+            across=cross(viewDir,axis);
+            across=length(across)<.05?ortho:normalize(across);
+            width=(.035+.096*front)*(.64+.36*taper)*envelope;
+          }else{
+            angle=lane*3.14159+u*8.6-8.*t;
+            across=ortho*cos(angle)+vec3(0.,sin(angle),0.);
+            p+=across*(.10+.11*taper)*envelope;width=.027;
+          }
         }
-        p+=across*side*(.018+2.55*width*taper);p.y+=side*.029*taper;
+        p+=across*side*(.018+2.55*width*taper);if(mode<2.5||mode>4.5)p.y+=side*.029*taper;
         ribbonUv=vec3(side,u,t);float strength=(.29+.80*taper)*life;
         vec3 hue=mode>4.5?mix(vec3(.38,.51,1.),vec3(1.,.31,.71),lane*.5):pigment.rgb;
         color=vec4(mix(hue,vec3(1.,.98,.88),.34*(1.-u)),strength);
@@ -69,16 +84,20 @@ export function spellRibbons(T,scene,ground,handOf){
     const now=view.time;if(now<clock)reset();clock=now;
     for(const e of view.events){
       if(e.id<=last)continue;last=e.id;
-      if(e.unknownOrigin||e.type!=="burst")continue;
+      if(e.unknownOrigin||e.sceneryOnly||e.type!=="burst")continue;
       const slot=e.skillIndex??e.skill;
       if(!([0,2].includes(e.hero)&&[0,2].includes(slot))&&!(e.hero===3&&slot===2))continue;
       const mode=e.hero===3?4:e.hero===2&&slot===2&&e.shape!=="line"?5:(e.hero===2?2:0)+(slot===2?1:0),line=mode===3||mode===4;
-      const x=line?e.fromX:e.x,z=line?e.fromZ:e.z;
+      let x=line?e.fromX:e.x,z=line?e.fromZ:e.z;
+      let y=Number.isFinite(x+z)?ground(x,z)+.04:0;
+      if(line){const hand=handOf?.(e.source);if(hand){hand.getWorldPosition(palm);x=palm.x;y=palm.y;z=palm.z;}else y+=.88;}
       if(!Number.isFinite(x+z))continue;
-      const start=e.time??now,duration=[.36,.61,.42,.47,.52,.52][mode],face=e.face??0;
+      if(line&&!Number.isFinite(e.targetX+e.targetZ))continue;
+      const start=e.time??now,duration=[.36,.61,.42,.47,.52,.52][mode];
+      const face=line?Math.atan2(e.targetX-x,e.targetZ-z):e.face??0;
       const f=entries[cursor++%limit];
-      Object.assign(f,{x,y:ground(x,z)+.04,z,start,end:start+duration,duration,mode,dx:Math.sin(face),dz:Math.cos(face),
-        source:e.source,radius:mode===0?.36:line?Math.hypot(e.targetX-x,e.targetZ-z):Math.max(.65,Math.min(3.3,e.radius??1.15))});
+      Object.assign(f,{x,y,z,dy:line?ground(e.targetX,e.targetZ)+.94-y:0,start,end:start+duration,duration,mode,dx:Math.sin(face),dz:Math.cos(face),
+        source:e.source,radius:mode===0?.255:line?Math.hypot(e.targetX-x,e.targetZ-z):Math.max(.65,Math.min(3.3,e.radius??1.15))});
     }
     let used=0;
     for(const f of entries){if(f.end<=now)continue;
@@ -87,7 +106,7 @@ export function spellRibbons(T,scene,ground,handOf){
         hand.getWorldPosition(palm);f.x=palm.x;f.y=palm.y;f.z=palm.z;
       }
       const i=used++,t=Math.max(0,(now-f.start)/f.duration);
-      origin.setXYZW(i,f.x,f.y,f.z,t);motion.setXYZW(i,f.dx,f.dz,f.radius,f.mode);pigment.setXYZW(i,...tones[f.mode],1);}
+      origin.setXYZW(i,f.x,f.y,f.z,t);motion.setXYZW(i,f.dx,f.dz,f.radius,f.mode);pigment.setXYZW(i,...tones[f.mode],f.dy);}
     geometry.instanceCount=used;mesh.visible=used>0;
     if(used)for(const a of [origin,motion,pigment]){a.clearUpdateRanges();a.addUpdateRange(0,used*4);a.needsUpdate=true;}
   },reset,dispose(){geometry.dispose();material.dispose();mesh.removeFromParent();}};

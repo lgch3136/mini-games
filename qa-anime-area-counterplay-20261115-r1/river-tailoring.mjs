@@ -119,7 +119,7 @@ export function paintedUniform(T,hero,hip,attach) {
 // the index finger, and its root and the palm both turn with the wrist.
 export function handForm(T,arm,attach,skin,side,hero,y) {
   const pos=[],idx=[],shade=[],scale=hero===3?1.12:hero===4?1.29:.97;
-  const casting=hero===3&&side===1, joints=[];
+  const casting=(hero===3||hero===0)&&side===1, joints=[];
   const power=(v,e)=>Math.sign(v)*Math.abs(v)**e;
   function vertex(x,h,z,gain){
     pos.push(side*x*scale,y+h*scale,.026+z*scale);
@@ -373,7 +373,7 @@ export function sewnHeroDetails(T,hero,hip,head,add) {
     panel(parent,rows,col,gloss);
   }
   if(hero===3||hero===4){
-    ring(hip,[[.86,.111,.111,.008],[.825,.151,.134,.006],[.767,.206,.177,.003]],hero===3?0x294858:0xeabd94);
+    ring(hip,[[.86,.111,.111,.008],[.825,.151,.134,.006],[.767,.206,.177,.003]],hero===3?0xf8b27c:0xf7be91);
   }
   if(hero===0){
     const plateZ=x=>.255*Math.sqrt(1-(x/.281)**2)+.008;

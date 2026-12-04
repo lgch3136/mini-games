@@ -1,49 +1,46 @@
-// Each section is a curved blade with a broad, grooved outer face and a shallow reverse.
-// The frame is parallel transported so a bent lock cannot turn inside out at its tip.
-function combedLocks(T, specs, hero, head, add) {
-  const p=[], c=[], ix=[], attr=[];
-  const tints=[0xe9b34e,0,0xe9eaf1,0x242736,0x28262f];
-  const count=22, steps=12, vec=xyz=>new T.Vector3(...xyz);
-  for(const [a,b,c1,end,width,normal,falloff=1] of specs) {
-    const path=new T.CubicBezierCurve3(vec(a),vec(b),vec(c1),vec(end));
-    const facing=vec(normal).normalize(),tangent=path.getTangent(0),right=new T.Vector3().crossVectors(facing,tangent).normalize();
-    if(right.lengthSq()<.001)right.set(1,0,0);
-    const forward=new T.Vector3().crossVectors(tangent,right).normalize(),turn=new T.Quaternion();
-    const start=p.length/3;
-    for(let j=0;j<=steps;j++){
-      const u=j/steps, at=path.getPoint(u),next=path.getTangent(u);
-      turn.setFromUnitVectors(tangent,next);right.applyQuaternion(turn);forward.applyQuaternion(turn);tangent.copy(next);
-      // A lock leaves the scalp through a buried point. Its cut cross section
-      // must never open towards the face, even when seen from the crown.
-      const root=T.MathUtils.smoothstep(u,0,.245);
-      const spread=width*(.16+.84*root)*(.70+.37*Math.sin(Math.PI*u))*(1-Math.pow(u,1.60))+.00035;
-      for(let i=0;i<count;i++){
-        const arc=i*2*Math.PI/count,s=Math.sin(arc),f=Math.cos(arc);
-        const ridge=f>0?(.32+.11*Math.exp(-((s+.23)**2)/.10)+.06*Math.sin(s*8+.55*u)):.21;
-        const x=s*spread+(Math.pow(u,2)-u)*width*.28;
-        const height=spread*f*ridge;
-        p.push(at.x+right.x*x+forward.x*height,at.y+right.y*x+forward.y*height,at.z+right.z*x+forward.z*height);
-        const lit=Math.max(0,f),ridgeLine=Math.exp(-((s+.33+.13*u)**2)/.060);
-        const groove=Math.exp(-((s-.27+.11*u)**2)/.04);
-        const fiber=.5+.5*Math.cos(16.*s+1.8*u+.65*Math.sin(u*3.6));
-        const bend=.53+.47*Math.sin(Math.PI*Math.min(1,u*1.53));
-        const value=(.48+.23*lit+.24*ridgeLine*lit*bend-.20*groove*lit+.16*u+.102*fiber*lit)*falloff;
-        c.push(value*(hero===0?1.095:.99),value*(hero===0?.92+.12*u:1),value*(hero===0?.72+.18*u:1.045));attr.push(.34+.102*lit*ridgeLine);
-        if(j){const prev=start+(j-1)*count+i,sib=start+(j-1)*count+(i+1)%count;
-          ix.push(prev,prev+count,sib,sib,prev+count,sib+count);}
+// Cross sections are wider on the lit face and pinch along an offset ridge.
+// The same closed geometry reads as a pointed drawing at the front and a
+// connected volume in profile. All locks are merged before skinning.
+function inkLocks(T, strands, hero, head, add) {
+  const position=[],colour=[],index=[];
+  const pigment=[0xf5c343,0,0xeff0ff,0x222231,0x282732][hero];
+  const sides=12, rings=9, v=p=>new T.Vector3(...p);
+  const tangent=new T.Vector3(),across=new T.Vector3(),out=new T.Vector3(),turn=new T.Quaternion();
+  for(const [root,lower,upper,tip,width,face,tilt] of strands){
+    const path=new T.CubicBezierCurve3(v(root),v(lower),v(upper),v(tip));
+    path.getTangent(0,tangent);across.crossVectors(v(face),tangent).normalize();
+    if(across.lengthSq()<.01)across.set(1,0,0);
+    out.crossVectors(tangent,across).normalize();
+    const base=position.length/3,prev=tangent.clone();
+    for(let j=0;j<=rings;j++){
+      const u=j/rings,at=path.getPoint(u);path.getTangent(u,tangent);
+      turn.setFromUnitVectors(prev,tangent);across.applyQuaternion(turn);out.applyQuaternion(turn);prev.copy(tangent);
+      const envelope=width*(.74+.30*Math.sin(Math.PI*u))*(1-u**1.32)+.0004;
+      for(let i=0;i<sides;i++){
+        const a=i*2*Math.PI/sides,side=Math.sin(a),front=Math.cos(a);
+        const keel=tilt*(1-u)+.16*u;
+        const roof=front>=0?(.15+.42*Math.max(0,1-Math.abs(side-keel)))*front:.29*front;
+        const x=side*envelope,y=roof*envelope;
+        position.push(at.x+across.x*x+out.x*y,at.y+across.y*x+out.y*y,at.z+across.z*x+out.z*y);
+        const plane=front<0?.55:side<keel?.80:1.09;
+        const stripe=front>0&&Math.abs(side-keel)<.35&&u>.17&&u<.75?.16:0;
+        const light=plane+stripe+.045*u;
+        colour.push(light,light*(hero===0?.92+.078*u:1.),light*(hero===0?.67+.18*u:1.02));
+        if(j){const k=base+(j-1)*sides+i,next=base+(j-1)*sides+(i+1)%sides;
+          index.push(k,k+sides,next,next,k+sides,next+sides);}
       }
     }
-    for(let j=1;j<count-1;j++)ix.push(start,start+j,start+j+1);
+    for(let i=1;i<sides-1;i++)index.push(base,base+i,base+i+1);
   }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('fieldGloss',new T.Float32BufferAttribute(attr,1));
-  g.setIndex(ix);g.computeVertexNormals();g.userData.figureFinish=3;add(head,g,tints[hero]);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(colour,3));g.setIndex(index);g.computeVertexNormals();
+  g.userData.fieldGloss=.26;g.userData.figureFinish=3;add(head,g,pigment);
 }
 
 // One closed hairline prevents interleaving layers from showing through the headband.
 function partedCrown(T,hero,head,add){
   const gold=hero===0,white=hero===2,dark=hero===3;
-  const p=[],col=[],ix=[],gloss=[],n=128,rows=16;
+  const p=[],col=[],ix=[],gloss=[],n=80,rows=13;
   const strandCount=gold?13:white?16:dark?11:12;
   for(let j=0;j<=rows+1;j++)for(let i=0;i<n;i++){
     const u=Math.min(1,j/rows),base=i*Math.PI*2/n,front=(1+Math.cos(base))*.5;
@@ -70,78 +67,141 @@ function partedCrown(T,hero,head,add){
   for(let i=1;i<n-1;i++)ix.push(0,i+1,i);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
   g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('fieldGloss',new T.Float32BufferAttribute(gloss,1));
-  g.setIndex(ix);g.computeVertexNormals();g.userData.figureFinish=3;add(head,g,[0xd69a38,0,0xd8e2ec,0x2b3242,0x292b34][hero]);
+  g.setIndex(ix);g.computeVertexNormals();g.userData.figureFinish=3;add(head,g,[0xe6ac35,0,0xd6d8e8,0x252433,0x272431][hero]);
 }
 
 
-export function characterHair(T,id,head,add) {
-  partedCrown(T,id,head,add);
-  const specs=[];
-  const strand=(a,b,c,d,w,normal=[0,.16,1],value=1)=>specs.push([a,b,c,d,w,normal,value]);
-  if(id===0){
-    // Sweep fine intermediate locks out from the whorl. Breaking the outer
-    // contour into long and short points also exposes the darker roots.
-    for(let k=0;k<8;k++){
-      const a=k*Math.PI*.25+.44,s=Math.sin(a),c=Math.cos(a),front=Math.max(0,c);
-      const h=[.484,.509,.459,.474,.442,.475,.450,.510,.466,.493][k];
-      strand([s*.085,.373,c*.061],[s*.146+.014,.449,c*.110],
-        [s*.219+.028,h+.027,c*.169],[s*.276+.035,h-.018*front,c*.216],
-        .023+.004*(k%3),[s*.59,.29,.61+c*.25],.86+.035*(k%4));
-    }
-    strand([-.12,.355,.14],[-.14,.387,.187],[-.16,.31,.211],[-.162,.246,.207],.040);
-    strand([.081,.395,.13],[.122,.435,.166],[.168,.374,.168],[.186,.302,.170],.047);
-    // Short tousled hair lifts away from the band. Its outline has breaks between layers.
-    for(const s of [-1,1]){
-      const dx=s<0?.013:-.012;
-      strand([.064*s,.435,-.065],[.10*s,.527,-.075],[.176*s,.556+dx,-.124],[.20*s,.574+dx,-.189],.066,[s*.36,.28,.85]);
-      strand([.108*s,.396,-.06],[.18*s,.463,-.063],[.266*s,.494+dx,-.105],[.295*s,.492+dx,-.161],.057,[s*.52,.19,.82]);
-      strand([.147*s,.363,.029],[.222*s,.400,.028],[.262*s,.428+dx,-.016],[.302*s,.416+dx,-.048],.053,[s*.56,.09,.84]);
-      strand([.144*s,.365,.102],[.198*s,.354,.165],[.225*s,.293,.160],[.216*s,.204+dx,.151],.044);
-      strand([.169*s,.282,-.112],[.203*s,.259,-.126],[.236*s,.183,-.164],[.223*s,.157,-.202],.049,[s*.8,0,-.5]);
-    }
-    strand([-.087,.422,.094],[-.077,.472,.137],[-.008,.426,.184],[.016,.358,.205],.063);
-    strand([.006,.419,.121],[.044,.455,.148],[.109,.414,.176],[.134,.345,.194],.045);
-    strand([-.035,.442,-.014],[-.066,.529,-.021],[-.066,.549,-.054],[-.033,.593,-.114],.058);
-  } else if(id===2) {
-    // A single wind direction carries the silver hair up and away from the mask.
-    // Each plume follows a different arc; narrower flyaways slip between broad locks.
-    const back=[0,.08,1];
-    strand([-.189,.288,.078],[-.231,.414,.079],[-.236,.486,-.015],[-.167,.564,-.098],.060,back,.90);
-    strand([-.185,.346,.042],[-.219,.483,.058],[-.135,.538,.015],[-.114,.610,-.051],.071);
-    strand([-.133,.37,.081],[-.185,.477,.139],[-.067,.565,.101],[.014,.618,.011],.077);
-    strand([-.094,.396,.104],[-.109,.505,.152],[-.024,.537,.130],[.088,.598,.034],.070);
-    strand([-.042,.398,.134],[-.017,.505,.184],[.089,.529,.119],[.170,.574,.027],.075);
-    strand([.042,.371,.135],[.081,.460,.188],[.173,.469,.138],[.236,.524,.042],.059);
-    strand([.115,.342,.103],[.166,.407,.147],[.212,.410,.108],[.265,.452,.013],.045);
-    strand([-.093,.406,-.094],[-.172,.504,-.103],[-.092,.559,-.159],[-.050,.631,-.252],.072,[-.74,.1,-.58]);
-    strand([.046,.381,-.115],[.041,.482,-.160],[.102,.519,-.190],[.181,.567,-.268],.080,[.74,.1,-.58]);
-    strand([-.021,.419,-.047],[-.067,.529,-.081],[-.034,.616,-.086],[.060,.671,-.095],.047);
-    strand([.089,.390,-.093],[.153,.466,-.153],[.202,.525,-.167],[.259,.548,-.215],.051);
-    for(const [x,tip] of [[-.153,.247],[-.045,.294],[.083,.275]]){
-      strand([x-.061,.397,.087],[x-.042,.367,.156],[x+.029,.322,.207],[x+.028,tip,.217],.032);
-    }
-  } else if(id===3) {
-    // Large scimitar-shaped masses make the asymmetric Dragon Ball silhouette.
-    strand([-.095,.334,.020],[-.294,.322,.037],[-.368,.373,.009],[-.573,.454,-.104],.117,[0,0,1]);
-    strand([-.030,.399,-.024],[-.172,.463,.030],[-.365,.468,-.060],[-.480,.685,-.122],.145);
-    strand([-.032,.382,-.125],[-.067,.527,-.138],[-.214,.598,-.189],[-.217,.747,-.257],.133,[-.56,.17,.75]);
-    strand([.060,.378,-.126],[.084,.505,-.119],[.211,.559,-.211],[.271,.666,-.275],.132,[.21,.20,.96]);
-    strand([.099,.348,.003],[.224,.402,.024],[.329,.400,-.032],[.444,.48,-.131],.120);
-    strand([.147,.304,-.091],[.251,.299,-.096],[.310,.304,-.146],[.386,.350,-.246],.084,[.32,.13,.96]);
-    strand([-.164,.290,-.088],[-.251,.284,-.075],[-.307,.276,-.143],[-.370,.277,-.221],.074);
-    strand([.067,.406,.092],[.025,.458,.212],[-.095,.401,.249],[-.062,.175,.241],.091);
-    strand([.123,.382,.086],[.196,.420,.165],[.216,.319,.216],[.154,.188,.223],.078);
-    strand([-.073,.401,.050],[-.151,.453,.102],[-.208,.409,.135],[-.247,.337,.134],.067);
-  } else {
-    for(let k=0;k<11;k++){
-      const a=k*Math.PI*2/11+.10,s=Math.sin(a),c=Math.cos(a),drop=c>.4?.189:.136;
-      strand([.164*s,.350,.154*c],[.201*s-.024,.31,.184*c+.016],
-        [.233*s+.014,.239,.207*c+.014],[.219*s+.022,drop+.030*Math.cos(k*3),.203*c+.027],.043+.009*(k%3),[s,.08,c]);
-    }
+// A single skin covers the whorl and the temple. Each peak pushes a triangular
+// area of the scalp out to a point; adjacent locks meet at a crease and cannot
+// leave open roots or detached teeth when the character turns.
+function sweptScalp(T,id,head,add){
+  const ninja=id===0,n=96,levels=32,positions=[],colours=[],indices=[];
+  const peaks=[];
+  const rows=ninja?
+    [[.34,4,.13,.093],[.79,8,-.08,.108],[1.18,9,.18,.099],[1.57,10,-.23,.064]]:
+    [[.34,5,-.45,.106],[.74,8,.12,.129],[1.12,10,-.17,.102],[1.46,12,.11,.070],[1.68,12,-.14,.037]];
+  for(const [phi,count,offset,size] of rows)for(let k=0;k<count;k++){
+    const theta=k*2*Math.PI/count+offset+.055*Math.sin(k*2.7+phi);
+    const v=phi+.044*Math.sin(k*2.4+.7);
+    peaks.push({theta,phi:v,w:2*Math.PI/count*.83,h:ninja?.41:.46,
+      length:size*(.82+.27*(.5+.5*Math.sin(k*2.65+v))),turn:Math.sin(2*k+.7)*.18});
   }
-  combedLocks(T,specs,id,head,add);
+  for(let j=0;j<=levels;j++)for(let i=0;i<n;i++){
+    const theta=2*Math.PI*i/n,s=Math.sin(theta),c=Math.cos(theta),front=Math.max(0,c);
+    const lip=ninja?.192+.116*front:.181+.062*front;
+    const end=Math.acos((lip-.273)/.205),phi=.002+end*j/levels,rad=Math.sin(phi),top=Math.cos(phi);
+    let lift=0,shade=.91;
+    for(const p of peaks){
+      let angle=theta-p.theta;
+      angle-=2*Math.PI*Math.round(angle/(2*Math.PI));
+      const vertical=(phi-p.phi)/p.h,wing=(angle-p.turn*vertical)/p.w;
+      const weight=1.-Math.abs(wing)-Math.abs(vertical)*(vertical<0?1.14:.78);
+      if(weight<=0)continue;
+      const crest=weight*p.length;
+      if(crest>lift){lift=crest;shade=.85+.21*(.5+.5*Math.tanh(wing*5))+.12*weight;}
+    }
+    const insert=j===levels?.012:0;
+    // Forward-facing locks sweep up rather than toward the viewer.
+    // Use the same radial displacement on all three axes. A ray from the
+    // scalp centre then crosses the shell exactly once, including at the lip.
+    const gate=Math.min(1,(levels-j)/3),offset=lift*gate*(ninja?.81:.97);
+    const x=(.246+offset)*s*rad-s*insert;
+    const y=.273+(.205+offset)*top;
+    const z=-.009+(.239+offset)*c*rad-c*insert;
+    positions.push(x,y,z);
+    const value=shade*(.96+.035*top);
+    colours.push(value*(ninja?1.04:.99),value*(ninja?.94:1.),value*(ninja?.71:1.04));
+    if(j){const k=(j-1)*n+i,next=(j-1)*n+(i+1)%n;indices.push(k,k+n,next,next,k+n,next+n);}
+  }
+  for(let i=1;i<n-1;i++)indices.push(0,i+1,i);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(colours,3));g.setIndex(indices);g.computeVertexNormals();
+  g.userData.figureFinish=3;g.userData.fieldGloss=.26;add(head,g,ninja?0xf5c343:0xe8e9fb);
 }
 
+export function foreheadWrap(T,head,add){
+  // An open cloth wrap has two narrow rolled hems. A capped cylinder would
+  // put a solid black disc through the hair at the temples.
+  const y=[.229,.232,.238,.257,.278,.303,.324,.330,.331];
+  const radii=[.244,.250,.254,.256,.257,.255,.251,.246,.235];
+  const p=[],c=[],ix=[],n=64;
+  for(let j=0;j<y.length;j++)for(let i=0;i<n;i++){
+    const a=2*Math.PI*i/n,s=Math.sin(a),v=Math.cos(a),r=radii[j];
+    const t=j/(y.length-1),dip=.006*s-.006*(1-v)*.5;
+    p.push(r*s,y[j]+dip,r*.929*v+.004);
+    const shade=.83+.14*Math.sin(Math.PI*t)+.06*v;
+    c.push(shade,shade,shade*1.04);
+    if(j){const k=(j-1)*n+i,b=(j-1)*n+(i+1)%n;ix.push(k,b,k+n,b,b+n,k+n);}
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
+  g.userData.fieldGloss=.14;add(head,g,0x253347);
+}
+
+export function characterHair(T,id,head,add){
+  if(id===0||id===2)sweptScalp(T,id,head,add);else partedCrown(T,id,head,add);
+  const strokes=[];
+  // Offsetting the mid-arc independently gives one edge a concave sweep and
+  // the other a convex sweep. The roots overlap, including behind the ears.
+  function lock(root,tip,width,bend=[0,0,0],face=[0,.12,1],tilt=-.24){
+    const control=(t,k)=>root.map((n,i)=>n+(tip[i]-n)*t+k*bend[i]);
+    strokes.push([root,control(.27,.77),control(.68,1),tip,width,face,tilt]);
+  }
+  if(id===0){
+    // The crown fans out above the forehead protector in alternating short
+    // triangles. Two pointed sideburns fall forward of the knot behind.
+    lock([-.154,.349,-.049],[-.326,.426,-.102],.056,[-.008,.035,.014],[-.44,.24,1]);
+    lock([.135,.376,-.061],[.293,.494,-.165],.060,[.008,.026,.028],[.40,.24,1.]);
+    lock([-.039,.418,-.054],[-.099,.558,-.103],.054,[.012,.018,.010]);
+    lock([-.096,.383,-.041],[-.238,.537,-.115],.063,[.005,.022,.018],[-.33,.17,1]);
+    lock([.016,.405,-.012],[.078,.578,-.066],.064,[-.015,.018,.013]);
+    lock([.097,.384,.013],[.228,.536,-.033],.059,[.014,.026,.006]);
+    // Near the forehead, two stray locks break the otherwise unbroken band.
+    lock([-.10,.382,.13],[-.167,.301,.216],.040,[.015,.012,.019]);
+    lock([.043,.408,.132],[.107,.320,.209],.050,[.019,.017,.018]);
+    for(const s of [-1,1]){
+      lock([s*.17,.368,.059],[s*.236,.204,.141],.051,[s*.031,.008,.025],[s*.67,.12,.79]);
+      lock([s*.18,.289,-.115],[s*.246,.163,-.204],.051,[s*.021,.007,.008],[s,.13,-.33]);
+    }
+  }else if(id===2){
+    // The lifted forelock opens like a fan over the mask. The long centre
+    // tuft and the low, wind-swept temple spikes have different silhouettes.
+    for(const [x,y,z,w] of [[-.30,.445,-.065,.043],[-.229,.505,-.092,.045],
+      [-.079,.647,-.078,.051],[.102,.653,-.100,.050],[.259,.527,-.074,.045],[.323,.430,-.071,.041]]){
+      lock([x*.54,.325,-.015],[x,y,z],w,[x<0?.018:-.013,.043,.027]);
+    }
+    for(const [x,tip,top] of [[-.20,-.232,.31],[-.13,-.073,.29],[-.042,.026,.296],[.075,.102,.29],[.161,.206,.31]]){
+      lock([x,.368,.112],[tip,top,.192],.035,[.019,.007,.016]);
+    }
+  }else if(id===3){
+    // Dragon Ball's main silhouette is asymmetric: a tall bank to one side
+    // and flatter swept points on the other. The fringe is drawn in front.
+    lock([-.071,.367,-.064],[-.184,.796,-.126],.125,[.050,.013,.007]);
+    lock([-.093,.355,-.003],[-.486,.666,-.079],.140,[.012,.107,.036]);
+    lock([-.098,.335,-.005],[-.553,.512,-.043],.130,[-.003,.065,.038]);
+    lock([-.134,.306,-.043],[-.455,.366,-.148],.095,[-.027,.043,.047]);
+    lock([-.162,.258,-.091],[-.353,.252,-.205],.060,[.006,.008,.024]);
+    lock([.042,.388,-.112],[.097,.661,-.187],.091,[.053,.049,.041],[.1,.16,.98]);
+    lock([.082,.358,-.053],[.397,.493,-.131],.109,[-.020,.062,.036]);
+    lock([.124,.331,-.018],[.478,.390,-.100],.104,[-.015,.056,.045]);
+    lock([.156,.298,-.075],[.397,.274,-.212],.071,[.026,.027,.037]);
+    lock([.115,.353,.124],[-.048,.172,.244],.087,[-.067,.063,.093]);
+    lock([-.002,.357,.112],[-.177,.205,.197],.085,[-.078,.014,.074]);
+    lock([.124,.362,.072],[.172,.212,.205],.064,[.061,.035,.077]);
+    lock([-.153,.359,.044],[-.270,.293,.142],.056,[-.040,.022,.067]);
+    for(const s of [-1,1])lock([.095*s,.365,-.106],[.27*s,.398,-.310],.115,[s*.04,.059,-.018],[s,.15,-.9]);
+  }else{
+    // Short, uneven locks escape below the brim; leave the scar and eyes clear.
+    for(let i=0;i<15;i++){
+      const a=i*2*Math.PI/15+.10,s=Math.sin(a),c=Math.cos(a),front=Math.max(0,c);
+      lock([.165*s,.310,.148*c],[.234*s+.020,.14+.076*front+.024*Math.cos(2.73*i),.198*c+.025],
+        .051+.014*(i%3),[-.019,-.007,.020],[s,.05,c],i%3?.18:-.22);
+    }
+    lock([-.086,.324,.114],[-.040,.199,.226],.059,[.013,-.005,.044]);
+    lock([.034,.325,.102],[.122,.184,.206],.063,[.037,-.010,.058]);
+  }
+  inkLocks(T,strokes,id,head,add);
+}
 
 function seam(T,parent,add,points,radius,tint,gloss=.18) {
   if(radius<.0035&&points.length>30){
@@ -281,7 +341,7 @@ export function pirateShorts(T,parent,add,team){
     y=>y<-.298?0xe5ceaa:team?0x54486e:0x466486,6,.16);
 }
 export function martialGi(T,parent,add,team){
-  const orange=team?0xc6633b:0xe88739,night=team?0x51415c:0x283e5f;
+  const orange=team?0xc45b37:0xf17b2e,night=team?0x504064:0x263858;
   const rows=[[.055,.265,.215,.002,.05],[.085,.294,.240,.001,.075],[.138,.302,.238,.003,.08],
     [.24,.320,.247,.007,.06],[.34,.345,.258,.010,.045],[.44,.372,.268,.008,.067],
     [.54,.402,.272,0,.055],[.623,.422,.243,-.002,.037],[.68,.402,.220,-.006,.016],
@@ -305,6 +365,23 @@ export function martialGi(T,parent,add,team){
     }
   });
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();g.userData.fieldGloss=.155;add(parent,g,night);
+  // A second, shallower opening is the neckline of the blue undershirt:
+  // the clavicles and sternal notch show between this and the overlapping gi.
+  const chestRows=[[.645,.014],[.662,.064],[.687,.112],[.721,.144],[.753,.143],[.784,.120]];
+  const chest=[],colour=[],triangles=[];
+  for(let j=0;j<chestRows.length;j++)for(let k=0;k<=12;k++){
+    const [y,w]=chestRows[j],x=(k/6-1)*w,pec=Math.sin(Math.PI*k/12);
+    chest.push(x,y,front(x,y)+.042+.009*pec);
+    const v=.92+.06*pec;colour.push(v,v*.975,v*.94);
+    if(j&&k){const n=(j-1)*13+k-1;triangles.push(n,n+1,n+13,n+1,n+14,n+13);}
+  }
+  const skin=new T.BufferGeometry();skin.setAttribute('position',new T.Float32BufferAttribute(chest,3));
+  skin.setAttribute('color',new T.Float32BufferAttribute(colour,3));skin.setIndex(triangles);skin.computeVertexNormals();
+  skin.userData.figureFinish=2;skin.userData.fieldGloss=.22;add(parent,skin,0xf8b27c);
+  for(const side of [-1,1]){
+    const pts=[[.018,.679],[.047,.692],[.102,.704]].map(([a,y])=>[side*a,y,front(side*a,y)+.055]);
+    seam(T,parent,add,pts,.0033,0xa86c51,.20);
+  }
   for(const side of [1,2]){
     const points=sections.map(row=>[row[side],row[0],front(row[side],row[0])+.031]);
     seam(T,parent,add,points,side===1?.012:.015,side===1?0xef9f51:0xc4733e);

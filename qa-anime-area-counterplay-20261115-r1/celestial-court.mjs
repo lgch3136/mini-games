@@ -1,6 +1,7 @@
+import {bindLitSurface} from "./surface-impact.mjs?v=inklight5";
 import {duskPanorama} from "./dusk-panorama.mjs?v=atelier4";
 // An evening sky, layered mountain silhouettes and an engraved brass astrolabe.
-export function celestialCourt(T,scene){
+export function celestialCourt(T,scene,field){
   const accent={value:new T.Color()},panorama=duskPanorama(T),skyMap={value:null};
   const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:{skyMap},depthWrite:false,depthTest:false,toneMapped:false,
@@ -33,7 +34,7 @@ export function celestialCourt(T,scene){
       float stratum=.5+.5*sin(18.*p.x+7.*p.y+2.*sin(p.y*5.));
       diffuseColor.rgb*=.83+.15*stratum;
       diffuseColor.rgb=mix(diffuseColor.rgb,dialAccent*.54+vec3(.07,.056,.033),ink*.78);`);
-    shader.uniforms.dialAccent=accent;
+    shader.uniforms.dialAccent=accent;bindLitSurface(shader,field);
   };
   const surface=mesh(new T.CircleGeometry(1.068,85),stone,0,.009,0);surface.rotation.x=-Math.PI/2;surface.receiveShadow=true;
   const shadow=new T.ShaderMaterial({transparent:true,depthWrite:false,
@@ -65,9 +66,9 @@ export function celestialCourt(T,scene){
   const rimLight=new T.DirectionalLight(0xb8c7ff,2.10);rimLight.position.set(2.5,2.9,-2.6);scene.add(rimLight);
   const fill=new T.DirectionalLight(0xd9dced,.56);fill.position.set(2,.4,3);scene.add(fill);
   scene.add(new T.HemisphereLight(0xe1e3f2,0x896456,.78));
-  const pulse=new T.PointLight(0xa4dfff,0,3.8,2);scene.add(pulse);
+
   const metals=[0xdabd88,0xa7cad7,0xb8a6cf,0xdeab76,0xdbb086];
   return {set(id,ratio){skyMap.value=panorama.paint(ratio);accent.value.setHex(metals[id]);},
     sleep(){skyMap.value=null;panorama.sleep();},
-    keyDirection:key.position.clone().sub(key.target.position).normalize(),pulse,key};
+    keyDirection:key.position.clone().sub(key.target.position).normalize(),key};
 }

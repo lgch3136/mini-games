@@ -2,15 +2,17 @@
 // The eye opening, eyelid, iris and expression share coordinates even in profile.
 export function sculptPortrait(T,id,head,add){
   const human=[
-    {jaw:.83,wide:1.02,skin:0xf1c4a7,ink:0x685144,hair:0x997653,iris:0x47849a},
-    null,{jaw:.71,wide:.958,skin:0xf1cbbc,ink:0x563a40,hair:0x736a70},
-    {jaw:.93,wide:1.08,skin:0xe8b997,ink:0x55453e,hair:0x51433e,iris:0x302f35},
-    {jaw:.81,wide:1.02,skin:0xedc0a0,ink:0x665047,hair:0x5c4a41,iris:0x332f30}
+    {jaw:.90,wide:1.02,skin:0xffc396,ink:0x503538,hair:0x88602c},
+    null,{jaw:.81,wide:.96,skin:0xffcfc0,ink:0x47313c,hair:0x756b77},
+    {jaw:1.08,wide:1.13,skin:0xf8b27c,ink:0x272235,hair:0x262131},
+    {jaw:.92,wide:1.05,skin:0xf7be91,ink:0x483039,hair:0x362a31}
   ][id];
-  const jaw=human.jaw,wide=human.wide;
-  const bands=[[-.112,.053*jaw,.068,.066],[-.080,.102*jaw,.109,.064],[-.052,.155*jaw,.138,.054],
-    [-.012,.190*jaw,.16,.043],[.035,.209*wide,.178,.033],[.086,.228*wide,.196,.024],
-    [.137,.237*wide,.207,.015],[.190,.238*wide,.211,.008],[.251,.231*wide,.206,.004],
+  const jaw=human.jaw,wide=human.wide, fighter=id===3,adult=id===2;
+  // The cheek turns into a definite mandibular angle, then a chin. In profile
+  // the nose projects past the lips and the chin sits forward of the neck.
+  const bands=[[-.112,(adult?.024:.030)*jaw,.049,.097],[-.080,.085*jaw,.086,.083],[-.052,.138*jaw,.111,.075],
+    [-.012,(fighter?.193:.170)*jaw,.144,.061],[.035,.207*wide,.171,.040],[.086,.225*wide,.183,.032],
+    [.137,.235*wide,.195,.018],[.190,.238*wide,.201,.009],[.251,.231*wide,.199,.003],
     [.310,.216,.192,-.003],[.360,.183,.169,-.012],[.410,.108,.107,-.021],[.434,.025,.027,-.030]];
   // Match the slope between jaw, cheek and temple. Profile rows must not become horizontal lighting bands.
   const slopes=bands.map((row,i)=>[1,2,3].map(k=>{
@@ -27,19 +29,22 @@ export function sculptPortrait(T,id,head,add){
   function relief(x,y,front){
     const g=(cx,cy,wx,wy)=>Math.exp(-(((x-cx)/wx)**2+((y-cy)/wy)**2));
     return Math.pow(Math.max(0,front),1.35)*(
-      .022*g(.128,.090,.082,.075)-.006*g(.093,.157,.064,.045)+(id===4?.017:id===3?.031:.025)*g(0,.131,.041,.097)
-      +(id===4?.020:id===2?.036:.030)*g(.002,.087,.040,.040)+.006*g(.027,.073,.022,.022)+.014*g(.024,-.005,.073,.046)
-      +.007*g(.02,-.036,.054,.025)+.009*g(.113,.214,.070,.039));
+      .024*g(.144,.085,.076,.063)-.007*g(.102,.157,.075,.050)
+      +(id===4?.017:fighter?.032:.028)*g(0,.135,.033,.099)
+      +(adult?.047:fighter?.046:id===4?.023:.030)*g(.002,.081,.027,.032)
+      +.006*g(.026,.070,.021,.014)+.013*g(.024,-.005,.073,.042)
+      +.008*g(.020,-.053,.054,.025)+.009*g(.129,.213,.078,.038));
+
   }
   function faceZ(x,y){const [rx,rz,z]=section(y),c=Math.sqrt(Math.max(.009,1-(x/rx)**2));return z+rz*c+relief(Math.abs(x),y,c);}
   let lidSide=0;
   function skinMesh(points,indices,tint,gloss,colors){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(points,3));
     if(colors)g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-    g.setIndex(indices);g.computeVertexNormals();g.userData.fieldGloss=gloss;
+    g.setIndex(indices);g.computeVertexNormals();g.userData.fieldGloss=gloss;g.userData.figureFinish=6;
     if(lidSide)g.userData.lidSide=lidSide;return add(head,g,tint);
   }
-  const p=[],c=[],ix=[],steps=35,segments=54;
+  const p=[],c=[],ix=[],steps=42,segments=60;
   for(let k=0;k<=steps;k++){
     const y=-.112+.546*k/steps,[rx,rz,z]=section(y);
     for(let i=0;i<segments;i++){
@@ -59,7 +64,7 @@ export function sculptPortrait(T,id,head,add){
   for(const side of [-1,1]){
     const ear=[],tints=[],faces=[],cnt=20;
     const rings=[[.003,.005,.023,.62],[.014,.028,.032,.75],[.023,.043,.039,.87],
-      [.029,.055,.047,.98],[.036,.061,.036,.94],[.041,.063,.006,.77]];
+      [.029,.055,.047,.98],[.036,.059,.035,.94],[.038,.058,.018,.84],[.031,.049,-.008,.78]];
     for(let j=0;j<rings.length;j++)for(let i=0;i<cnt;i++){
       const a=i*2*Math.PI/cnt,co=Math.cos(a),si=Math.sin(a),[w,h,out,light]=rings[j];
       ear.push(side*(.213*wide+out+.008*co),.126+h*si,-.004+w*co+.011*si);
@@ -97,91 +102,75 @@ export function sculptPortrait(T,id,head,add){
   // The sclera is warm in its corners; the lower contour comes from skin and reflected light.
   function eye(side){
     const pirate=id===4,martial=id===3;
-    const x0=id===0?.034:pirate?.042:.033,x1=id===0?.169:pirate?.157:.178;
-    const center=pirate?.148:martial?.150:.151;
-    const almond=t=>Math.sin(Math.PI*Math.max(0,Math.min(1,t)))**(pirate?.56:martial?.72:.78);
-    const axis=t=>center+(martial?.035:pirate?.002:.017)*(t-.5)+.0015*Math.sin(Math.PI*t);
-    const upper=t=>axis(t)+(id===0?.032:pirate?.045:martial?.028:.023)*almond(t)*(1.08-.16*t);
-    const lower=t=>axis(t)-(id===0?.026:pirate?.042:martial?.022:.017)*almond(t)*(.90+.18*t);
+    const x0=pirate?.031:martial?.020:.028,x1=pirate?.183:martial?.209:.184;
+    const center=pirate?.150:martial?.148:.152;
+    const bell=t=>Math.sin(Math.PI*Math.max(0,Math.min(1,t)));
+    const almond=t=>Math.max(0,bell(t))**(pirate?.53:martial?.62:.70);
+    const axis=t=>center+(martial?.047:pirate?.006:.020)*(t-.5);
+    const upper=t=>axis(t)+(pirate?.049:martial?.034:.040)*almond(t)*(martial?.70+.47*t:1.05-.16*t);
+    const lower=t=>axis(t)-(pirate?.048:martial?.032:.030)*almond(t)*(martial?1.42-.70*t:.91+.16*t);
     lidSide=side;
-    patch(side,x0,x1,lower,upper,0xf9ede1,.007,.0028,.28);
-    const cx=(x0+x1)*.5+side*(pirate?.003:.002),rx=id===0?.030:pirate?.014:martial?.019:.027;
+    // The dark cut-out surrounds the eye white. Its taper and the upper lash
+    // meet exactly even when the lid closes around the iris.
+    patch(side,x0,x1,t=>lower(t)-.0035*almond(t),t=>upper(t)+.005*almond(t),human.ink,.0068);
+    patch(side,x0+.0016,x1-.0022,t=>lower(.012+.975*t),t=>upper(.012+.975*t),0xfff5e8,.009,.0023,.17);
+    const cx=(x0+x1)*.50+side*.001,rx=id===0?.037:pirate?.014:martial?.022:.027;
     const cy=axis(.5)+.004;
     function iris(x,r,y,rise,tint,depth) {
       const extent=t=>Math.sqrt(Math.max(0,1-(2*t-1)**2));
       const at=t=>(x+(2*t-1)*r-x0)/(x1-x0);
       const low=t=>Math.max(lower(at(t)),y-rise*extent(t));
       const high=t=>Math.max(low(t),Math.min(upper(at(t)),y+rise*extent(t)));
-      patch(side,x-r,x+r,low,high,tint,depth,.0005,.37);
+      patch(side,x-r,x+r,low,high,tint,depth,.0004,.16);
     }
-    iris(cx,rx,cy,rx*1.09,id===0?0x263f69:0x27242a,.013);
-    iris(cx,rx*.83,cy-.002,rx*.88,id===0?0x568cbb:0x393136,.0148);
-    iris(cx,pirate?.0095:.0125,cy+.003,pirate?.011:.019,id===0?0x26384c:0x342c2d,.0168);
-    iris(cx-side*.008,.0048,cy+.008,.0054,0xfff3df,.0182);
-    patch(side,x0,x1,t=>upper(t)-.0002,t=>upper(t)+(martial?.007:id===0?.0055:.0031)*almond(t),human.ink,.0163);
-    patch(side,x0,x1,upper,t=>upper(t)+.0065*almond(t),id===0?0xc5977b:martial?0xb38b74:0xc19378,.0099,.001,.22);
-    patch(side,x0+.005,x1-.003,t=>lower(.04+.935*t)-.0038*almond(t),t=>lower(.04+.935*t),
-      0xe0af93,.008);
+    iris(cx,rx,cy,rx*(pirate?1.29:1.04),id===0?0x253b53:0x22202b,.014);
+    if(id===0){
+      iris(cx,rx*.82,cy-.002,rx*.9,0x367ca9,.0154);
+      iris(cx,rx*.58,cy-.010,rx*.58,0x61b9dc,.0162);
+      iris(cx,.016,cy+.003,.023,0x203449,.0173);
+      iris(cx-side*.009,.0062,cy+.012,.0068,0xfff6e8,.0191);
+    }else if(!martial)iris(cx-side*.004,.0027,cy+.006,.0032,0xfffaef,.018);
+    const lash=t=>(martial?.009:pirate?.0032:.0060)*almond(t);
+    patch(side,x0,x1,upper,t=>upper(t)+lash(t),human.ink,.0185);
     lidSide=0;
-    const fold=t=>upper(t)+(.007+.002*t)*almond(t)+.0015;
-    patch(side,x0+.014,x1-.009,t=>fold(.115+.81*t),t=>fold(.115+.81*t)+.0018*almond(t),0xbe947f,.0065);
-    const brow=t=>center+(martial?.026:pirate?.062:.046)+.008*Math.sin(t*Math.PI)+(martial?.046:pirate?-.004:.018)*(t-.5);
-    patch(side,x0+.002,x1+.006,brow,t=>brow(t)+(martial?.024:id===0?.014:.008)*almond(t)*(1.18-.46*t),human.hair,.0084);
+    if(!pirate){
+      const fold=t=>upper(t)+(.010+.003*t)*almond(t);
+      patch(side,x0+.009,x1-.007,t=>fold(.07+.87*t),t=>fold(.07+.87*t)+.0022*almond(t),martial?0xb77759:0xb38166,.008);
+    }
+    const brow=t=>center+(martial?.024:pirate?.069:.054)+(martial?.073:pirate?-.006:.026)*(t-.5)+.006*bell(t);
+    patch(side,x0+.001,x1+.009,brow,t=>brow(t)+(martial?.034:id===0?.015:.0065)*almond(t)*(1.45-.90*t),human.hair,.0114);
+    if(martial){
+      const s=side;
+      stroke([[s*.154,.100],[s*.177,.107],[s*.185,.114]],.0026,0xa6694e,.007);
+      stroke([[s*.026,.159],[s*.030,.172],[s*.035,.179]],.0020,0xad7155,.0072);
+    }
     if(id===0)for(let i=0;i<3;i++){
-      stroke([[.120*side,.088-.023*i],[.153*side,.090-.022*i],[.199*side,.107-.016*i]],.0041,0x745e56,.006);
+      stroke([[.101*side,.090-.026*i],[.149*side,.098-.024*i],[.203*side,.119-.018*i]],.0048,0x59403d,.006);
     }
     if(pirate&&side===1){
-      stroke([[.104,.092],[.143,.080],[.179,.089]],.0034,0x926252,.0058);
-      for(const x of [.130,.153])stroke([[x-.002,.091],[x+.003,.074]],.0024,0x946251,.0059);
+      stroke([[.105,.082],[.151,.067],[.190,.084]],.0045,0x774538,.0058);
+      for(const x of [.133,.160])stroke([[x-.003,.080],[x+.004,.062]],.0031,0x774538,.0059);
     }
   }
   if(id!==2){eye(-1);eye(1);}
   // Sample both lips as one relief. The contact line is vertex colour on the same
   // continuous surface, so a distant camera or a cast shadow cannot split it into teeth.
-  const half=[.063,0,.058,.071,.094][id],smile=[.010,0,.0045,.004,.024][id];
-  const asymmetry=[.0018,0,.0016,-.0003,.0021][id];
-  const upperTone=[0xcc9a8a,0,0xc99a94,0xc18f7f,0xc99380][id];
-  const lowerTone=[0xe2b09c,0,0xdfb3a7,0xd1a08a,0xe2aa94][id];
-  const skinColour=new T.Color(human.skin),upperColour=new T.Color(upperTone),lowerColour=new T.Color(lowerTone);
-  const contactColour=new T.Color(id===3?0x735449:0x815d54),colour=new T.Color();
-  const lipPoints=[],lipColors=[],lipIndices=[],columns=26;
-  const levels=[[-1.,0.0,0.0],[-.73,.34,.56],[-.39,.76,1.0],[-.18,.84,.36],[-.085,.99,.22],[0.,1.,.18],[.13,.96,.33],[.27,.83,.55],[.54,.63,.85],[1.,0.,0.]];
-  for(let j=0;j<levels.length;j++)for(let i=0;i<=columns;i++){
-    const t=i/columns,s=2*t-1,shape=Math.sin(Math.PI*t)**.80;
-    const line=-.010+smile*s*s+asymmetry*s+.0010*Math.cos(t*4.*Math.PI)*shape;
-    const [v,pigment,ridge]=levels[j];
-    const tall=v>0?.010+.003*Math.sin(t*Math.PI*3)**2:id===4?.014:.012;
-    const x=half*s,y=line+v*tall*shape;
-    lipPoints.push(x,y,faceZ(x,y)+.0066+.0020*shape*ridge);
-    const tone=v>=-.085&&v<=.13?contactColour:v<0?lowerColour:upperColour;
-    colour.copy(skinColour).lerp(tone,pigment*(.32+.68*shape));
-    lipColors.push(colour.r,colour.g,colour.b);
-    if(i&&j){const a=(j-1)*(columns+1)+i-1,b=a+columns+1;lipIndices.push(a,a+1,b,a+1,b+1,b);}
-  }
-  const lips=skinMesh(lipPoints,lipIndices,0xffffff,.25,lipColors);
-  lips.geometry.userData.figureFinish=2;
-  const lipNormals=lips.geometry.attributes.normal,normal=new T.Vector3(),ridgeNormal=new T.Vector3();
-  for(let i=0;i<lipNormals.count;i++){
-    const x=lipPoints[3*i],y=lipPoints[3*i+1],h=.001;
-    normal.set(-(faceZ(x+h,y)-faceZ(x-h,y))/(2*h),-(faceZ(x,y+h)-faceZ(x,y-h))/(2*h),1).normalize();
-    normal.lerp(ridgeNormal.fromBufferAttribute(lipNormals,i),.18).normalize();
-    lipNormals.setXYZ(i,normal.x,normal.y,normal.z);
-  }
-  for(const side of [-1,1]){
-    stroke([[.012*side,.071],[.020*side,.0695],[.027*side,.073]],.00175,0xc89880,.0055);
-  }
-
-
-  // In the original drawings the nose reads from the turn of the plane and a
-  // short asymmetric crease. It should stay legible under the blindfold, too.
-  const tilt=id===2?.003:0;
-  stroke([[.014,.113+tilt],[.023,.088],[.030,.077],[.019,.069]],id===2?.0028:.0021,id===2?0xa47e76:0xaf816c,.0066);
-  if(id===4){
-    const arc=t=>-.012+.026*(2*t-1)**2,open=t=>Math.sin(Math.PI*t)**.70;
-    patch(1,-.091,.092,t=>arc(t)-.014*open(t),t=>arc(t)+.007*open(t),0x80534c,.0112);
-    patch(1,-.087,.088,t=>arc(t)-.004*open(t),t=>arc(t)+.004*open(t),0xf0dbbd,.0121);
+  const smile = id===4,half = smile?.132:id===3?.076:id===2?.094:.087;
+  const arc = t=>{
+    const k=2*t-1;
+    return (smile?.004:-.008)+(smile?.031:id===2?.022:id===0?.016:.005)*k*k+(id===2?.004:.002)*k;
+  };
+  const opening=t=>Math.max(0,Math.sin(Math.PI*t))**.68;
+  if(smile){
+    patch(1,-half,half,t=>arc(t)-.031*opening(t),t=>arc(t)+.008*opening(t),0x603b40,.0085);
+    patch(1,-half+.003,half-.003,t=>arc(t)-.022*opening(t),t=>arc(t)+.004*opening(t),0xffedd9,.0119);
+    stroke([[-.126,.016],[-.133,.025],[-.142,.033]],.0024,0x975f46,.0095);
   }else{
-    stroke([[-half*.92,-.009+smile],[0,-.010],[half*.64,-.008+.34*smile],[half*.97,-.010+smile]],id===2?.0026:.0018,id===3?0x906c5c:0xa6786a,.0097);
+    patch(1,-half,half,t=>arc(t)-.0043*opening(t),t=>arc(t)+.0014*opening(t),id===3?0x674139:0x774b45,.0094);
+    stroke([[-.025,-.032],[-.005,-.035],[.025,-.032]],.0023,0xd49377,.0073);
   }
-  head.scale.set(id===0?.918:id===4?1.04:id===3?1.035:.984,id===0?1.00:id===3?1.035:id===2?1.104:1.055,id===0?.952:1.035);
+  // Only the downturned edge is inked; the lit bridge is a plane of skin.
+  stroke([[.009,.117],[.018,.094],[.028,.080],[.010,.070]],id===2||fighter?.0036:.0027,id===2?0xa06b65:0xa5664c,.0077);
+  stroke([[-.023,.071],[-.019,.069],[-.014,.070]],.0016,0xb37b60,.0075);
+  head.scale.set(id===0?.918:id===4?1.04:id===3?1.035:.984,id===0?1.00:id===3?1.035:id===2?1.135:1.055,id===0?.952:1.035);
 }

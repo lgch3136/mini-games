@@ -1,6 +1,6 @@
-export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=resonance2";
+export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=inklight5";
 import {actorStrides,footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {bindImpact} from "./surface-impact.mjs?v=resonance2";
+import {bindImpact} from "./surface-impact.mjs?v=inklight5";
 import {elasticHands} from "./elastic-arm.mjs?v=atelier4";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
@@ -111,7 +111,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
   }
   let palm=null,fingers=null,tips=null,thumb=null;
   const fingerIndex=bones.length;
-  if(hero===3){
+  if(hero===3||hero===0){
     const wrist=wrists[1];
     // Locations are in the right hand's bind frame. Four fingers share two
     // bend axes and remain part of the same opaque skin and draw call.
@@ -119,7 +119,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     tips=new T.Bone();tips.name="右手指端";tips.position.set(0,-.061,.010);
     thumb=new T.Bone();thumb.name="右手拇指";thumb.position.set(-.055,-.030,.016);
     wrist.add(fingers,thumb);fingers.add(tips);bones.push(fingers,tips,thumb);
-    palm=new T.Object3D();palm.name="气弹掌心";palm.position.set(-.008,-.098,.084);wrist.add(palm);
+    palm=new T.Object3D();palm.name=hero===0?"螺旋丸掌心":"气弹掌心";palm.position.set(-.008,hero===0?-.117:-.098,hero===0?.254:.084);wrist.add(palm);
   }
   let effectPalm=palm;
   if(!palm&&wrists[1]){
@@ -236,14 +236,14 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
   function facePalm(action){
     if(!palm||action?.kind!=="skill"||action.skillIndex!==0)return;
     const t=action.elapsed/action.windup;
-    const strength=ease((t-.46)/.52)*(1-ease((action.elapsed-action.windup-.04)/.19));
+    const strength=ease(hero===0?(t-.06)/.59:(t-.46)/.52)*(1-ease((action.elapsed-action.windup-.04)/.19));
     if(!strength)return;
     const wrist=wrists[1],forearm=joints[1];
     // The palm shows its heel to the target and the fingers rise over it.
     // Share the turn with the forearm so the cuff follows the hand.
-    forearm.rotateY(-.88*strength);
+    forearm.rotateY((hero===0?-.59:-.88)*strength);
     body.getWorldQuaternion(palmFrame);
-    palmNormal.set(0,.095,1).normalize().applyQuaternion(palmFrame);
+    palmNormal.set(hero===0?.24:0,hero===0?.76:.095,1).normalize().applyQuaternion(palmFrame);
     fingerAxis.set(-.34,.94,0).applyQuaternion(palmFrame);
     fingerAxis.addScaledVector(palmNormal,-fingerAxis.dot(palmNormal)).normalize().negate();
     acrossHand.crossVectors(fingerAxis,palmNormal).normalize();
@@ -256,7 +256,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     const opening=palm&&action?.kind==="skill"&&action.skillIndex===0?
       ease(action.elapsed/Math.max(.01,action.windup*.78))*(1-ease((action.elapsed-action.windup-.04)/.21)):0;
     if(palm){
-      fingers.rotation.x=-1.24*(1-opening);tips.rotation.x=-1.32*(1-opening);
+      fingers.rotation.x=-1.24*(1-opening)-(hero===0?.26*opening:0);tips.rotation.x=-1.32*(1-opening)-(hero===0?.40*opening:0);
       thumb.rotation.set(0,-.36*opening,-.95*opening);
     }
     const turn=(hero===3?.36:hero===4?.28:hero===0?.23:.19)*(twoHands?.42:1);

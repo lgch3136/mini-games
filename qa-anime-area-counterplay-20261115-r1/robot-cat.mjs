@@ -1,7 +1,7 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=canyon-march1";
-import {articulate} from "./river-figure.mjs?v=resonance2";
+import {articulate} from "./river-figure.mjs?v=inklight5";
 
-const blue=0x008aca,white=0xfff9ed,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
+const blue=0x079ed3,white=0xfffcf3,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
 const smooth=t=>t*t*(3-2*t);
 
@@ -14,24 +14,24 @@ function robotFace(T) {
   const ctx=canvas.getContext('2d');ctx.scale(1.5,1.5);
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,256);
   const enamel=ctx.createLinearGradient(0,0,0,240);
-  for(const [latitude,colour] of [[0,'#43bce1'],[.16,'#139cd4'],[.36,'#0086c7'],[.53,'#0876b6'],[.69,'#126da8'],[.84,'#277ea9'],[1,'#315e83']])enamel.addColorStop(latitude,colour);
+  for(const [latitude,colour] of [[0,'#38bbe7'],[.16,'#139cd4'],[.36,'#069ed7'],[.53,'#098fc9'],[.69,'#126da8'],[.84,'#277ea9'],[1,'#315e83']])enamel.addColorStop(latitude,colour);
   ctx.fillStyle=enamel;ctx.fillRect(0,0,512,242);
   function oval(x,y,w,h,colour) {
     ctx.fillStyle=colour;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
   }
   function whisker(side,root,tip) {
-    ctx.strokeStyle='#384049';ctx.lineWidth=.028;ctx.beginPath();
-    ctx.moveTo(side*.43,root);ctx.bezierCurveTo(side*.58,root+.017,side*.91,tip+.018,side*1.18,tip);ctx.stroke();
+    ctx.strokeStyle='#384049';ctx.lineWidth=.024;ctx.beginPath();
+    ctx.moveTo(side*.32,root);ctx.bezierCurveTo(side*.58,root+.017,side*.91,tip+.018,side*1.22,tip);ctx.stroke();
   }
   for(const centre of [128,640]){
     ctx.save();ctx.translate(centre,120);ctx.scale(512/(2*Math.PI),-240/Math.PI);
     ctx.lineJoin='round';ctx.lineCap='round';
     const cream=ctx.createLinearGradient(0,.60,0,-1.29);
-    cream.addColorStop(0,'#fff9ed');cream.addColorStop(.52,'#f1eee4');cream.addColorStop(1,'#bfccd2');
+    cream.addColorStop(0,'#fff9ed');cream.addColorStop(.52,'#f1eee4');cream.addColorStop(1,'#dfebef');
     ctx.fillStyle=cream;ctx.beginPath();ctx.moveTo(0,.575);
     ctx.bezierCurveTo(.48,.62,1.35,.38,1.61,-.04);ctx.bezierCurveTo(1.89,-.49,1.39,-1.03,.63,-1.23);
     ctx.bezierCurveTo(.31,-1.32,-.31,-1.32,-.63,-1.23);ctx.bezierCurveTo(-1.39,-1.03,-1.89,-.49,-1.61,-.04);
-    ctx.bezierCurveTo(-1.35,.38,-.48,.62,0,.575);ctx.closePath();ctx.fill();
+    ctx.bezierCurveTo(-1.35,.38,-.48,.62,0,.575);ctx.closePath();ctx.fill();ctx.lineWidth=.013;ctx.strokeStyle='#566570';ctx.stroke();
     const mouth=ctx.createLinearGradient(0,-.15,0,-.69);
     mouth.addColorStop(0,'#703942');mouth.addColorStop(.60,'#9b4850');mouth.addColorStop(1,'#bf5b56');ctx.fillStyle=mouth;
     ctx.beginPath();ctx.moveTo(-.73,-.130);ctx.bezierCurveTo(-.46,-.247,.45,-.255,.73,-.121);
@@ -166,17 +166,17 @@ export function robotCat(T,team){
   // Convex eye whites and pupils sit in each socket's tangent frame. A turn now
   // changes the silhouette and moves the highlights across the eye and nose.
   for(const side of [-1,1]){
-    const eye=group(head,side*.115,.233,.569);
-    eye.rotation.order="YXZ";eye.rotation.y=side*.10;eye.rotation.x=-.29;eye.rotateZ(side*.032);
-    ball(eye,0,0,.013,.121,.197,.061,0x59626a,24);
-    const whiteEye=ball(eye,0,.002,.023,.119,.193,.070,0xfffcf1,26);
-    whiteEye.geometry.userData.fieldGloss=.59;
-    const pupil=ball(eye,-side*.023+.003,-.013,.085,.032,.055,.019,0x192938,18);
-    pupil.geometry.userData.fieldGloss=.68;
-    ball(eye,-side*.023-.010,.009,.101,.009,.016,.006,0xf7f9ef,12);
+    const eye=group(head,side*.110,.244,.571);
+    eye.rotation.order="YXZ";eye.rotation.y=side*.12;eye.rotation.x=-.34;eye.rotateZ(-side*.072);
+    ball(eye,0,0,.013,.122,.198,.040,0x384450,24);
+    const whiteEye=ball(eye,0,.002,.023,.117,.193,.042,0xfffcf1,26);
+    whiteEye.geometry.userData.fieldGloss=.30;
+    const pupil=ball(eye,-side*.034,-.030,.062,.033,.057,.007,0x192938,18);
+    pupil.geometry.userData.fieldGloss=.19;
+    ball(eye,-side*.034-.009,-.012,.069,.010,.015,.003,0xf7f9ef,12);
   }
-  ball(head,0,.072,.664,.109,.105,.100,red,20);
-  ball(head,-.030,.109,.750,.027,.021,.011,0xffd9c6,12);
+  ball(head,0,.069,.648,.111,.104,.079,0xe4383a,26);
+  ball(head,-.034,.106,.715,.023,.017,.005,0xffd9c6,12);
   ball(hip,0,.67,-.023,.508,.554,.425,blue,24);
   ball(hip,0,.644,.275,.373,.377,.151,white,24);
   const belly=(x,y)=>.275+.151*Math.sqrt(Math.max(.018,1-(x/.373)**2-((y-.644)/.377)**2));

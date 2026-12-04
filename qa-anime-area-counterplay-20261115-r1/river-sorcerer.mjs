@@ -56,7 +56,7 @@ export function sorcererTorso(T,hip,attach,group,seam,panels,team) {
     [.47,.276,.185,.017,.041],[.60,.317,.194,.009,.026],[.69,.323,.169,-.008,.012],
     [.735,.23,.145,-.016,.006],[.752,.145,.115,-.012,0]
   ],24,.085),outer);
-  const collar=sections(T,[[.67,.267,.187],[.765,.241,.177],[.846,.216,.160],[.918,.200,.154]],24,
+  const collar=sections(T,[[.67,.265,.193],[.772,.252,.188],[.861,.234,.181],[.928,.232,.188]],24,
     ([y,rx,rz],a,j)=>[rx*Math.sin(a),y-(j/3)*.065*Math.max(0,Math.cos(a-.49))+.020*Math.sin(a)*j/3,
       rz*Math.cos(a)-.009,.86+.18*Math.cos(a-.7)]);
   attach(hip,collar,team?0x50465e:0x39374f);
@@ -92,8 +92,10 @@ export function wrappedBlindfold(T,head,attach){
   const rows=Array.from({length:17},(_,i)=>i/16);
   const band=sections(T,rows,72,(v,a)=>{
     const sn=Math.sin(a),cs=Math.cos(a);
-    const centre=.196+.035*(1-cs)-.012*Math.cos(a+.42);
-    const hem=.049+.013*cs,outer=Math.sin(Math.PI*v);
+    const forward=Math.max(0,cs),nose=forward**28,temple=Math.abs(sn);
+    const centre=.196+.040*(1-cs)-.008*forward+.008*sn;
+    const hem=.047+.021*forward,outer=Math.sin(Math.PI*v);
+    const cut=(1-v)**2*(.030*nose-.015*forward*(1-nose))+.015*temple*forward;
     const overlap=v-(.53+.23*sn-.085*Math.cos(2*a));
     const crease=Math.exp(-(((overlap+.06)/.080)**2));
     const lip=Math.exp(-((overlap/.068)**2));
@@ -101,11 +103,12 @@ export function wrappedBlindfold(T,head,attach){
     const tuck=.0028*Math.sin(28*v+2.2*sn)*(.2+.8*(1-cs)*.5);
     const depth=tuck+.0068*outer+.004*lip-.0026*crease+soft;
     const radiusX=.246+depth,radiusZ=.211+depth+.023*Math.max(0,cs)**12*(1-v*.57);
-    const shade=.86+.10*cs+.072*lip-.16*crease-.04*(1-outer);
-    return [radiusX*sn,centre+(2*v-1)*hem,.027+radiusZ*cs,shade];
+    const brow=Math.exp(-(((v-.58-.21*temple)/.11)**2))*forward*(1-nose);
+    const shade=.77+.12*cs+.24*lip-.22*crease+.25*brow-.07*(1-outer);
+    return [radiusX*sn,centre+(2*v-1)*hem+cut,.027+radiusZ*cs,shade];
   });
-  band.userData.fieldGloss=.20;
-  attach(head,band,0x242430);
+  band.userData.fieldGloss=.24;
+  attach(head,band,0x322e42);
 }
 
 export function coatMotion(panels,time,phase,weight,action){

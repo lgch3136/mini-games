@@ -13,49 +13,52 @@ export function bindFigureFinish(shader,material){
     .replace("#include <metalnessmap_fragment>",`#include <metalnessmap_fragment>
       metalnessFactor=.02+.29*smoothstep(.70,.92,figureSurface.w);`)
     .replace("#include <tonemapping_fragment>",`
-      vec3 nFig=normalize(figureSurface.xyz),eyeFig=normalize(figureEye),keyFig=normalize(mat3(viewMatrix)*figureKey);
+      vec3 nFig=normalize(figureSurface.xyz),eyeFig=normalize(figureEye);
+      vec3 keyFig=normalize(mat3(viewMatrix)*figureKey);
       float incidence=dot(nFig,keyFig),facing=clamp(dot(nFig,eyeFig),0.,1.);
-      float gloss=smoothstep(.21,.72,figureSurface.w),shadow=1.-smoothstep(-.37,.42,incidence);
-      float edge=pow(1.-facing,2.2);
-      vec3 bodyFig=max(gl_FragColor.rgb,vec3(0.));
-      vec3 pigment=sqrt(bodyFig);
-      // A broad cool reflected sky on the unlit side, a narrow warm source on the key side.
-      // Both are evaluated after skinning and interpolation, so a curved face has no triangle glints.
-      bodyFig*=mix(vec3(1.035,1.017,.99),vec3(.68,.76,.87),shadow);
-      // A warm skin terminator, violet reflected light in cloth, and a thin
-      // grazing band on polished materials keep a small silhouette readable.
-      float skin=1.-smoothstep(.10,.49,abs(finishKind-2.));
-      float hair=1.-smoothstep(.10,.49,abs(finishKind-3.));
-      float metal=1.-smoothstep(.10,.49,abs(finishKind-4.));
-      float lacquer=1.-smoothstep(.10,.49,abs(finishKind-5.));
-      vec3 dye=diffuseColor.rgb;
-      bodyFig+=skin*(.22+.37*shadow)*dye*vec3(.54,.30,.25);
-      bodyFig+=skin*.048*vec3(.99,.60,.50)*smoothstep(-.47,.12,incidence)*(1.-smoothstep(.12,.62,incidence));
-      float hairBand=1.-smoothstep(.045,.20,abs(incidence-.36));
-      bodyFig+=hair*(dye*.11+(.027+.14*sqrt(dye))*hairBand*(.35+.65*facing));
-      float cheekBounce=smoothstep(-.39,.02,incidence)*(1.-smoothstep(.08,.32,incidence));
-      bodyFig+=skin*cheekBounce*dye*vec3(.071,.032,.025);
-      bodyFig+=metal*vec3(.32,.34,.38)*smoothstep(.34,.74,reflect(-eyeFig,nFig).y)*(.45+.55*edge);
-      bodyFig+=lacquer*vec3(.17,.23,.31)*(.15+.85*edge)*smoothstep(-.16,.78,reflect(-eyeFig,nFig).y);
-      float straw=1.-step(-.5,figureSurface.w);
-      float fabric=(1.-straw)*(1.-smoothstep(.18,.26,figureSurface.w))*(1.-skin);
+      float aa=clamp(fwidth(incidence),.012,.12);
+      float lightSide=smoothstep(-.074-aa,.040+aa,incidence);
+      float middle=smoothstep(.38-aa,.51+aa,incidence);
+      float skin=1.-step(.49,abs(finishKind-2.)),hair=1.-step(.49,abs(finishKind-3.));
+      float metal=1.-step(.49,abs(finishKind-4.)),enamel=1.-step(.49,abs(finishKind-5.));
+      float linework=1.-step(.49,abs(finishKind-6.)),straw=1.-step(-.5,figureSurface.w);
+      vec3 dye=diffuseColor.rgb,lit=max(gl_FragColor.rgb,vec3(0.));
+      #ifdef FIGURE_VERTEX_LIGHT
+        dye/=max(vRiverLight,vec3(.1));
+      #endif
+      // A short penumbra separates the two broad painted planes. The real
+      // shadow map still determines whether a point is under the hair or hat.
+      float shadow=1.;
+      #ifdef STANDARD
+        float received=dot(reflectedLight.directDiffuse,vec3(.22,.70,.08))/max(.012,dot(dye,vec3(.22,.70,.08)));
+        shadow=mix(.70,1.,smoothstep(.012,.31,received));
+      #endif
+      vec3 shade=mix(vec3(.43,.50,.65),vec3(.85,.49,.42),skin);
+      shade=mix(shade,vec3(.54,.60,.79),hair);
+      shade=mix(shade,vec3(.61,.70,.83),enamel);
+      shade=mix(shade,vec3(.76,.78,.81),linework);
+      vec3 paint=dye*mix(shade,vec3(1.05,.99,.93)+vec3(.12,.11,.09)*middle,lightSide)*shadow;
+      vec3 finalPaint=mix(paint,lit,.15+.28*metal+.04*enamel);
+      // Selective accents retain the hue of black hair, pale lacquer and steel.
+      float ridge=smoothstep(.36-aa,.43+aa,incidence)*(1.-smoothstep(.55-aa,.62+aa,incidence));
+      float edge=1.-smoothstep(.02,.25,facing);
+      finalPaint+=hair*(dye*.17+vec3(.008,.009,.016))*ridge*(.35+.65*facing);
+      float reflected=dot(reflect(-eyeFig,nFig),keyFig);
+      finalPaint+=metal*(vec3(.20,.22,.25)*smoothstep(.45,.51,reflect(-eyeFig,nFig).y)+vec3(.17,.15,.11)*smoothstep(.86,.92,reflected));
+      finalPaint+=enamel*vec3(.11,.13,.14)*smoothstep(.86,.94,reflected);
+      float rim=(1.-lightSide)*smoothstep(.05,.25,1.-facing)*(1.-smoothstep(.18,.40,facing));
+      finalPaint+=rim*(dye*.17+vec3(.014,.018,.027))*(1.-.78*linework);
       vec2 footprint=fwidth(clothThread);
-      float detail=1.-smoothstep(.26,.64,max(footprint.x,footprint.y));
-      float thread=sin(clothThread.x*6.28318)*sin(clothThread.y*6.28318);
-      bodyFig*=1.+fabric*detail*thread*.041;
-      bodyFig+=fabric*shadow*dye*vec3(.055,.052,.106);
+      float detail=1.-smoothstep(.23,.58,max(footprint.x,footprint.y));
       if(straw>.5){
         vec2 f=clothThread*6.283185;
-        float rings=cos(f.y+.21*sin(f.x*.5));
-        float over=sin(f.x+f.y*.5)*sin(f.y);
-        float weave=.20*rings+.12*over+.052*cos(2.*f.x-f.y);
-        bodyFig*=1.+detail*weave;
-        bodyFig+=vec3(.031,.017,.005)*shadow;
+        finalPaint*=1.+detail*(.20*cos(f.y+.24*sin(f.x*.5))+.09*sin(f.x+f.y*.5)*sin(f.y));
+      }else if(finishKind<1.5){
+        finalPaint*=1.+detail*.024*sin(clothThread.x*6.28318)*sin(clothThread.y*6.28318);
       }
-      float reflected=clamp(dot(reflect(-eyeFig,nFig),keyFig),0.,1.);
-      float gleam=pow(reflected,mix(8.,30.,gloss))*(.012+.115*gloss);
-      vec3 bounce=edge*(.028+.10*gloss)*mix(vec3(.82,.69,.53),vec3(.38,.69,.96),shadow);
-      gl_FragColor.rgb=bodyFig+(vec3(.22)+pigment)*bounce+(vec3(.19)+pigment)*gleam*vec3(1.,.87,.68);
+      // Thin internal line at a true turning edge, anti-aliased at match size.
+      float contour=(1.-smoothstep(.008,.061+min(.065,fwidth(facing))*.7,facing))*(1.-linework);
+      gl_FragColor.rgb=mix(finalPaint,finalPaint*.34+vec3(.008,.006,.013),contour*.71);
       #include <tonemapping_fragment>`);
 }
 export function bindImpact(shader,material){
@@ -71,7 +74,7 @@ export function bindImpact(shader,material){
 }
 
 // The two strongest local lights share uniforms across opaque receivers in this match.
-// Evaluate them per vertex. No extra light pass, render target, or shadow map is needed.
+// All receivers evaluate the same two finite lights; no extra shadow maps or render targets.
 export const spellVertex = `
 uniform vec4 spellPointA,spellPointB;
 uniform vec3 spellTintA,spellTintB;
@@ -80,7 +83,7 @@ vec3 lightAtSurface(vec3 p,vec3 n,vec4 source,vec3 tint){
   vec3 d=source.xyz-p;float scaled=dot(d,d)*source.w;
   if(scaled>=1.)return vec3(0.);
   float fall=max(0.,1.-scaled);float facing=dot(n,d)*inversesqrt(max(dot(d,d),.025));
-  return tint*(fall*fall)*(.18+.82*max(facing,0.));
+  return tint*(fall*fall)*(.08+.92*smoothstep(-.24,.84,facing))/(.57+1.46*scaled);
 }
 vec3 spellAt(vec3 p,vec3 n){
   return lightAtSurface(p,n,spellPointA,spellTintA)+lightAtSurface(p,n,spellPointB,spellTintB);
@@ -88,13 +91,18 @@ vec3 spellAt(vec3 p,vec3 n){
 
 export function bindLitSurface(shader,field,skinned=false){
   Object.assign(shader.uniforms,field.uniforms);
-  shader.vertexShader=spellVertex+"\nvarying vec3 localSpellTint;\n"+shader.vertexShader.replace(
+  // Interpolate position and normal instead of the irradiance. A moving point
+  // can now cross a broad collar or a single large floor triangle smoothly.
+  shader.vertexShader="varying vec3 spellWorld,spellNormal;\n"+shader.vertexShader.replace(
     "#include <project_vertex>",`#include <project_vertex>
-    vec3 receiverNormal=normalize(mat3(modelMatrix)*${skinned?"objectNormal":"normal"});
-    localSpellTint=spellAt((modelMatrix*vec4(transformed,1.)).xyz,receiverNormal);`);
-  shader.fragmentShader="varying vec3 localSpellTint;\n"+shader.fragmentShader.replace(
-    "#include <tonemapping_fragment>",`gl_FragColor.rgb+=localSpellTint*(.14+.56*sqrt(max(gl_FragColor.rgb,vec3(0.))));
+    spellWorld=(modelMatrix*vec4(transformed,1.)).xyz;
+    spellNormal=mat3(modelMatrix)*${skinned?"objectNormal":"normal"};`);
+  shader.fragmentShader=spellVertex+"\nvarying vec3 spellWorld,spellNormal;\n"+shader.fragmentShader.replace(
+    "#include <tonemapping_fragment>",`
+    vec3 localCast=spellAt(spellWorld,normalize(spellNormal));
+    gl_FragColor.rgb+=localCast*(vec3(.115)+.73*sqrt(max(gl_FragColor.rgb,vec3(0.))));
     #include <tonemapping_fragment>`);
+
 }
 
 const vortex=[.24,.70,1.],mist=[.52,.74,.89],wind=[.40,.84,.96];
@@ -115,7 +123,7 @@ export function battleLight(T,height){
   function pulse(x,z,y,radius,ink,strength,time,length){
     if(!Number.isFinite(x+z))return;
     const p=pulses[cursor++%pulses.length];
-    Object.assign(p,{x,z,y:height(x,z)+y,radius,ink,strength,start:time,end:time+length,travel:false});
+    Object.assign(p,{x,z,y:height(x,z)+y,radius,ink,strength,start:time,end:time+length,travel:false,follow:null});
     return p;
   }
   function reset(){cursor=last=0;lastTime=-1;for(const p of pulses)p.end=-1;for(const p of points)p.w=0;}
@@ -124,7 +132,7 @@ export function battleLight(T,height){
     for(const e of view.events){
       if(e.id<=last)continue;last=e.id;
       const slot=e.skillIndex??e.skill,ink=spellTint(e.hero,slot);
-      if(!ink||e.unknownOrigin)continue;
+      if(!ink||e.unknownOrigin||e.sceneryOnly)continue;
       if(e.type==="anywhereDoor"){
         pulse(e.targetX,e.targetZ,.86,3.4,doorPink,.87,time,.64);
         if(!e.singleDoor&&Math.hypot(e.targetX-e.fromX,e.targetZ-e.fromZ)>1.65)
@@ -137,17 +145,22 @@ export function battleLight(T,height){
         pulse(e.targetX,e.targetZ,.91,2.8,flash,.65,time,.22);
       }else if(e.type==="burst"&&slot>=0){
         const line=e.shape==="line",f=e.face||0;
-        const socket=e.hero===1&&line?muzzleOf?.(e.source):null;
+        const movingLine=line&&(e.hero===1||e.hero===3);
+        const socket=movingLine?muzzleOf?.(e.source):null;
         if(socket){
           socket.getWorldPosition(muzzle);
-          const wake=pulse(muzzle.x,muzzle.z,muzzle.y-height(muzzle.x,muzzle.z),2.75,ink,.86,time,.25);
+          const wake=pulse(muzzle.x,muzzle.z,muzzle.y-height(muzzle.x,muzzle.z),e.hero===3?3.35:2.75,ink,e.hero===3?1.65:.89,time,e.hero===3?.52:.25);
           if(wake&&Number.isFinite(e.targetX+e.targetZ)){
             wake.travel=true;wake.dx=e.targetX-muzzle.x;wake.dz=e.targetZ-muzzle.z;
             wake.dy=height(e.targetX,e.targetZ)+.89-muzzle.y;
           }
+        }else if(e.hero===0&&slot===0&&muzzleOf?.(e.source)){
+          const socket=muzzleOf(e.source);socket.getWorldPosition(muzzle);
+          const glow=pulse(muzzle.x,muzzle.z,muzzle.y-height(muzzle.x,muzzle.z),1.76,ink,1.04,time,.36);
+          if(glow)glow.follow=e.source;
         }else if(e.hero!==4){
           pulse(e.x+(line?Math.sin(f)*1.12:0),e.z+(line?Math.cos(f)*1.12:0),1.05,
-            slot===2?4.4:3.2,ink,slot===2?1.03:.84,time,slot===2?.42:.23);
+            slot===2?4.4:3.2,ink,slot===2?1.52:.96,time,slot===2?.42:.23);
         }
       }else if(e.type==="hit"&&slot>=0&&e.damage>0){
         const fist=Number.isInteger(e.punchIndex);
@@ -165,7 +178,10 @@ export function battleLight(T,height){
     }
     for(const p of pulses)if(p.end>time){
       const u=(time-p.start)/(p.end-p.start);
-      if(p.travel){
+      if(p.follow!==null){
+        const hand=muzzleOf?.(p.follow);if(!hand)continue;
+        hand.getWorldPosition(muzzle);consider(muzzle.x,muzzle.y,muzzle.z,p.radius,p.ink,p.strength*(1-u*u));
+      }else if(p.travel){
         // Both the light and the visible pressure front use the same eased travel.
         const front=1-(1-u)*(1-u),fall=Math.max(0,1-u*u);
         consider(p.x+p.dx*front,p.y+p.dy*front,p.z+p.dz*front,p.radius,p.ink,p.strength*fall);
@@ -184,10 +200,10 @@ export function battleLight(T,height){
         const ink=spellTint(u.hero,a.skillIndex);if(!ink)continue;
         const handCast=u.hero!==4;
         const socket=handCast?muzzleOf?.(u.id):null;
-        if(socket){socket.getWorldPosition(muzzle);consider(muzzle.x,muzzle.y,muzzle.z,2.75,ink,.69*amt*amt);continue;}
+        if(socket){socket.getWorldPosition(muzzle);consider(muzzle.x,muzzle.y,muzzle.z,u.hero===0&&a.skillIndex===0?1.43:a.skillIndex===2?2.45:1.90,ink,(.10+.95*amt*amt));continue;}
         if((u.hero===3||u.hero===1)&&a.skillIndex===0)continue;
         const x=u.x+Math.sin(f)*.62,z=u.z+Math.cos(f)*.62;
-        consider(x,height(x,z)+1.17,z,2.75,ink,.69*amt*amt);
+        consider(x,height(x,z)+1.17,z,u.hero===0&&a.skillIndex===0?1.43:a.skillIndex===2?2.45:1.90,ink,(.10+.95*amt*amt));
       }
     }
     for(const shot of view.projectiles??[]){

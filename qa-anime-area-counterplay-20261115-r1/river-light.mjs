@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=resonance2";
+import {bindImpact} from "./surface-impact.mjs?v=inklight5";
 // Low-power opaque geometry shares vertex lighting. The ordinary texture, fog and colour pipeline stays intact.
 export function riverLight(T) {
   const saved=new WeakMap();
@@ -46,7 +46,7 @@ export function riverLight(T) {
     const original=saved.get(mat);
     if(active&&!original){
       saved.set(mat,{compile:mat.onBeforeCompile,key:mat.customProgramCacheKey});
-      mat.onBeforeCompile=shader=>{shader.vertexShader=mat.userData.riverFigure?skinVertex:vertex;shader.fragmentShader=mat.userData.riverFigure&&!mat.userData.robotFaceSheet?skinFragment:fragment;bindImpact(shader,mat)};
+      mat.onBeforeCompile=shader=>{shader.vertexShader=mat.userData.riverFigure?skinVertex:vertex;shader.fragmentShader=(mat.userData.riverFigure?"#define FIGURE_VERTEX_LIGHT\n":"")+(mat.userData.riverFigure&&!mat.userData.robotFaceSheet?skinFragment:fragment);bindImpact(shader,mat)};
       mat.customProgramCacheKey=()=>mat.userData.robotFaceSheet?"river-glazed-face-v1":mat.userData.riverFigure?"river-painted-model-v3":"river-vertex-lit-v1";mat.needsUpdate=true;
     }else if(!active&&original){
       mat.onBeforeCompile=original.compile;mat.customProgramCacheKey=original.key;saved.delete(mat);mat.needsUpdate=true;

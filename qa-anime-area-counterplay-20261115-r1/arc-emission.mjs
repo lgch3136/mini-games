@@ -1,4 +1,4 @@
-import {spellTint} from "./surface-impact.mjs?v=resonance2";
+import {spellTint} from "./surface-impact.mjs?v=inklight5";
 
 // Only revealed units and confirmed contacts reach this view. One pool supplies
 // the field and the studio with the same hand-scale energy and contact accents.
@@ -16,39 +16,67 @@ export function arcEmission(T,scene,floor){
     out vec2 uv;out vec4 dye;out vec4 beat;
     void main(){vec4 c=modelViewMatrix*vec4(socket.xyz,1.);uv=position.xy;dye=ink;beat=timing;c.xy+=uv*socket.w;gl_Position=projectionMatrix*c;}`,
     fragmentShader:`precision highp float;in vec2 uv;in vec4 dye,beat;out vec4 paint;
+    float band(float d,float width){return 1.-smoothstep(width,width+max(fwidth(d),.009),abs(d));}
     void main(){
-      float r=length(uv);if(r>1.)discard;float t=beat.x,style=beat.y,phase=beat.z,h=beat.w;
-      float angle=atan(uv.y,uv.x),aa=max(fwidth(r),.011);
-      float corona=exp(-6.8*r*r)*(1.-smoothstep(.68,1.,r));
-      float core=exp(-35.*r*r),edge=0.,grain=0.;
-      if(style<.5){
-        float spin=h<.5?3.:h<1.5?1.:2.;
-        float ring=.38+.088*sin(spin*angle+phase*1.7)+.043*sin(2.*angle-phase);
-        edge=1.-smoothstep(aa,aa+.065,abs(r-ring));
-        grain=pow(.5+.5*sin(3.*angle-8.*r+phase*2.),4.)*exp(-4.*r);
-      }else if(style<1.5){
-        float ring=.20+.58*t;
-        float tear=.90+.10*cos(angle*3.+phase*.18);
-        edge=(1.-smoothstep(aa,aa+.060,abs(r*tear-ring)))*(.52+.48*sin(angle+.5)*sin(angle+.5));
-        corona*=.56;core*=.57;
-      }else if(style>2.5){
-        float spin=phase+t*3.8;vec2 orbit=.21*(1.-t)*vec2(cos(spin),sin(spin));
-        float lobes=exp(-18.*dot(uv-orbit,uv-orbit))+exp(-18.*dot(uv+orbit,uv+orbit));
-        edge=lobes*.28;grain=.14*(1.+cos(2.*angle+9.*r-spin))*corona;
-        core=exp(-26.*r*r)*(.32+.49*t);
+      float r=length(uv);if(r>1.)discard;
+      float t=beat.x,style=beat.y,spin=beat.z,h=floor(beat.w+.01),slot=floor(fract(beat.w)*8.+.2);
+      float a=atan(uv.y,uv.x),fall=1.-smoothstep(.68,1.,r);
+      float glow=exp(-5.9*r*r)*fall,core=exp(-29.*r*r),line=0.,peak=0.;
+      vec3 hue=dye.rgb;
+      if(style<.5&&h<.5){
+        // Spherical latitude lines wind around three differently tilted axes.
+        // The rear hemisphere stops at the limb. Bright strokes cross the
+        // darker blue body instead of adding several flat concentric rings.
+        float radius=.64,z=sqrt(max(0.,radius*radius-r*r));
+        vec3 n=vec3(uv,z)/radius;
+        float sphere=1.-smoothstep(radius-fwidth(r),radius+fwidth(r),r);
+        float current=0.;
+        for(int k=0;k<3;k++){
+          float j=float(k),phase=spin*1.68+2.0944*j;
+          vec3 axis=normalize(vec3(cos(phase*.34+j),.38+.36*sin(j*2.+.7),sin(phase*.34+j)));
+          vec3 x=normalize(cross(axis,vec3(0.,1.,0.))),y=cross(axis,x);
+          float lon=atan(dot(n,y),dot(n,x));
+          float stripe=dot(axis,n)-.20*sin(lon*2.+phase)-.22*cos(phase+1.5);
+          current=max(current,band(stripe,.037+.025*sin(lon+phase))*(.57+.43*n.z));
+        }
+        hue=mix(vec3(.08,.43,.97),vec3(.52,.95,1.),current);
+        line=current*sphere+.24*band(r-radius,.010)*sphere;
+        peak=.52*line+.25*core;glow=glow*.46+sphere*(.21+.17*n.z);
+      }else if((style<.5||style>2.5)&&h>1.5&&h<2.5&&slot>1.5){
+        // Two chromatic lobes approach a common centre. The central seam
+        // becomes violet and briefly white at the instant of convergence.
+        float join=style>2.5?smoothstep(.03,.54,t):smoothstep(.05,1.,t);
+        vec2 dir=vec2(cos(spin*.44),sin(spin*.44));
+        vec2 offset=dir*mix(.33,.052,join);
+        float b=exp(-14.*dot(uv-offset,uv-offset)),red=exp(-14.*dot(uv+offset,uv+offset));
+        hue=(b*vec3(.17,.49,1.)+red*vec3(1.,.14,.47))/max(.004,b+red);
+        line=band(r-.42-.083*sin(3.*a-spin),.020)*(.48+.52*join);
+        peak=min(b,red)*join+.27*line;glow=.48*(b+red)+.15*glow;core*=.44;
+      }else if(style>1.5&&style<2.5){
+        // A short, asymmetric contact fan. Rubber impacts are warm paper
+        // flecks and displaced dust, with almost no central light.
+        float teeth=h>3.5?5.:7.,front=.32+.38*t;
+        float lobes=pow(max(0.,cos(teeth*a+.62*sin(3.*a)+spin)),12.);
+        float sweep=.82+.18*cos(a-spin);
+        line=lobes*smoothstep(.05,.17,r)*(1.-smoothstep(front*.70,front,r*sweep));
+        peak=line*(1.-t)*.83;
+        if(h>3.5){hue=vec3(.98,.71,.45);glow*=.21;core*=.19;}
+      }else if(style>.5&&style<1.5){
+        float radius=.17+.60*(1.-(1.-t)*(1.-t)),tear=.89+.11*cos(3.*a+.34*spin);
+        float arcs=smoothstep(-.45,.44,cos(3.*a+.9*t+spin*.32));
+        line=band(r*tear-radius,.021+.025*(1.-t))*arcs;
+        peak=.59*line;glow*=.61;core*=.59;
+      }else if(h>0.5&&h<1.5){
+        line=band(r-(.34+.09*t),.024)*(1.-smoothstep(.47,.94,t));
+        glow*=.48;peak=.23*line+.48*core;
       }else{
-        float sparks=pow(max(0.,cos(angle*(h>3.5?5.:7.)+.6*sin(3.*angle)+phase*.16)),11.);
-        edge=sparks*smoothstep(.09,.20,r)*(1.-smoothstep(.34+.30*t,.85,r));
-        corona*=.69;
+        float fingers=.5+.5*cos(4.*a-.75*spin+.60*sin(7.*r+spin));
+        line=pow(fingers,7.)*exp(-6.*r*r)*smoothstep(.06,.20,r);
+        peak=line*.75+core*.56;
       }
-      vec3 hue=mix(dye.rgb,vec3(1.,.98,.93),min(.96,core*.96+edge*.33));
-      if(style>2.5){
-        vec2 axis=vec2(cos(phase+t*3.8),sin(phase+t*3.8));
-        vec3 poles=mix(vec3(.27,.57,1.),vec3(.94,.28,.77),smoothstep(-.29,.29,dot(uv,axis)));
-        hue=mix(poles,hue,.35+.44*core);
-      }
-      float brightness=(.24*corona+.86*core+.65*edge+.44*grain)*dye.a;
-      paint=vec4(hue,clamp(brightness,0.,1.));}`});
+      float opacity=(.49*glow+.70*core+.86*line)*dye.a;
+      paint=vec4(mix(hue,vec3(1.,.985,.96),clamp(peak,0.,.96)),clamp(opacity,0.,1.));
+    }`});
   const mesh=new T.Mesh(geometry,material);mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=5;scene.add(mesh);
   const pulses=Array.from({length:capacity},()=>({end:-1})),point=new T.Vector3();
   let cursor=0,last=0,clock=-1,n=0;
@@ -74,21 +102,25 @@ export function arcEmission(T,scene,floor){
       }
       const duration=hit?.23:.30,start=e.time??now;
       if(release&&e.hero===2&&(slot===0||slot===2)&&Number.isFinite(e.x+e.z)){
-        Object.assign(pulses[cursor++%capacity],{x:e.x,y:floor(e.x,e.z)+.82,z:e.z,tint,start,end:start+.41,duration:.41,hero:e.hero,size:slot===2?.65:.42,style:3});
+        Object.assign(pulses[cursor++%capacity],{x:e.x,y:floor(e.x,e.z)+.82,z:e.z,tint,start,end:start+.41,duration:.41,hero:e.hero,slot,follow:null,size:slot===2?.65:.42,style:3});
       }
-      Object.assign(pulses[cursor++%capacity],{x,y,z,tint,start,end:start+duration,duration,hero:e.hero,size:hit?(e.hero===4?.56:.68):(slot===2?.93:.67),style:hit?2:1});
+      Object.assign(pulses[cursor++%capacity],{x,y,z,tint,start,end:start+duration,duration,hero:e.hero,slot,follow:release&&e.hero===0&&slot===0?e.source:null,size:hit?(e.hero===4?.56:.68):(slot===2?.93:.67),style:hit?2:1});
     }
     for(const unit of view.units??[]){
       const a=unit.action;
       if(unit.kind!=="hero"||unit.hero===4||unit.dead||unit.sceneryOnly||a?.kind!=="skill"||a.resolved||!(a.windup>0))continue;
       const hand=handOf?.(unit.id),tint=spellTint(unit.hero,a.skillIndex);if(!hand||!tint)continue;
       hand.getWorldPosition(point);
-      const t=Math.max(0,Math.min(1,a.elapsed/a.windup)),size=(a.skillIndex===2?.54:.37)*(.36+.64*t);
-      put(point.x,point.y,point.z,size,tint,.42+.56*t,t,0,now*13,unit.hero);
+      const t=Math.max(0,Math.min(1,a.elapsed/a.windup)),size=(a.skillIndex===2?.57:unit.hero===0?.29:.37)*(.42+.58*t);
+      put(point.x,point.y,point.z,size,tint,.42+.56*t,t,0,now*10,unit.hero+a.skillIndex*.125);
     }
     for(const p of pulses){
       if(p.end<=now)continue;const t=Math.max(0,(now-p.start)/p.duration);
-      put(p.x,p.y,p.z,p.size*(.60+.45*t),p.tint,1-t*t,t,p.style,p.start*10,p.hero);
+      if(p.follow!=null){
+        const hand=handOf?.(p.follow);if(!hand)continue;hand.getWorldPosition(point);
+        put(point.x,point.y,point.z,.31*(1.-.32*t),p.tint,1-t*t,t,0,now*10,0);continue;
+      }
+      put(p.x,p.y,p.z,p.size*(.60+.45*t),p.tint,1-t*t,t,p.style,p.start*10,p.hero+p.slot*.125);
     }
     geometry.instanceCount=n;mesh.visible=n>0;
     if(n)for(const attr of [socket,ink,timing]){attr.clearUpdateRanges();attr.addUpdateRange(0,n*4);attr.needsUpdate=true;}

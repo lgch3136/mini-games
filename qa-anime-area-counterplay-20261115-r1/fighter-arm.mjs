@@ -29,7 +29,7 @@ const anatomy=[
   {width:.87,cap:.90,depth:.90,length:.96},
   null,
   {width:.80,cap:.85,depth:.84,length:.99},
-  {width:1.065,cap:1.04,depth:1.04,length:1.025},
+  {width:1.12,cap:1.07,depth:1.10,length:1.025},
   {width:.74,cap:.80,depth:.76,length:1.06}
 ];
 // Material changes follow the same rings, so a cuff cannot float off its arm.
@@ -71,7 +71,7 @@ export function fighterArm(T,arm,attach,hero,team,side,skin){
       // A raised sleeve has a low armpit and a higher crown. The biceps
       // rolls forward below the sleeve; the rear deltoid sits further back.
       const fold=bare?0:(row<12?.034:.050)*(Math.cos(3*a+y*13)*.64+Math.cos(5*a-y*9)*.36);
-      const bulge=bare?Math.max(0,front)*Math.exp(-(((y+.22)/.085)**2))*.10:0;
+      const bulge=bare?Math.max(0,front)*Math.exp(-(((y+.22)/.083)**2))*(hero===3?.22:.08):0;
       const inside=Math.max(0,-outer)*Math.max(0,1-Math.abs(row-4)/4);
       const radial=r*width*outer*(1+fold)*(1-.36*inside);
       const hem=(hero===3&&row>=7&&row<=10)?.021*outer:0;
