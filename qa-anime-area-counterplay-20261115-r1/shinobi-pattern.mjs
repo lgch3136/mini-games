@@ -47,6 +47,20 @@ export function fieldJacket(T,torso,add,away){
     if(j){const k=(j-1)*n+i,l=(j-1)*n+(i+1)%n;ix.push(k,l,k+n,l,l+n,k+n);}
   }
   surface(pos,col,ix,0xffffff,.145,1);
+  // The Uzumaki crest follows the back panel even around the shoulder blades.
+  const crest=[],crestIx=[];
+  for(let i=0;i<=60;i++){
+    const t=i/60,a=-1.3+t*2*Math.PI*1.70,r=.011+.116*t;
+    const x=Math.cos(a)*r,y=.522+Math.sin(a)*r;
+    const dx=.116*Math.cos(a)-r*10.68*Math.sin(a),dy=.116*Math.sin(a)+r*10.68*Math.cos(a),length=Math.hypot(dx,dy);
+    for(const side of [-1,1]){
+      const px=x-side*dy/length*.011,py=y+side*dx/length*.011;
+      const back=panel(Math.PI-Math.asin(px/section(py)[0]),py);
+      crest.push(px,py,back[2]-.006);
+    }
+    if(i){const k=i*2-2;crestIx.push(k,k+1,k+2,k+1,k+3,k+2);}
+  }
+  surface(crest,null,crestIx,0xb34d45,.21,1);
   function band(points,width,tint,depth,gloss,kind=1){
     const p=[],indices=[];
     for(let j=0;j<points.length;j++){

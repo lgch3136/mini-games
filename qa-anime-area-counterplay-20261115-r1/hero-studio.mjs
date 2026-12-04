@@ -1,17 +1,19 @@
-import {celestialCourt} from "./celestial-court.mjs?v=atelier4";
-import {spellRibbons} from "./spell-ribbons.mjs?v=canyon-stage3";
-import {spellTint} from "./surface-impact.mjs?v=atelier4";
+import {arcEmission} from "./arc-emission.mjs?v=resonance2";
+import {celestialCourt} from "./celestial-court.mjs?v=resonance2";
+import {spellRibbons} from "./spell-ribbons.mjs?v=resonance2";
+import {spellTint} from "./surface-impact.mjs?v=resonance2";
 
 // One canvas switches between the exhibition and the match. The exhibition sleeps after a gesture.
 export function heroStudio(T,renderer,makeHero,restoreSize){
   const slot=document.getElementById("draft-stage"),canvas=renderer.domElement;
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-2,2,2,-2,.05,24);
-  const court=celestialCourt(T,scene),ribbons=spellRibbons(T,scene,()=>0);
+  const aura=arcEmission(T,scene,()=>0),court=celestialCourt(T,scene),ribbons=spellRibbons(T,scene,()=>0);
   const original=canvas.parentNode,next=canvas.nextSibling,reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let model=null,hero=-1,angle=0,frame=0,active=false,start=0,last=0,until=0,skill=-1,drag=null;
   let savedExposure=1,savedShadow=true,sent=false,eventId=0,soleOffset=null;
   const palm=new T.Vector3(),pulse=court.pulse,events=[];
   const target=new T.Vector3();
+  const actor={id:1,kind:"hero"},view={time:0,units:[actor],events},hand=()=>model?.muzzle||model?.castPalm||model?.effectPalm||model?.arms?.[1];
   function dropModel(){
     if(!model)return;
     model.disposeSkin?.();
@@ -30,8 +32,8 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       const move=skill>=0&&dt<wind+.47?{kind:"skill",skillIndex:skill,elapsed:dt,windup:wind,recover:.47,duration:wind+.47,face:0,targetX:0,targetZ:4,resolved:dt>=wind}:null;
       model.animate(seconds,false,0,0,move,0,0,{x:0,z:0,dead:false,face:0},seconds);
       const aspect=w/h,portrait=matchMedia("(max-width: 600px) and (orientation: portrait)").matches;
-      const level=hero===1?1.00:1.24,half=portrait?Math.max(1.51,1.04/aspect):Math.max(1.59,1.27/aspect);
-      const shift=portrait?0:.31;
+      const level=hero===1?1.00:1.24,half=portrait?Math.max(1.51,1.04/aspect):Math.max(1.54,.93/aspect);
+      const shift=0;
       camera.top=half;camera.bottom=-half;camera.left=-half*aspect*(1.+shift);camera.right=half*aspect*(1.-shift);
       camera.position.set(0,level+1.03,6.25);target.set(0,level,0);camera.lookAt(target);camera.updateProjectionMatrix();
       if(!move)model.exhibit?.(seconds);
@@ -55,17 +57,17 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       model.g.position.y=soleOffset;model.g.updateMatrixWorld(true);court.set(hero,aspect);
       events.length=0;pulse.intensity=0;
       if(move){
-        const hand=(model.castPalm||model.arms?.[1]||model.g);hand.getWorldPosition(palm);
-        if(!model.castPalm&&model.arms?.[1])palm.y-=.21;
+        const hand=(model.muzzle||model.castPalm||model.effectPalm||model.arms?.[1]||model.g);hand.getWorldPosition(palm);
+        if(!model.muzzle&&!model.castPalm&&!model.effectPalm&&model.arms?.[1])palm.y-=.21;
         pulse.position.copy(palm);pulse.position.z+=.28;
         if(hero!==4){pulse.color.fromArray(spellTint(hero,skill));pulse.intensity=2.4*Math.exp(-((dt-wind)**2)/.035);}
         if(dt>=wind&&!sent){
-          events.push({id:++eventId,type:"burst",hero,skillIndex:skill,time:seconds,x:palm.x+.18,y:0,z:palm.z+.10,
+          events.push({id:++eventId,type:"burst",source:1,hero,skillIndex:skill,time:seconds,x:palm.x+.18,y:0,z:palm.z+.10,
             fromX:palm.x,fromZ:palm.z,face:angle,targetX:palm.x+Math.sin(angle)*1.8,targetZ:palm.z+Math.cos(angle)*1.8,
-            radius:hero===0&&skill===0?.68:.94,shape:hero===2&&skill===2?"line":"round"});sent=true;
+            radius:hero===0&&skill===0?.68:.94,shape:hero===3&&skill===2?"line":"round"});sent=true;
         }
       }
-      ribbons.draw({time:seconds,events});
+      actor.hero=hero;actor.action=move;view.time=seconds;ribbons.draw(view);aura.draw(view,hand);
       renderer.render(scene,camera);last=t;
       slot.classList.add("studio-ready");
     }
@@ -79,14 +81,14 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       model.g.traverse(n=>{if(n.isMesh&&!n.material?.transparent){
         n.castShadow=true;n.receiveShadow=true;n.material.userData?.figureKey?.value.copy(court.keyDirection);
       }});
-      soleOffset=null;model.g.position.y=0;scene.add(model.g);angle=[-.46,.32,.32,-.32,.32][id];skill=-1;sent=false;pulse.intensity=0;ribbons.reset();
+      soleOffset=null;model.g.position.y=0;scene.add(model.g);angle=[-.46,.32,.32,-.32,.32][id];skill=-1;sent=false;pulse.intensity=0;ribbons.reset();aura.reset();
     }
     wake(reduced?0:600);
   }
-  function pose(index){if(!active)return;ribbons.reset();sent=false;skill=index;start=performance.now();wake(1100);}
+  function pose(index){if(!active)return;ribbons.reset();aura.reset();sent=false;skill=index;start=performance.now();wake(1100);}
   function hide(){
     if(!active)return;active=false;cancelAnimationFrame(frame);frame=0;until=0;skill=-1;
-    slot.classList.remove("studio-ready");original.insertBefore(canvas,next);dropModel();ribbons.reset();pulse.intensity=0;court.sleep();court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();
+    slot.classList.remove("studio-ready");original.insertBefore(canvas,next);dropModel();ribbons.reset();aura.reset();pulse.intensity=0;court.sleep();court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();
   }
   slot.addEventListener("pointerdown",e=>{if(!active||e.button!==0)return;drag={id:e.pointerId,x:e.clientX};slot.setPointerCapture(e.pointerId);});
   slot.addEventListener("pointermove",e=>{if(drag?.id!==e.pointerId)return;angle+=(e.clientX-drag.x)*.012;drag.x=e.clientX;wake();});

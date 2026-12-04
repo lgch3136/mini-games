@@ -3,7 +3,7 @@ import {addReeds} from "./river-reeds.mjs?v=atelier4";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
 import {terrainPaint} from "./field-mask.mjs?v=river-marching6";
 import {paintedSun} from "./painted-sun.mjs?v=celadon7";
-import {spellVertex,battleLight} from "./surface-impact.mjs?v=atelier4";
+import {spellVertex,battleLight} from "./surface-impact.mjs?v=resonance2";
 // A periodic light field for sun refracted onto the bed. Its ridges converge
 // between bent wave fronts, with a narrow focus and a softer shoulder.
 export function riverCausticField(){
@@ -105,15 +105,14 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
     in vec2 flowCoord;
     in float exposure;out lowp float sight;
     uniform mat4 modelViewMatrix,projectionMatrix;uniform highp float time,motion;
-    ${spellVertex}
     out highp vec2 coord,groundXZ;out lowp vec3 base;out lowp vec3 reflection;
-    out highp vec3 flowInk;out lowp vec3 castLight;out mediump vec3 shoreInk;
+    out highp vec3 flowInk;out highp float receiverY;out mediump vec3 shoreInk;
     void main(){
       coord=uv;base=fallback;reflection=vec3(0.);sight=exposure;laneCover=paving;
       groundXZ=position.xz;
       flowInk=vec3(0.,0.,river);shoreInk=vec3(0.);
       shoreInk.z=.50+.26*sin(position.x*.69+position.z*.42)+.22*sin(position.z*1.03-position.x*.27);
-      castLight=spellAt(position,vec3(0.,1.,0.));
+      receiverY=position.y;
       if(river<4.6){
         float travel=time*motion;
         float along=flowCoord.x,across=flowCoord.y;
@@ -135,6 +134,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
     fragmentShader:`precision mediump float;
+    ${spellVertex}
     uniform sampler2D field;uniform float ready;
     uniform sampler2D flags,court;uniform float flagsReady,courtReady;
     #ifdef RIVER_CROSS_LIGHT
@@ -142,7 +142,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
     #endif
     in highp vec2 coord,groundXZ;in lowp vec3 base,reflection;in lowp float sight;out vec4 paint;
     in mediump float laneCover;
-    in highp vec3 flowInk;in lowp vec3 castLight;in mediump vec3 shoreInk;
+    in highp vec3 flowInk;in highp float receiverY;in mediump vec3 shoreInk;
     void main(){
       // Projected stone shadow shares the ordinary ground fetch. Alpha is
       // transmittance for the red channel; unshadowed terrain is exactly opaque.
@@ -221,7 +221,11 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       #endif
       float shelter=1.-bed.a;
       daylight*=vec3(bed.a,1.-.73*shelter,1.-.49*shelter);
-      daylight+=castLight*(.11+.30*colour);
+      highp vec3 world=vec3(groundXZ.x,receiverY,groundXZ.y);
+      vec3 castLight=spellAt(world,vec3(0.,1.,0.));
+      float wet=(1.-smoothstep(1.7,2.9,flowInk.z));
+      float glint=.35+.65*smoothstep(-.28,.69,shoreInk.y);
+      daylight+=castLight*(.19+.41*colour+wet*glint*vec3(.24,.29,.34));
       vec3 shade=daylight*vec3(.63,.64,.72)+vec3(.031,.028,.041);
       paint=vec4(mix(shade,daylight,smoothstep(0.,1.,sight)),1.);
       // field-shadow
@@ -373,7 +377,7 @@ export function estuaryStonework(T){
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}));
   mesh.userData.cull=fieldVisibility(T,g);return mesh;
 }
-export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=atelier4";
+export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=resonance2";
 export function fieldMini(ctx,width,height){
   const map=v=>(v+extent)/(2*extent),x=v=>map(v)*width,z=v=>map(v)*height,unit=width/(2*extent);
   const land=ctx.createRadialGradient(width*.45,height*.52,0,width*.5,height*.5,width*.71);

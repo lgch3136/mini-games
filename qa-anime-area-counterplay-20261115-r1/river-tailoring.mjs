@@ -327,8 +327,8 @@ function strawHat(T,head,attach){
     for(let i=0;i<=n;i++){
       const angle=i/n*Math.PI*2,s=Math.sin(angle),c=Math.cos(angle),front=Math.max(0,c);
       const brim=Math.max(0,Math.min(1,(radius-.295)/.19));
-      const radial=radius*(1+.009*Math.sin(3*angle+.47)*brim);
-      const levelWarp=brim*(.033*Math.cos(2*angle-.7)+.012*s+.061*front)+.007*c*(1-brim);
+      const radial=radius*(1+.062*brim+.009*Math.sin(3*angle+.47)*brim);
+      const levelWarp=brim*(.025*Math.cos(2*angle-.7)+.016*s+.053*front)+.007*c*(1-brim);
       p.push(radial*s,level+levelWarp,radial*(.91-.15*brim*front)*c-.012*(1-brim));
       uv.push(i/n,distance);
       const underside=j>=20,shade=(underside?.76:.96)+.055*Math.sin(3*angle+.7)+.025*Math.cos(distance*62+angle);

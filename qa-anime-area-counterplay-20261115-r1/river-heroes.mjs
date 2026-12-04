@@ -74,7 +74,7 @@ const rests=[
 export function setHeroGait(hero,t,phase,amount,hip,head,arms,legs) {
   const rest=rests[hero]||rests[0],weight=Math.max(0,Math.min(1,amount)),beat=Math.sin(phase)*weight;
   const breath=Math.sin(t*2.4+hero)*.009*(1-weight),ready=1-weight*.58;
-  hip.position.y=.84-rest.drop*ready+.038*Math.abs(beat)+breath;
+  hip.position.y=.84+(hip.userData.legRise||0)-rest.drop*ready+.038*Math.abs(beat)+breath;
   hip.rotation.set(rest.lean*ready+(hero===0?.19:.075)*weight,rest.twist*ready+beat*.065,-beat*.035);
   head.rotation.y=-hip.rotation.y*.62;head.rotation.z=beat*.025;head.rotation.x=-hip.rotation.x*.36;
   legs[0].rotation.set(beat*.52+.10*ready,.05,-.055*ready);

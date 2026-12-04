@@ -10,9 +10,9 @@ export function spellRibbons(T,scene,ground){
   function attr(name){const a=new T.InstancedBufferAttribute(new Float32Array(4*limit),4).setUsage(T.DynamicDrawUsage);geometry.setAttribute(name,a);return a;}
   const origin=attr("origin"),motion=attr("motion"),pigment=attr("pigment");
   const material=new T.RawShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthTest:true,depthWrite:false,
-    side:T.DoubleSide,forceSinglePass:true,toneMapped:false,
+    blending:T.AdditiveBlending,side:T.DoubleSide,forceSinglePass:true,toneMapped:false,
     vertexShader:`precision highp float;uniform mat4 projectionMatrix,modelViewMatrix;
-      in vec3 position;in vec4 origin,motion,pigment;out vec4 color;
+      in vec3 position;in vec4 origin,motion,pigment;out vec4 color;out vec3 ribbonUv;
       void main(){
         float u=position.x,side=position.y,lane=position.z,t=origin.w,mode=motion.w;
         float life=smoothstep(0.,.075,t)*(1.-smoothstep(.52,1.,t));
@@ -33,21 +33,35 @@ export function spellRibbons(T,scene,ground){
           // Blue pulls three vertical arcs from the perimeter inward.
           angle=phase+u*2.7-t*3.;float rr=rad*(1.-.76*t)*(.49+.48*u);
           across=vec3(cos(angle),0.,sin(angle));p+=across*rr;p.y+=.20+1.07*sin(u*3.14159)+.30*t;width=.040;
+        }else if(mode>4.5){
+          // Hollow Purple resolves over its aimed area. The red and blue arcs
+          // close around that volume instead of indicating damage along a line.
+          angle=phase+u*5.25-t*7.;float radius=rad*(.18+.48*sin(t*3.14159));
+          vec3 a=vec3(cos(phase),.24,sin(phase)),b=vec3(-sin(phase)*.53,.85,cos(phase)*.53);
+          across=normalize(cos(angle)*a+sin(angle)*b);
+          p+=radius*across;p.y+=.80;width=.060;
         }else{
-          // Hollow Purple: two helical filaments wind down the travelling axis.
+          // A double helix travels along the beam axis.
           vec3 dir=vec3(motion.x,0.,motion.y),ortho=vec3(dir.z,0.,-dir.x);
           angle=phase+u*4.4-t*7.;float front=(1.-(1.-t)*(1.-t))*rad;
           float along=max(0.,front-(1.-u)*min(2.6,rad*.60));
           across=ortho*cos(angle)+vec3(0.,sin(angle),0.);
           p+=dir*along+across*(.16+.25*taper);p.y+=.88;width=.039;
         }
-        p+=across*side*(.012+width*taper);p.y+=side*.029*taper;
-        float strength=(.22+.72*taper)*life;
-        color=vec4(mix(pigment.rgb,vec3(1.,.98,.88),.34*(1.-u)),strength);
+        p+=across*side*(.018+2.55*width*taper);p.y+=side*.029*taper;
+        ribbonUv=vec3(side,u,t);float strength=(.29+.80*taper)*life;
+        vec3 hue=mode>4.5?mix(vec3(.38,.51,1.),vec3(1.,.31,.71),lane*.5):pigment.rgb;
+        color=vec4(mix(hue,vec3(1.,.98,.88),.34*(1.-u)),strength);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      }`,fragmentShader:`precision mediump float;in vec4 color;out vec4 paint;void main(){paint=color;}`});
+      }`,fragmentShader:`precision highp float;in vec4 color;in vec3 ribbonUv;out vec4 paint;
+      void main(){
+        float side=abs(ribbonUv.x),w=max(fwidth(side),.035);
+        float spine=1.-smoothstep(.075,.18+w,side);
+        float sheath=(1.-smoothstep(.16,.97,side))*.66;
+        float streak=.77+.23*cos(12.*ribbonUv.y-14.*ribbonUv.z);
+        paint=vec4(mix(color.rgb,vec3(1.,.99,.94),spine*.88),color.a*(.80*spine+sheath*streak));}`});
   const mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=4;scene.add(mesh);
-  const entries=Array.from({length:limit},()=>({end:-1})),tones=[[.39,.90,1],[.78,.95,.83],[.36,.58,1],[.84,.48,.98]];
+  const entries=Array.from({length:limit},()=>({end:-1})),tones=[[.39,.90,1],[.78,.95,.83],[.36,.58,1],[.84,.48,.98],[.39,.86,1.],[.81,.53,1.]];
   let cursor=0,last=0,clock=-1;
   function reset(){last=cursor=0;clock=-1;for(const f of entries)f.end=-1;mesh.visible=false;geometry.instanceCount=0;}
   return {draw(view){
@@ -56,11 +70,11 @@ export function spellRibbons(T,scene,ground){
       if(e.id<=last)continue;last=e.id;
       if(e.unknownOrigin||e.type!=="burst")continue;
       const slot=e.skillIndex??e.skill;
-      if(![0,2].includes(e.hero)||![0,2].includes(slot))continue;
-      const mode=(e.hero===2?2:0)+(slot===2?1:0),line=mode===3&&e.shape==="line";
+      if(!([0,2].includes(e.hero)&&[0,2].includes(slot))&&!(e.hero===3&&slot===2))continue;
+      const mode=e.hero===3?4:e.hero===2&&slot===2&&e.shape!=="line"?5:(e.hero===2?2:0)+(slot===2?1:0),line=mode===3||mode===4;
       const x=line?e.fromX:e.x,z=line?e.fromZ:e.z;
       if(!Number.isFinite(x+z))continue;
-      const start=e.time??now,duration=[.36,.61,.42,.47][mode],face=e.face??0;
+      const start=e.time??now,duration=[.36,.61,.42,.47,.52,.52][mode],face=e.face??0;
       const f=entries[cursor++%limit];
       Object.assign(f,{x,y:ground(x,z)+.04,z,start,end:start+duration,duration,mode,dx:Math.sin(face),dz:Math.cos(face),
         radius:line?Math.hypot(e.targetX-x,e.targetZ-z):Math.max(.65,Math.min(mode===0?1.15:3.3,e.radius??1.15))});

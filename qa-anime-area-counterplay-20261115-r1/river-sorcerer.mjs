@@ -50,31 +50,31 @@ function flap(T,side){
   g.setAttribute("color",new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g;
 }
 export function sorcererTorso(T,hip,attach,group,seam,panels,team) {
-  const outer=team?0x393247:0x233754,tail=team?0x302c43:0x233149;
+  const outer=team?0x393247:0x28273f,tail=team?0x302c43:0x242438;
   attach(hip,tube(T,[
     [.075,.267,.188,0,.026],[.16,.250,.171,.009,.040],[.30,.241,.168,.012,.028],
     [.47,.276,.185,.017,.041],[.60,.317,.194,.009,.026],[.69,.323,.169,-.008,.012],
     [.735,.23,.145,-.016,.006],[.752,.145,.115,-.012,0]
   ],24,.085),outer);
-  const collar=sections(T,[[.67,.267,.187],[.765,.241,.177],[.846,.216,.160],[.883,.201,.153]],24,
+  const collar=sections(T,[[.67,.267,.187],[.765,.241,.177],[.846,.216,.160],[.918,.200,.154]],24,
     ([y,rx,rz],a,j)=>[rx*Math.sin(a),y-(j/3)*.065*Math.max(0,Math.cos(a-.49))+.020*Math.sin(a)*j/3,
       rz*Math.cos(a)-.009,.86+.18*Math.cos(a-.7)]);
-  attach(hip,collar,team?0x50465e:0x3f526c);
+  attach(hip,collar,team?0x50465e:0x39374f);
   for(const side of [0,-1,1]){
     const panel=group(hip,0,.10,0);panels.push(panel);attach(panel,flap(T,side),tail);
   }
   // The lapel follows the surface and splits at the skirt, rather than floating across the chest.
-  seam(hip,team?0xb47b88:0x7994ad,[[.146,.825,.116],[.15,.70,.160],[.10,.54,.203],
+  seam(hip,team?0xb47b88:0x5c566e,[[.146,.825,.116],[.15,.70,.160],[.10,.54,.203],
     [.045,.38,.192],[-.018,.22,.187],[-.046,.114,.193]],.009);
   for(const side of [-1,1]){
     seam(hip,team?0x9e7887:0x687c94,[[side*.215,.243,.104],[side*.193,.185,.136],
       [side*.169,.148,.157]],.009);
   }
-  const tab=team?0xe1848d:0x85cbc9;
+  const tab=team?0xe1848d:0x82728b;
   seam(hip,tab,[[-.12,.62,.186],[-.088,.62,.198],[-.068,.623,.201]],.012);
 }
 export function sorcererLeg(T,leg,attach,team,side) {
-  const dye=team?0x433344:0x24324a;
+  const dye=team?0x433344:0x29283d;
   attach(leg,tube(T,[
     [-.71,.082,.089,.021,.017],[-.65,.094,.103,.017,.062],[-.50,.105,.106,.003,.039],
     [-.41,.113,.11,.013,.084],[-.36,.118,.127,.018,.078],[-.30,.119,.117,.013,.063],
@@ -92,19 +92,20 @@ export function wrappedBlindfold(T,head,attach){
   const rows=Array.from({length:17},(_,i)=>i/16);
   const band=sections(T,rows,72,(v,a)=>{
     const sn=Math.sin(a),cs=Math.cos(a);
-    const centre=.209+.027*(1-cs)-.013*Math.cos(a+.42);
-    const hem=.049+.006*cs,outer=Math.sin(Math.PI*v);
+    const centre=.196+.035*(1-cs)-.012*Math.cos(a+.42);
+    const hem=.049+.013*cs,outer=Math.sin(Math.PI*v);
     const overlap=v-(.53+.23*sn-.085*Math.cos(2*a));
     const crease=Math.exp(-(((overlap+.06)/.080)**2));
     const lip=Math.exp(-((overlap/.068)**2));
     const soft=.0015*Math.sin(v*15.+2*sn);
-    const depth=.0068*outer+.004*lip-.0026*crease+soft;
+    const tuck=.0028*Math.sin(28*v+2.2*sn)*(.2+.8*(1-cs)*.5);
+    const depth=tuck+.0068*outer+.004*lip-.0026*crease+soft;
     const radiusX=.246+depth,radiusZ=.211+depth+.023*Math.max(0,cs)**12*(1-v*.57);
     const shade=.86+.10*cs+.072*lip-.16*crease-.04*(1-outer);
     return [radiusX*sn,centre+(2*v-1)*hem,.027+radiusZ*cs,shade];
   });
   band.userData.fieldGloss=.20;
-  attach(head,band,0x363747);
+  attach(head,band,0x242430);
 }
 
 export function coatMotion(panels,time,phase,weight,action){

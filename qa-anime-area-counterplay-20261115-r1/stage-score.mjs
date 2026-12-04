@@ -1,5 +1,5 @@
 // A single streamed stereo master keeps the three-minute arrangement intact.
-// The match mixer shapes its presence under attacks, character death and return.
+// Keep the musical phrase continuous through casts. Death and the final cadence have their own envelopes.
 const master=new URL("./assets/legionnaire-2022-field.m4a",import.meta.url).href;
 export function stageScore(){
   let context=null,player=null,node=null,tone=null,bass=null,level=null,disposed=false,wanted=false,failed=false,pending=0;
@@ -12,9 +12,9 @@ export function stageScore(){
   function setMix(){
     if(!level)return;
     const now=context.currentTime,t=fallen?.24:.64;
-    level.gain.setTargetAtTime(fallen?.28:.66+.13*pressure,now,t);
-    tone.frequency.setTargetAtTime(fallen?1450:5100+9800*pressure,now,t);
-    bass.gain.setTargetAtTime(fallen?-4:-2.5+2.2*pressure,now,t);
+    level.gain.setTargetAtTime(fallen?.34:.72,now,fallen?.60:.85);
+    tone.frequency.setTargetAtTime(fallen?2900:13300+1900*pressure,now,t);
+    bass.gain.setTargetAtTime(fallen?-3:-.8+.4*pressure,now,t);
   }
   function mount(ctx,bus){
     context=ctx;player=new Audio();player.preload="metadata";player.loop=true;

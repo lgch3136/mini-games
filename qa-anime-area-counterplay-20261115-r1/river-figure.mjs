@@ -1,6 +1,6 @@
-export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=atelier4";
+export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=resonance2";
 import {actorStrides,footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {bindImpact} from "./surface-impact.mjs?v=atelier4";
+import {bindImpact} from "./surface-impact.mjs?v=resonance2";
 import {elasticHands} from "./elastic-arm.mjs?v=atelier4";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
@@ -120,6 +120,10 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     thumb=new T.Bone();thumb.name="右手拇指";thumb.position.set(-.055,-.030,.016);
     wrist.add(fingers,thumb);fingers.add(tips);bones.push(fingers,tips,thumb);
     palm=new T.Object3D();palm.name="气弹掌心";palm.position.set(-.008,-.098,.084);wrist.add(palm);
+  }
+  let effectPalm=palm;
+  if(!palm&&wrists[1]){
+    effectPalm=new T.Object3D();effectPalm.name="施法掌心";effectPalm.position.set(0,-.105,.072);wrists[1].add(effectPalm);
   }
   const elastic=hero===4?elasticHands(T,root,body,arms,legs,joints,wrists,bones,shoulders):null;
   // Only eye surfaces use this bone. Closing from the upper lid keeps eyebrows and cheeks at rest.
@@ -315,5 +319,5 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
       hinge.rotation.x+=(track.knee-restKnee)*mix;
     }
   }
-  return {pose,joints,skin,palm,facePalm,setBlink:lids?setBlink:null,brace:elastic?.brace,strike:elastic?.strike,knuckles:elastic?.knuckles,dispose(){skeleton.dispose();}};
+  return {pose,joints,skin,palm,effectPalm,facePalm,setBlink:lids?setBlink:null,brace:elastic?.brace,strike:elastic?.strike,knuckles:elastic?.knuckles,dispose(){skeleton.dispose();}};
 }

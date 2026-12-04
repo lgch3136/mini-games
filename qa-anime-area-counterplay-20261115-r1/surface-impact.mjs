@@ -31,7 +31,10 @@ export function bindFigureFinish(shader,material){
       vec3 dye=diffuseColor.rgb;
       bodyFig+=skin*(.22+.37*shadow)*dye*vec3(.54,.30,.25);
       bodyFig+=skin*.048*vec3(.99,.60,.50)*smoothstep(-.47,.12,incidence)*(1.-smoothstep(.12,.62,incidence));
-      bodyFig+=hair*dye*(.07+.20*pow(1.-abs(dot(nFig,keyFig)),3.));
+      float hairBand=1.-smoothstep(.045,.20,abs(incidence-.36));
+      bodyFig+=hair*(dye*.11+(.027+.14*sqrt(dye))*hairBand*(.35+.65*facing));
+      float cheekBounce=smoothstep(-.39,.02,incidence)*(1.-smoothstep(.08,.32,incidence));
+      bodyFig+=skin*cheekBounce*dye*vec3(.071,.032,.025);
       bodyFig+=metal*vec3(.32,.34,.38)*smoothstep(.34,.74,reflect(-eyeFig,nFig).y)*(.45+.55*edge);
       bodyFig+=lacquer*vec3(.17,.23,.31)*(.15+.85*edge)*smoothstep(-.16,.78,reflect(-eyeFig,nFig).y);
       float straw=1.-step(-.5,figureSurface.w);
@@ -179,12 +182,12 @@ export function battleLight(T,height){
       if(u.hero!==4&&a?.kind==="skill"&&!a.resolved&&a.windup>0&&a.elapsed<=a.windup){
         const amt=Math.max(0,a.elapsed/a.windup),f=a.face??u.face??0;
         const ink=spellTint(u.hero,a.skillIndex);if(!ink)continue;
-        const handCast=(u.hero===1||u.hero===3)&&a.skillIndex===0;
+        const handCast=u.hero!==4;
         const socket=handCast?muzzleOf?.(u.id):null;
-        if(socket){socket.getWorldPosition(muzzle);consider(muzzle.x,muzzle.y,muzzle.z,2.47,ink,.48*amt*amt);continue;}
-        if(u.hero===3&&handCast)continue;
+        if(socket){socket.getWorldPosition(muzzle);consider(muzzle.x,muzzle.y,muzzle.z,2.75,ink,.69*amt*amt);continue;}
+        if((u.hero===3||u.hero===1)&&a.skillIndex===0)continue;
         const x=u.x+Math.sin(f)*.62,z=u.z+Math.cos(f)*.62;
-        consider(x,height(x,z)+1.17,z,2.47,ink,.48*amt*amt);
+        consider(x,height(x,z)+1.17,z,2.75,ink,.69*amt*amt);
       }
     }
     for(const shot of view.projectiles??[]){

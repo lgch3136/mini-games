@@ -59,12 +59,12 @@ export function celestialCourt(T,scene){
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(marks,3));g.setAttribute('color',new T.Float32BufferAttribute(colours,3));
   const chart=new T.LineSegments(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.40,depthWrite:false}));scene.add(chart);
-  const key=new T.DirectionalLight(0xffe7d0,2.45);key.position.set(-3.7,4.2,3.2);key.target.position.set(0,1,0);scene.add(key,key.target);
+  const key=new T.DirectionalLight(0xffead6,2.65);key.position.set(-3.7,4.2,3.2);key.target.position.set(0,1,0);scene.add(key,key.target);
   key.castShadow=true;key.shadow.mapSize.set(512,512);
   Object.assign(key.shadow.camera,{left:-1.68,right:1.68,top:2,bottom:-1.72,near:.1,far:12});key.shadow.camera.updateProjectionMatrix();key.shadow.bias=-.00065;key.shadow.normalBias=.014;key.shadow.radius=2.0;
-  const rimLight=new T.DirectionalLight(0xbcc9ff,2.34);rimLight.position.set(2.5,2.9,-2.6);scene.add(rimLight);
-  const fill=new T.DirectionalLight(0xedd9cf,1.05);fill.position.set(2,.4,3);scene.add(fill);
-  scene.add(new T.HemisphereLight(0xe1e6f4,0x7a5354,.98));
+  const rimLight=new T.DirectionalLight(0xb8c7ff,2.10);rimLight.position.set(2.5,2.9,-2.6);scene.add(rimLight);
+  const fill=new T.DirectionalLight(0xd9dced,.56);fill.position.set(2,.4,3);scene.add(fill);
+  scene.add(new T.HemisphereLight(0xe1e3f2,0x896456,.78));
   const pulse=new T.PointLight(0xa4dfff,0,3.8,2);scene.add(pulse);
   const metals=[0xdabd88,0xa7cad7,0xb8a6cf,0xdeab76,0xdbb086];
   return {set(id,ratio){skyMap.value=panorama.paint(ratio);accent.value.setHex(metals[id]);},
