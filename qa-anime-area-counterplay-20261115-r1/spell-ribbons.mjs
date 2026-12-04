@@ -1,6 +1,7 @@
 // Parametric ribbons run through space. The four spell shapes have different
 // travel laws, orientations and silhouettes, all from visible simulation events.
-export function spellRibbons(T,scene,ground){
+export function spellRibbons(T,scene,ground,handOf){
+  const palm=new T.Vector3();
   const limit=12,steps=32,lanes=3,positions=[],indices=[];
   for(let strand=0;strand<lanes;strand++)for(let j=0;j<=steps;j++){
     const v=positions.length/3;positions.push(j/steps,-1,strand,j/steps,1,strand);
@@ -23,7 +24,7 @@ export function spellRibbons(T,scene,ground){
           angle=phase+u*5.55+t*7.3;float r=rad*(.27+.40*sin(t*3.14159));
           vec3 a=vec3(cos(phase),.35,sin(phase)),b=vec3(-sin(phase)*.58,.81,cos(phase)*.58);
           across=normalize(cos(angle)*a+sin(angle)*b);
-          p+=across*r;p.y+=.68; width=.034+.036*(1.-t);
+          p+=across*r; width=.034+.036*(1.-t);
         }else if(mode<1.5){
           // Wind rises from a broad footing and curls back round an open eye.
           angle=phase+u*5.7+t*4.5;float r=rad*(.52+.43*sin(1.5*u))*(.53+.47*t);
@@ -77,10 +78,15 @@ export function spellRibbons(T,scene,ground){
       const start=e.time??now,duration=[.36,.61,.42,.47,.52,.52][mode],face=e.face??0;
       const f=entries[cursor++%limit];
       Object.assign(f,{x,y:ground(x,z)+.04,z,start,end:start+duration,duration,mode,dx:Math.sin(face),dz:Math.cos(face),
-        radius:line?Math.hypot(e.targetX-x,e.targetZ-z):Math.max(.65,Math.min(mode===0?1.15:3.3,e.radius??1.15))});
+        source:e.source,radius:mode===0?.36:line?Math.hypot(e.targetX-x,e.targetZ-z):Math.max(.65,Math.min(3.3,e.radius??1.15))});
     }
     let used=0;
-    for(const f of entries){if(f.end<=now)continue;const i=used++,t=Math.max(0,(now-f.start)/f.duration);
+    for(const f of entries){if(f.end<=now)continue;
+      if(f.mode===0){
+        const hand=handOf?.(f.source);if(!hand)continue;
+        hand.getWorldPosition(palm);f.x=palm.x;f.y=palm.y;f.z=palm.z;
+      }
+      const i=used++,t=Math.max(0,(now-f.start)/f.duration);
       origin.setXYZW(i,f.x,f.y,f.z,t);motion.setXYZW(i,f.dx,f.dz,f.radius,f.mode);pigment.setXYZW(i,...tones[f.mode],1);}
     geometry.instanceCount=used;mesh.visible=used>0;
     if(used)for(const a of [origin,motion,pigment]){a.clearUpdateRanges();a.addUpdateRange(0,used*4);a.needsUpdate=true;}

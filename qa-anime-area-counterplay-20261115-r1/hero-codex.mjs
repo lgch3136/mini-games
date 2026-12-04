@@ -3,3 +3,9 @@ export const heroDefinitions=[{id:"naruto",name:"漩涡鸣人",color:16753210,hp
 {id:"gojo",name:"五条悟",color:10723583,hp:420,speed:4.9,range:7,damage:25,cds:[5,10,24],skills:["术式·苍","无下限","虚式·茈"]},
 {id:"goku",name:"孙悟空",color:16766044,hp:490,speed:5.5,range:6,damage:27,cds:[4,9,23],skills:["气弹","瞬身","龟派气功"]},
 {id:"luffy",name:"蒙奇·D·路飞",color:16736594,hp:590,speed:5.1,range:3.5,damage:34,cds:[4.5,9,21],skills:["橡胶手枪","橡胶火箭","橡胶机关枪"]}];
+
+export const heroActions=[{attack:{windup:.16,recover:.25},skills:[{windup:.22,recover:.32},{windup:.18,recover:.28},{windup:.5,recover:.5}]},
+{attack:{windup:.18,recover:.24},skills:[{windup:.29,recover:.28},{windup:.16,recover:.16},{windup:.34,recover:.23}]},
+{attack:{windup:.24,recover:.28},skills:[{windup:.32,recover:.35},{windup:.18,recover:.3},{windup:.65,recover:.55}]},
+{attack:{windup:.2,recover:.25},skills:[{windup:.26,recover:.3},{windup:.14,recover:.28},{windup:.7,recover:.55}]},
+{attack:{windup:.23,recover:.28},skills:[{windup:.3,recover:.35},{windup:.24,recover:.35},{windup:.45,recover:.65}]}];

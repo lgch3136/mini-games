@@ -1,8 +1,8 @@
-import {heroDefinitions} from "./hero-codex.mjs?v=resonance2";
+import {heroDefinitions} from "./hero-codex.mjs?v=resonance4";
 import {buildFor,gear} from "./gear-catalog.mjs?v=canyon-armory2";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
-const runtime = new URL("./game.min.js?v=resonance2",import.meta.url);
+const runtime = new URL("./game.min.js?v=resonance4",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.

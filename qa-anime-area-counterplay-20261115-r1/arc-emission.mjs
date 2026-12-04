@@ -31,12 +31,22 @@ export function arcEmission(T,scene,floor){
         float tear=.90+.10*cos(angle*3.+phase*.18);
         edge=(1.-smoothstep(aa,aa+.060,abs(r*tear-ring)))*(.52+.48*sin(angle+.5)*sin(angle+.5));
         corona*=.56;core*=.57;
+      }else if(style>2.5){
+        float spin=phase+t*3.8;vec2 orbit=.21*(1.-t)*vec2(cos(spin),sin(spin));
+        float lobes=exp(-18.*dot(uv-orbit,uv-orbit))+exp(-18.*dot(uv+orbit,uv+orbit));
+        edge=lobes*.28;grain=.14*(1.+cos(2.*angle+9.*r-spin))*corona;
+        core=exp(-26.*r*r)*(.32+.49*t);
       }else{
         float sparks=pow(max(0.,cos(angle*(h>3.5?5.:7.)+.6*sin(3.*angle)+phase*.16)),11.);
         edge=sparks*smoothstep(.09,.20,r)*(1.-smoothstep(.34+.30*t,.85,r));
         corona*=.69;
       }
       vec3 hue=mix(dye.rgb,vec3(1.,.98,.93),min(.96,core*.96+edge*.33));
+      if(style>2.5){
+        vec2 axis=vec2(cos(phase+t*3.8),sin(phase+t*3.8));
+        vec3 poles=mix(vec3(.27,.57,1.),vec3(.94,.28,.77),smoothstep(-.29,.29,dot(uv,axis)));
+        hue=mix(poles,hue,.35+.44*core);
+      }
       float brightness=(.24*corona+.86*core+.65*edge+.44*grain)*dye.a;
       paint=vec4(hue,clamp(brightness,0.,1.));}`});
   const mesh=new T.Mesh(geometry,material);mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=5;scene.add(mesh);
@@ -63,6 +73,9 @@ export function arcEmission(T,scene,floor){
         else{x=e.fromX??e.x;z=e.fromZ??e.z;if(!Number.isFinite(x+z))continue;y=floor(x,z)+1.10;}
       }
       const duration=hit?.23:.30,start=e.time??now;
+      if(release&&e.hero===2&&(slot===0||slot===2)&&Number.isFinite(e.x+e.z)){
+        Object.assign(pulses[cursor++%capacity],{x:e.x,y:floor(e.x,e.z)+.82,z:e.z,tint,start,end:start+.41,duration:.41,hero:e.hero,size:slot===2?.65:.42,style:3});
+      }
       Object.assign(pulses[cursor++%capacity],{x,y,z,tint,start,end:start+duration,duration,hero:e.hero,size:hit?(e.hero===4?.56:.68):(slot===2?.93:.67),style:hit?2:1});
     }
     for(const unit of view.units??[]){
