@@ -1,7 +1,6 @@
 // One continuous painting for the exhibition. Coordinates run across the
 // entire view. The 3-D camera can rotate independently of the distant horizon.
-export function duskPanorama(T){
-  let image=null,texture=null,aspect=0;
+
   function hash(i,seed){
     let v=Math.imul(i^seed,0x45d9f3b);
     v=Math.imul(v^(v>>>16),0x45d9f3b);return ((v^(v>>>16))>>>0)/4294967296;
@@ -10,12 +9,11 @@ export function duskPanorama(T){
     const i=Math.floor(x),f=x-i,t=f*f*(3-2*f);
     return (1-t)*hash(i,seed)+t*hash(i+1,seed);
   }
-  function paint(ratio){
-    if(texture&&Math.abs(ratio-aspect)<.003)return texture;
-    aspect=ratio;
-    image??=document.createElement("canvas");
-    const w=image.width=Math.max(384,Math.min(1536,Math.round(830*ratio)));
-    const h=image.height=Math.max(300,Math.min(1024,Math.round(w/ratio)));
+export function paintDusk(image,ratio){
+    const w=Math.max(384,Math.min(1536,Math.round(830*ratio)));
+    const h=Math.max(300,Math.min(1024,Math.round(w/ratio)));
+    if(image.width===w&&image.height===h)return;
+    image.width=w;image.height=h;
     const ctx=image.getContext("2d",{alpha:false});
     const gradient=(y1,y2,stops)=>{
       const g=ctx.createLinearGradient(0,y1,0,y2);
@@ -74,11 +72,19 @@ export function duskPanorama(T){
     }
     const veil=ctx.createLinearGradient(0,0,w,0);veil.addColorStop(0,"rgba(11,18,32,.37)");veil.addColorStop(.53,"rgba(15,23,39,0)");veil.addColorStop(1,"rgba(15,23,39,.10)");
     ctx.fillStyle=veil;ctx.fillRect(0,0,w,h);
+}
+
+export function duskPanorama(T){
+  let texture=null,aspect=0;
+  const image=document.getElementById("draft-sky") || document.createElement("canvas");
+  function paint(ratio){
+    if(texture&&Math.abs(ratio-aspect)<.003)return texture;
+    aspect=ratio;paintDusk(image,ratio);
     if(!texture){
       texture=new T.CanvasTexture(image);texture.colorSpace=T.NoColorSpace;
       texture.generateMipmaps=false;texture.minFilter=texture.magFilter=T.LinearFilter;
     }
     texture.needsUpdate=true;return texture;
   }
-  return {paint,sleep(){texture?.dispose();texture=null;if(image){image.width=image.height=1;}image=null;aspect=0;}};
+  return {paint,sleep(){texture?.dispose();texture=null;aspect=0;image.width=image.height=1;}};
 }

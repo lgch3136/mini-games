@@ -1,5 +1,5 @@
-import {actorStrides,footTrack} from "./river-roles.mjs?v=canyon-march1";
-import {articulate} from "./river-figure.mjs?v=inklight5";
+import {actorStrides,footTrack} from "./river-roles.mjs?v=weightshift3";
+import {articulate} from "./river-figure.mjs?v=weightshift3";
 
 const blue=0x079ed3,white=0xfffcf3,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -166,14 +166,14 @@ export function robotCat(T,team){
   // Convex eye whites and pupils sit in each socket's tangent frame. A turn now
   // changes the silhouette and moves the highlights across the eye and nose.
   for(const side of [-1,1]){
-    const eye=group(head,side*.110,.244,.571);
+    const eye=group(head,side*.106,.244,.571);
     eye.rotation.order="YXZ";eye.rotation.y=side*.12;eye.rotation.x=-.34;eye.rotateZ(-side*.072);
     ball(eye,0,0,.013,.122,.198,.040,0x384450,24);
     const whiteEye=ball(eye,0,.002,.023,.117,.193,.042,0xfffcf1,26);
     whiteEye.geometry.userData.fieldGloss=.30;
-    const pupil=ball(eye,-side*.034,-.030,.062,.033,.057,.007,0x192938,18);
+    const pupil=ball(eye,-side*.028,-.021,.062,.033,.057,.007,0x192938,18);
     pupil.geometry.userData.fieldGloss=.19;
-    ball(eye,-side*.034-.009,-.012,.069,.010,.015,.003,0xf7f9ef,12);
+    ball(eye,-side*.028-.009,-.003,.069,.010,.015,.003,0xf7f9ef,12);
   }
   ball(head,0,.069,.648,.111,.104,.079,0xe4383a,26);
   ball(head,-.034,.106,.715,.023,.017,.005,0xffd9c6,12);
@@ -288,6 +288,7 @@ export function robotCat(T,team){
   rig.skin.geometry.userData.setPocketProp(false);
   const walkFeet=[{},{}];
   return {g,body,hip,head,arms,legs,teamRing,rotor,cannonElbow,wrist,gadget,muzzle,disposeSkin:rig.dispose,
+    soles:legs,
     animate(time,moving,attack,face,action,phase=time*10,weight=moving?1:0,actor,clock=time,preview=null){
       const walking=limit(weight||0),stride=Math.sin(phase),plant=Math.cos(phase);
       const hover=Boolean(actor&&!actor.dead&&actor.copterUntil>clock);
@@ -350,8 +351,8 @@ export function robotCat(T,team){
       else openStance+=(openTarget-openStance)*(1-Math.exp(-dt*19));
       const movingWeight=walking*(1-.43*Math.max(fade,holding)),swing=stride*movingWeight;
       // The weight moves onto the back foot first. The forward shoulder remains outside the belly.
-      hip.position.set(-.035*plant*movingWeight-.055*load+.041*reach,
-        .032*Math.abs(swing)+lift*(.49+.035*Math.sin(time*8))-.071*load-.029*recoil,
+      hip.position.set(-.052*stride*movingWeight-.055*load+.041*reach,
+        (.012-.029*Math.cos(phase*2-.45))*movingWeight+lift*(.49+.035*Math.sin(time*8))-.071*load-.029*recoil,
         -.058*load+.065*reach-.099*recoil);
       hip.position.x-=.145*gather+.075*returned;
       hip.position.y-=.155*gather+.096*returned;

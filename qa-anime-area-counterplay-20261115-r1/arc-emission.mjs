@@ -1,4 +1,4 @@
-import {spellTint} from "./surface-impact.mjs?v=inklight5";
+import {spellTint} from "./surface-impact.mjs?v=weightshift3";
 
 // Only revealed units and confirmed contacts reach this view. One pool supplies
 // the field and the studio with the same hand-scale energy and contact accents.
@@ -66,6 +66,15 @@ export function arcEmission(T,scene,floor){
         float arcs=smoothstep(-.45,.44,cos(3.*a+.9*t+spin*.32));
         line=band(r*tear-radius,.021+.025*(1.-t))*arcs;
         peak=.59*line;glow*=.61;core*=.59;
+      }else if(style<.5&&h>2.5&&h<3.5&&slot>1.5){
+        // Short jets spiral into the palms, exposing a crescent of saturated
+        // blue between the white core and the clear outer air.
+        float spiral=a+4.8*r-1.12*spin;
+        float jets=pow(max(0.,cos(3.*spiral)),8.)*(1.-smoothstep(.42,.97,r));
+        line=jets*smoothstep(.11,.30,r)+.64*band(r-(.26+.12*t),.016);
+        float edge=exp(-25.*(r-.27)*(r-.27));
+        hue=mix(vec3(.10,.38,1.),vec3(.30,.94,1.),edge);
+        core=exp(-39.*r*r);peak=.93*core+.46*line;glow*=.74;
       }else if(h>0.5&&h<1.5){
         line=band(r-(.34+.09*t),.024)*(1.-smoothstep(.47,.94,t));
         glow*=.48;peak=.23*line+.48*core;

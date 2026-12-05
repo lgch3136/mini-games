@@ -1,5 +1,5 @@
-import {footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {spellVertex} from "./surface-impact.mjs?v=inklight5";
+import {footTrack,bendLeg} from "./river-roles.mjs?v=weightshift3";
+import {spellVertex} from "./surface-impact.mjs?v=weightshift3";
 const barVertex=`precision highp float;
 in vec3 position;in vec4 anchor;in vec3 life;uniform vec4 playerRect;
 uniform mat4 modelViewMatrix,projectionMatrix;out vec2 uv;flat out vec3 status;
@@ -256,7 +256,7 @@ const soldierVertex=`precision highp float;
         p.x+=.040*loose*march;n.z-=.10*march*sign(p.x)*loose;
       }
       if(part!=11){
-        float bend=part==9?.52:1.;p.z+=bend*(.045*weapon.x-.055*weapon.y*weapon.w);p.y-=bend*.025*weapon.x;p.x+=march*.030*bend;p.y+=abs(march)*.018*bend;
+        float bend=part==9?.52:1.;p.z+=bend*(.045*weapon.x-.055*weapon.y*weapon.w);p.y-=bend*.025*weapon.x;p.x-=march*.041*bend;p.y+=march*march*.011*bend;
       }
     }
     p.y+=min(wheel,0.); // Walking legs share the pelvis drop; wheel rotation is non-negative.
@@ -364,7 +364,7 @@ export function laneCompany(T,scene,floor,markFighter){
       a.bearing.setXYZW(row,Math.sin(s.yaw),Math.cos(s.yaw),swing,flash);
       if(role<2)for(let side=0;side<2;side++){
         const leg=footTrack(scratch[side],phase+side*.5,stride,.54,.128);
-        const pelvisDrop=.115*s.weight;
+        const pelvisDrop=(.056+.020*Math.cos(4*Math.PI*phase-.45))*s.weight;
         bendLeg(leg,.49-pelvisDrop-leg.lift*s.weight,leg.z*s.weight,.26,.23);
         const part=side?a.feetB:a.feetA;
         part.setXYZW(row,leg.hip,leg.knee,leg.roll*s.weight,side?-pelvisDrop:Math.sin(phase*Math.PI*2)*s.weight);

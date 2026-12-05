@@ -1,8 +1,8 @@
 import {heroActions} from "./hero-codex.mjs?v=resonance4";
-import {arcEmission} from "./arc-emission.mjs?v=inklight5";
-import {celestialCourt} from "./celestial-court.mjs?v=inklight5";
+import {arcEmission} from "./arc-emission.mjs?v=weightshift3";
+import {celestialCourt} from "./celestial-court.mjs?v=weightshift3";
 import {spellRibbons} from "./spell-ribbons.mjs?v=inklight5";
-import {battleLight} from "./surface-impact.mjs?v=inklight5";
+import {battleLight} from "./surface-impact.mjs?v=weightshift3";
 
 // Only the single exhibition figure gets an external ink contour. Its hull
 // borrows the posed geometry and skeleton, and never enters the shadow map.
@@ -29,6 +29,18 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   const original=canvas.parentNode,next=canvas.nextSibling,reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let model=null,hero=-1,angle=0,frame=0,active=false,start=0,last=0,until=0,skill=-1,drag=null;
   let onRelease=null;
+  let poseNodes=[],hasRest=false;
+  function storePose(key){
+    for(const entry of poseNodes){
+      const v=entry[key],n=entry.n;v.p.copy(n.position);v.q.copy(n.quaternion);v.s.copy(n.scale);
+    }
+  }
+  function blendPose(key,amount){
+    amount=Math.max(0,Math.min(1,amount));amount=amount*amount*(3-2*amount);
+    for(const entry of poseNodes){
+      const v=entry[key],n=entry.n;n.position.lerp(v.p,amount);n.quaternion.slerp(v.q,amount);n.scale.lerp(v.s,amount);
+    }
+  }
   let savedExposure=1,savedShadow=true,sent=false,eventId=0,soleOffset=null;
   const palm=new T.Vector3(),events=[],centre={x:0,z:0};
   const target=new T.Vector3();
@@ -44,26 +56,35 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   function draw(t){
     frame=0;if(!active||document.hidden||!model)return;
     const w=Math.max(1,slot.clientWidth),h=Math.max(1,slot.clientHeight);
-    if(t-last>=39||!last){
+    if(t-last>=(skill>=0||drag?15:39)||!last){
       const ratio=Math.min(1.8,window.devicePixelRatio||1,Math.sqrt(2120000/(w*h)));
       if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setDrawingBufferSize(w,h,ratio);
       pixelSize.set(2.15/w,2.15/h);
       const seconds=t/1000,dt=(t-start)/1000,timing=heroActions[hero]?.skills[skill];
       const wind=timing?.windup??.38,recover=timing?.recover??.35;
       const move=timing&&dt<wind+recover?{kind:"skill",skillIndex:skill,elapsed:dt,windup:wind,recover,duration:wind+recover,face:0,targetX:0,targetZ:4,resolved:dt>=wind}:null;
+      model.g.rotation.y=angle;
       model.animate(seconds,false,0,0,move,0,0,{x:0,z:0,dead:false,face:0},seconds);
       const aspect=w/h,portrait=matchMedia("(max-width: 600px) and (orientation: portrait)").matches;
       const level=hero===1?1.00:1.24,half=portrait?Math.max(1.51,1.04/aspect):Math.max(1.54,.93/aspect);
       const shift=0;
       camera.top=half;camera.bottom=-half;camera.left=-half*aspect*(1.+shift);camera.right=half*aspect*(1.-shift);
       camera.position.set(0,level+1.03,6.25);target.set(0,level,0);camera.lookAt(target);camera.updateProjectionMatrix();
-      if(!move)model.exhibit?.(seconds);
+      if(!move){
+        model.exhibit?.(seconds);storePose("rest");hasRest=true;
+      }else if(hasRest){
+        const intro=1-dt/Math.min(.117,.44*wind);
+        const outro=(dt-wind-recover*.56)/Math.max(.002,recover*.44);
+        if(intro>0)blendPose("from",intro);
+        else if(outro>0)blendPose("rest",outro);
+      }
       // A tap can trigger a short blink on recovery. A sleeping preview always rests with open eyes.
       if(model.setBlink){
         const beat=move?(dt-wind-.09)/.19:-1;
         model.setBlink(beat>0&&beat<1?Math.sin(beat*Math.PI)**2:0);
       }
       model.g.rotation.y=angle;model.g.updateMatrixWorld(true);
+      if(model.plantsFeet)soleOffset=0;
       if(soleOffset===null){
         const skin=model.g.getObjectByName("骨架角色");
         let low=Infinity;
@@ -75,7 +96,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         }
         soleOffset=Number.isFinite(low)?Math.max(-.25,Math.min(.20,.014-low)):0;
       }
-      model.g.position.y=soleOffset;model.g.updateMatrixWorld(true);court.set(hero,aspect);
+      model.g.position.y=soleOffset;model.g.updateMatrixWorld(true);court.set(hero,aspect,model.soles);
       events.length=0;
       if(move){
         const hand=(model.muzzle||model.castPalm||model.effectPalm||model.arms?.[1]||model.g);hand.getWorldPosition(palm);
@@ -91,7 +112,10 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       }
       actor.hero=hero;actor.action=move;view.time=seconds;lamps.update(view,centre,hand);ribbons.draw(view);aura.draw(view,hand);
       renderer.render(scene,camera);last=t;
-      slot.classList.add("studio-ready");
+      if(!slot.classList.contains("studio-ready")){
+        slot.classList.add("studio-ready");slot.setAttribute("aria-busy","false");slot.tabIndex=0;
+        slot.setAttribute("aria-label","英雄模型，拖动或按左右方向键旋转");
+      }
     }
     if(t<until)frame=requestAnimationFrame(draw);
   }
@@ -100,6 +124,12 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
     if(!active){active=true;savedExposure=renderer.toneMappingExposure;savedShadow=renderer.shadowMap.enabled;renderer.shadowMap.enabled=true;renderer.toneMappingExposure=1.01;slot.prepend(canvas);}
     if(id!==hero||!model){
       dropModel();hero=id;model=makeHero(id);model.teamRing.visible=false;
+      poseNodes=[];hasRest=false;
+      model.g.traverse(n=>{
+        if(n===model.g||!n.isBone&&!n.isGroup)return;
+        const pose=()=>({p:n.position.clone(),q:n.quaternion.clone(),s:n.scale.clone()});
+        poseNodes.push({n,from:pose(),rest:pose()});
+      });
       model.g.traverse(n=>{if(n.isMesh&&!n.material?.transparent){
         n.castShadow=true;n.receiveShadow=true;n.material.userData?.figureKey?.value.copy(court.keyDirection);
         if(n.material.userData?.riverFigure)n.material.userData.spellField=lamps;
@@ -109,10 +139,10 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
     }
     wake(reduced?0:600);
   }
-  function pose(index,release){if(!active)return;ribbons.reset();aura.reset();lamps.reset();sent=false;onRelease=release;skill=index;start=performance.now();const timing=heroActions[hero].skills[index];wake((timing.windup+timing.recover+.52)*1000);}
+  function pose(index,release){if(!active)return;storePose("from");ribbons.reset();aura.reset();lamps.reset();sent=false;onRelease=release;skill=index;start=performance.now();const timing=heroActions[hero].skills[index];wake((timing.windup+timing.recover+.52)*1000);}
   function hide(){
     if(!active)return;active=false;cancelAnimationFrame(frame);frame=0;until=0;skill=-1;onRelease=null;
-    slot.classList.remove("studio-ready");original.insertBefore(canvas,next);dropModel();ribbons.reset();aura.reset();lamps.reset();court.sleep();court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();
+    slot.classList.remove("studio-ready");slot.setAttribute("aria-busy","true");original.insertBefore(canvas,next);dropModel();poseNodes=[];hasRest=false;ribbons.reset();aura.reset();lamps.reset();court.sleep();court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();
   }
   slot.addEventListener("pointerdown",e=>{if(!active||e.button!==0)return;drag={id:e.pointerId,x:e.clientX};slot.setPointerCapture(e.pointerId);});
   slot.addEventListener("pointermove",e=>{if(drag?.id!==e.pointerId)return;angle+=(e.clientX-drag.x)*.012;drag.x=e.clientX;wake();});

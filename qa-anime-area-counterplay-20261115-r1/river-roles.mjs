@@ -5,12 +5,15 @@ const limitStride=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function footTrack(out,phase,stride,stance,height) {
   const cycle=phase-Math.floor(phase),half=stride*stance*.5;
   if(cycle<stance){
+    const t=cycle/stance;
     out.z=half-stride*cycle;out.lift=0;
-    out.roll=.10*Math.max(0,1-cycle/(stance*.18))-.13*Math.max(0,(cycle/stance-.76)/.24);
+    const ease=v=>{const u=Math.max(0,Math.min(1,v));return u*u*(3-2*u);};
+    out.roll=-.16*(1-ease(t/.23))+.31*ease((t-.65)/.35);
   }else{
     const t=(cycle-stance)/(1-stance),arc=t*t*(3-2*t);
     out.z=half*(2*arc-1)-stride*(1-stance)*t*(1-t)*(1-2*t);
-    out.lift=height*Math.sin(Math.PI*t)**1.55;out.roll=-.13+.23*arc-.22*Math.sin(2*Math.PI*t);
+    out.lift=height*Math.sin(Math.PI*t)**1.65*(1.24-.54*t);
+    out.roll=.31-.47*arc+.22*Math.sin(Math.PI*2*t)*Math.sin(Math.PI*t);
   }
   return out;
 }

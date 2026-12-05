@@ -1,5 +1,5 @@
-import {bindLitSurface} from "./surface-impact.mjs?v=inklight5";
-import {duskPanorama} from "./dusk-panorama.mjs?v=atelier4";
+import {bindLitSurface} from "./surface-impact.mjs?v=weightshift3";
+import {duskPanorama} from "./dusk-panorama.mjs?v=weightshift3";
 // An evening sky, layered mountain silhouettes and an engraved brass astrolabe.
 export function celestialCourt(T,scene,field){
   const accent={value:new T.Color()},panorama=duskPanorama(T),skyMap={value:null};
@@ -37,10 +37,19 @@ export function celestialCourt(T,scene,field){
     shader.uniforms.dialAccent=accent;bindLitSurface(shader,field);
   };
   const surface=mesh(new T.CircleGeometry(1.068,85),stone,0,.009,0);surface.rotation.x=-Math.PI/2;surface.receiveShadow=true;
+  const soles=[new T.Vector3(),new T.Vector3()];
   const shadow=new T.ShaderMaterial({transparent:true,depthWrite:false,
-    vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'varying vec2 v;void main(){float p=dot(v,v);gl_FragColor=vec4(.013,.024,.034,.40*(1.-smoothstep(.0,.95,p)));}'});
-  const contact=mesh(new T.PlaneGeometry(1.36,.81),shadow,0,.016,.008);contact.rotation.x=-Math.PI/2;
+    uniforms:{leftSole:{value:soles[0]},rightSole:{value:soles[1]}},
+    vertexShader:'varying vec2 at;void main(){at=(modelMatrix*vec4(position,1.)).xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 at;uniform vec3 leftSole,rightSole;
+      float contact(vec3 sole){
+        vec2 p=(at-sole.xz)/vec2(.109,.174);
+        return .58*exp(-1.22*dot(p,p))*(1.-smoothstep(.04,.38,sole.y));
+      }
+      void main(){float base=.27*exp(-dot(at*vec2(2.7,4.0),at*vec2(2.7,4.0)));
+        float ink=1.-(1.-base)*(1.-contact(leftSole))*(1.-contact(rightSole));
+        gl_FragColor=vec4(.037,.041,.070,ink);}`});
+  const contact=mesh(new T.PlaneGeometry(2.,1.66),shadow,0,.017,.008);contact.rotation.x=-Math.PI/2;
   // A fine celestial chart has open space around the face. One draw call for all markings.
   const marks=[],colours=[];
   function line(a,b,intensity){
@@ -68,7 +77,9 @@ export function celestialCourt(T,scene,field){
   scene.add(new T.HemisphereLight(0xe1e3f2,0x896456,.78));
 
   const metals=[0xdabd88,0xa7cad7,0xb8a6cf,0xdeab76,0xdbb086];
-  return {set(id,ratio){skyMap.value=panorama.paint(ratio);accent.value.setHex(metals[id]);},
+  return {set(id,ratio,feet){
+      for(let j=0;j<2;j++){if(feet?.[j])feet[j].getWorldPosition(soles[j]);else soles[j].set(0,1,0);}
+      skyMap.value=panorama.paint(ratio);accent.value.setHex(metals[id]);},
     sleep(){skyMap.value=null;panorama.sleep();},
     keyDirection:key.position.clone().sub(key.target.position).normalize(),key};
 }

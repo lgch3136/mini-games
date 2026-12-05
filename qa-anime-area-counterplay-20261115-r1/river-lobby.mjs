@@ -1,8 +1,9 @@
+import {paintDusk} from "./dusk-panorama.mjs?v=weightshift3";
 import {heroDefinitions} from "./hero-codex.mjs?v=resonance4";
 import {buildFor,gear} from "./gear-catalog.mjs?v=canyon-armory2";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
-const runtime = new URL("./game.min.js?v=inkline2",import.meta.url);
+const runtime = new URL("./game.min.js?v=weightshift3",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -17,7 +18,7 @@ function warm() {
 
 function choose(event) {
   const button = event.target.closest("[data-hero]");
-  if (!button || !choices.contains(button)) return;
+  if (opening || !button || !choices.contains(button)) return;
   selected = Number(button.dataset.hero);
   for (const other of choices.querySelectorAll("[data-hero]")) {
     other.classList.toggle("selected", other === button);
@@ -26,13 +27,43 @@ function choose(event) {
   showHero();
 }
 
+const stage=document.getElementById("draft-stage");
+const sky=document.getElementById("draft-sky"),seal=document.getElementById("draft-sigil");
+const previewStatus=document.getElementById("draft-status");
+// Hero signatures use the same five inks as the rest of the draft. These paths
+// are drawn once at selection time and need neither an image fetch nor WebGL.
+const signaturePaths=[
+ ["M52 108 Q81 117 108 97 C135 75 119 50 96 55 C72 60 69 88 88 94 C105 98 116 81 104 74 Q92 69 88 83","M46 111 Q62 94 65 70 M63 98 Q53 104 46 111 M115 61 Q129 53 141 39"],
+ ["M51 93 C51 63 63 46 82 44 C105 44 119 63 121 92 M45 94 Q86 80 128 94 L128 101 Q90 88 46 101 Z","M52 104 Q58 127 87 128 Q111 127 120 103 M86 112 L86 127 M72 43 Q83 38 94 43"],
+ ["M45 97 C57 73 69 53 84 57 C98 62 103 94 115 94 C136 94 137 61 117 62 C102 62 92 91 76 101 C62 111 50 109 43 99","M48 65 Q72 42 94 49 M82 117 Q108 120 128 101"],
+ ["M54 104 Q61 80 78 55 L75 79 Q94 70 105 42 Q110 61 103 77 Q124 77 135 61 Q126 89 109 98 Q111 88 112 84 Q95 96 91 118 L87 102 Q66 115 52 120 Z"],
+ ["M34 100 Q78 73 140 90 Q149 94 137 100 Q88 118 37 107 Q30 106 34 100 Z","M58 90 C60 63 69 51 92 52 C110 54 117 70 123 86 M59 80 Q93 84 117 76 M63 76 Q88 79 114 73"]
+];
+const sealInks=["#ffda8b","#cfecdf","#e4d3ff","#ffcc85","#f3c788"];
+function paintSeal(id){
+  const ctx=seal.getContext("2d");if(!ctx)return;
+  ctx.setTransform(2,0,0,2,-12,-7);ctx.clearRect(0,0,180,180);
+  ctx.strokeStyle=sealInks[id];ctx.lineCap="round";ctx.lineJoin="round";
+  for(const [i,path] of signaturePaths[id].entries()){
+    ctx.lineWidth=i?2.2:3.8;ctx.stroke(new Path2D(path));
+  }
+}
+function sizePrelude(){
+  if(stage.clientHeight>1&&!stage.classList.contains("studio-ready")&&!document.hidden)
+    paintDusk(sky,stage.clientWidth/stage.clientHeight);
+}
+new ResizeObserver(sizePrelude).observe(stage);
+function previewFailed(){
+  stage.classList.remove("studio-ready");stage.setAttribute("aria-busy","false");
+  previewStatus.textContent="模型预览暂不可用";sizePrelude();
+}
 let engine,openingHero=0;
 async function getEngine(){return engine??=await import(runtime.href);}
 async function showHero(){
   if(document.hidden||opening||document.getElementById("menu").classList.contains("hidden"))return;
   const serial=++openingHero;
   try{const battle=await getEngine();if(serial===openingHero&&!opening)battle.showLobbyHero(selected);}
-  catch{document.getElementById("draft-stage").dataset.unavailable="true";}
+  catch{if(serial===openingHero&&!opening)previewFailed();}
 }
 let pendingAudio = null;
 function releasePendingAudio() {
@@ -125,16 +156,20 @@ function openingLabels(button){
     const icon=document.createElement("i");icon.className="skill-seal";icon.setAttribute("aria-hidden","true");
     const cell=1+id*3+slot;icon.style.backgroundPosition=(cell%4*100/3)+"% "+(Math.floor(cell/4)*100/3)+"%";
     icon.append(key);control.append(icon,document.createTextNode(label.trim()));control.setAttribute("aria-label","预览"+label.trim()+"动作");
-    control.addEventListener("click",async()=>{if(opening)return;showSkill(id,slot);try{const battle=await getEngine();if(selected===id&&!opening){battle.showLobbyHero(id);battle.rehearseHero(slot);}}catch{document.getElementById("draft-stage").dataset.unavailable="true";}});
+    control.addEventListener("click",async()=>{if(opening)return;showSkill(id,slot);try{const battle=await getEngine();if(selected===id&&!opening){battle.showLobbyHero(id);battle.rehearseHero(slot);}}catch{if(selected===id&&!opening)previewFailed();}});
     kitBox.append(control);
   });
   showSkill(id,0);updateGear(id);
   const hero=heroDefinitions[id];
   for(const key of ["hp","damage","range"])document.getElementById("draft-"+key).textContent=String(hero[key]);
   document.getElementById("draft-play").textContent=tactics[id];
-  document.getElementById("draft-model").style.backgroundPositionX=(id*25)+"%";
+  paintSeal(id);
+  if(stage.dataset.hero!==String(id)||!stage.classList.contains("studio-ready")){
+    stage.dataset.hero=String(id);stage.tabIndex=-1;stage.setAttribute("aria-label","英雄预览");stage.classList.remove("studio-ready");stage.setAttribute("aria-busy","true");
+    previewStatus.textContent="正在载入英雄模型…";sizePrelude();
+  }
 }
-choices.addEventListener("click",event=>openingLabels(event.target.closest("[data-hero]")));
+choices.addEventListener("click",event=>{if(!opening)openingLabels(event.target.closest("[data-hero]"));});
 openingLabels(choices.querySelector("[aria-pressed=true]"));
 choices.addEventListener("click",choose);
 for(const [button,step] of [["draft-prev",-1],["draft-next",1]])document.getElementById(button).addEventListener("click",()=>{

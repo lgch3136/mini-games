@@ -119,7 +119,7 @@ export function paintedUniform(T,hero,hip,attach) {
 // the index finger, and its root and the palm both turn with the wrist.
 export function handForm(T,arm,attach,skin,side,hero,y) {
   const pos=[],idx=[],shade=[],scale=hero===3?1.12:hero===4?1.29:.97;
-  const casting=(hero===3||hero===0)&&side===1, joints=[];
+  const casting=hero===0||hero===3&&side===1, joints=[],signDigits=[];
   const power=(v,e)=>Math.sign(v)*Math.abs(v)**e;
   function vertex(x,h,z,gain){
     pos.push(side*x*scale,y+h*scale,.026+z*scale);
@@ -158,7 +158,10 @@ export function handForm(T,arm,attach,skin,side,hero,y) {
       for(let j=0;j<around;j++){
         const a=j*2*Math.PI/around,u=Math.cos(a)*width*r,v=Math.sin(a)*.018*r;
         const spread=casting?(finger-1.5)*.006*k:0;
-        if(casting)joints[pos.length/3]=k===0?0:k===1?1:2;
+        if(casting){
+          joints[pos.length/3]=k===0?0:k===1?1:2;
+          if(hero===0&&finger<2)signDigits[pos.length/3]=1;
+        }
         vertex(x+u+spread,h+short+dz*inv*v,z-dy*inv*v,.90+.08*Math.max(0,-Math.sin(a)));
       }
     }
@@ -181,6 +184,8 @@ export function handForm(T,arm,attach,skin,side,hero,y) {
   const g=geometry(T,pos,idx);g.setAttribute("color",new T.Float32BufferAttribute(shade,3));
   if(casting)g.setAttribute("castFinger",new T.Uint8BufferAttribute(
     Uint8Array.from({length:pos.length/3},(_,i)=>joints[i]||0),1));
+  if(hero===0)g.setAttribute("sealDigit",new T.Uint8BufferAttribute(
+    Uint8Array.from({length:pos.length/3},(_,i)=>signDigits[i]||0),1));
   g.userData.handJoint=true;g.userData.fieldGloss=.21;attach(arm,g,skin);
 }
 

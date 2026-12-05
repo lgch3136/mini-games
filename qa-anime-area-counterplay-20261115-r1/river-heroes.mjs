@@ -72,15 +72,24 @@ const rests=[
   {l:[-.41,.23,-.32],r:[-.54,-.22,.44],twist:-.18,lean:.035,drop:.035}
 ];
 export function setHeroGait(hero,t,phase,amount,hip,head,arms,legs) {
-  const rest=rests[hero]||rests[0],weight=Math.max(0,Math.min(1,amount)),beat=Math.sin(phase)*weight;
-  const breath=Math.sin(t*2.4+hero)*.009*(1-weight),ready=1-weight*.58;
-  hip.position.y=.84+(hip.userData.legRise||0)-rest.drop*ready+.038*Math.abs(beat)+breath;
-  hip.rotation.set(rest.lean*ready+(hero===0?.19:.075)*weight,rest.twist*ready+beat*.065,-beat*.035);
-  head.rotation.y=-hip.rotation.y*.62;head.rotation.z=beat*.025;head.rotation.x=-hip.rotation.x*.36;
-  legs[0].rotation.set(beat*.52+.10*ready,.05,-.055*ready);
-  legs[1].rotation.set(-beat*.52-.09*ready,-.05,.055*ready);
+  const rest=rests[hero]||rests[0],w=Math.max(0,Math.min(1,amount));
+  const support=Math.sin(phase),pass=Math.cos(phase),ready=1-.72*w;
+  const breath=Math.sin(t*2.18+hero)*.008*(1-w);
+  // The hips sink as the leading leg takes weight. The head travels on a much
+  // quieter arc. Arm swing follows the opposite foot, with a lag at the wrist.
+  const landing=.5+.5*Math.cos(2*phase-.55);
+  const lean=hero===0?.39:hero===2?.093:hero===3?.20:.245;
+  hip.position.y=(hero===2?.776:hero===3?.798:.826)+(hip.userData.legRise||0)-rest.drop*ready-(.073+.061*landing)*w+breath;
+  hip.position.x-=support*(hero===2?.031:.047)*w;
+  hip.position.z+=.035*w;
+  hip.rotation.set(rest.lean*ready+lean*w+.035*landing*w,rest.twist*ready+.105*pass*w,-.069*support*w);
+  head.rotation.set(-.72*hip.rotation.x+.012*Math.sin(t*2.18+hero-.55)*(1-w),-.71*hip.rotation.y,.057*support*w);
   for(let j=0;j<2;j++){
-    const base=j?rest.r:rest.l,wave=(j?1:-1)*beat;
-    arms[j].rotation.set(base[0]*ready+(hero===0?.64*weight:wave*.44),base[1]*ready,base[2]*ready+wave*.08);
+    const sign=j?1:-1,base=j?rest.r:rest.l;
+    const swing=-sign*Math.cos(phase-.18),height=.5+.5*swing;
+    const drive=hero===0?.85+swing*.27:hero===2?-.075+swing*.48:-.16+swing*(hero===3?.75:.84);
+    arms[j].rotation.set(base[0]*(1-w)+drive*w,base[1]*ready-sign*.12*height*w,
+      base[2]*ready+sign*(hero===0?.21:.14)*w+sign*.07*height*w);
+    legs[j].rotation.set(sign*support*.48*w-sign*.09*ready,sign*.05,sign*.06*ready);
   }
 }

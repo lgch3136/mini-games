@@ -1,6 +1,6 @@
-export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=inklight5";
-import {actorStrides,footTrack,bendLeg} from "./river-roles.mjs?v=canyon-march1";
-import {bindImpact} from "./surface-impact.mjs?v=inklight5";
+export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=weightshift3";
+import {actorStrides,footTrack} from "./river-roles.mjs?v=weightshift3";
+import {bindImpact} from "./surface-impact.mjs?v=weightshift3";
 import {elasticHands} from "./elastic-arm.mjs?v=atelier4";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
@@ -121,6 +121,21 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     wrist.add(fingers,thumb);fingers.add(tips);bones.push(fingers,tips,thumb);
     palm=new T.Object3D();palm.name=hero===0?"螺旋丸掌心":"气弹掌心";palm.position.set(-.008,hero===0?-.117:-.098,hero===0?.254:.084);wrist.add(palm);
   }
+  // The clone seal extends the index and middle fingers only. The other
+  // two remain folded. Both hands still use the single merged character skin.
+  const sealHands=hero===0?wrists.map((wrist,j)=>{
+    const side=j?1:-1;
+    function bone(parent,label,x,y,z){
+      const joint=new T.Bone();joint.name=(j?"右":"左")+label;joint.position.set(x,y,z);
+      parent.add(joint);bones.push(joint);return joint;
+    }
+    const folded=j?fingers:bone(wrist,"屈指掌节",-.008*side,-.124,.014);
+    const ends=j?tips:bone(folded,"屈指指端",0,-.061,.010);
+    const big=j?thumb:bone(wrist,"拇指",-.055*side,-.030,.016);
+    const index=bone(wrist,"结印掌节",-.008*side,-.124,.014),tip=bone(index,"结印指端",0,-.061,.010);
+    return {folded,ends,big,index,tip,normal:[bones.indexOf(folded),bones.indexOf(ends),bones.indexOf(big)],
+      sign:[bones.indexOf(index),bones.indexOf(tip),bones.indexOf(big)]};
+  }):null;
   let effectPalm=palm;
   if(!palm&&wrists[1]){
     effectPalm=new T.Object3D();effectPalm.name="施法掌心";effectPalm.position.set(0,-.105,.072);wrists[1].add(effectPalm);
@@ -135,6 +150,23 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     const fraction=bound(amount);
     lids.scale.y=1-.985*fraction;lids.position.z=.0016*fraction;
   }
+  // Shoe vertices rotate around the ankle, independently of shin pitch.
+  const ankleY=[-.675,0,-.675,-.651,-.735][hero];
+  const soleDepth=[.105,0,.099,.115,.10][hero];
+  const feet=hero===1?[]:legs.map((leg,j)=>{
+    let index=elastic?.sandals[j],ankle=index===undefined?null:bones[index];
+    if(!ankle){
+      ankle=new T.Bone();ankle.name=j?"右脚踝":"左脚踝";
+      ankle.position.y=ankleY-kneeY;joints[j+2].add(ankle);index=bones.length;bones.push(ankle);
+    }
+    return {leg,knee:joints[j+2],ankle,index,track:{}};
+  });
+  // Corners of the mouth carry the adjacent cheek as well as the lip ink.
+  // Expression therefore survives a three-quarter view and the same skin draw.
+  const smileBones=hero===1?[]:[-1,1].map(side=>{
+    const bone=new T.Bone();bone.name=side<0?"左颊":"右颊";head.add(bone);
+    const index=bones.length;bones.push(bone);return {bone,index,side};
+  });
   root.updateWorldMatrix(true,true);
   const skeleton=new T.Skeleton(bones);
   // Finger signs stay switchable, with their root attached to the moving forearm.
@@ -177,9 +209,15 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
         second=7+limb;
         if(elastic&&limb>=2&&mesh.userData.sandal){
           second=elastic.sandals[limb-2];w=1;
+        }else if(limb>=2&&!elastic&&feet.length&&local.y<ankleY+.055){
+          first=7+limb;second=feet[limb-2].index;w=ease((ankleY+.055-local.y)/.086);
         }else if(ribcage && limb<2 && geom.userData.handJoint){
           const finger=attr.castFinger?.getX(j)||0;
-          second=finger?fingerIndex+finger-1:wristIndex+limb;w=1;
+          if(finger&&sealHands){
+            const hand=sealHands[limb];
+            second=(attr.sealDigit.getX(j)?hand.sign:hand.normal)[finger-1];
+          }else second=finger?fingerIndex+finger-1:wristIndex+limb;
+          w=1;
         }
         else if(ribcage && limb<2 && attr.chestWeight && local.y<handY+.12){
           first=7+limb;second=wristIndex+limb;w=ease((handY+.12-local.y)/.085);
@@ -191,6 +229,12 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
       }else if(ribcage && bind===1){
         local.copy(point).applyMatrix4(hipRest);
         w=ease((local.y-.12)/.49);second=chestIndex;
+      }
+      if(bind===2&&geom.userData.expressionSurface&&smileBones.length){
+        const x=attr.position.getX(j),y=attr.position.getY(j),z=attr.position.getZ(j);
+        const cheek=smileBones[x<0?0:1];
+        w=ease((z-.073)/.087)*ease((.109-y)/.108)*ease((y+.095)/.077)*ease((Math.abs(x)+.014)/.097);
+        second=cheek.index;
       }
       if(coat>0){
         // Interpolate two short rotations across the cap. Blending the full
@@ -228,7 +272,89 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
   root.add(skin);skin.bind(skeleton);
   skin.boundingSphere=g.boundingSphere.clone();skin.boundingSphere.radius+=elastic?elastic.reach+.4:2.2;
   const ready=[[-.62,-.80],[-.68,-.87],[-.40,-1.02],[-.95,-.93],[-.60,-.69]][hero];
-  const travelFeet=[{},{}];
+  const direction=new T.Vector3(),rightFoot=new T.Vector3(),pole=new T.Vector3(),upFoot=new T.Vector3(),goal=new T.Vector3();
+  const hipInverse=new T.Matrix4(),axes=new T.Matrix4(),hingeTurn=new T.Quaternion(),shoeTurn=new T.Quaternion();
+  const lateral=new T.Vector3(1,0,0),shoeAngles=new T.Euler(0,0,0,"YXZ");
+  // Use the character's actual sole, including open sandals and thick boots.
+  // Eight rim samples and the centroid are baked once from the bind skin.
+  const calibration=new T.Matrix4(),worldPoint=new T.Vector3(),soleWorld=new T.Vector3();
+  for(const f of feet){
+    let low=Infinity;const sign=f===feet[0]?-1:1;
+    for(let i=0;i<g.attributes.position.count;i++){
+      if(Math.sign(g.attributes.position.getX(i))===sign)low=Math.min(low,g.attributes.position.getY(i));
+    }
+    f.contacts=Array.from({length:8},()=>new T.Vector3());
+    f.center=new T.Vector3();const scores=new Array(8).fill(-Infinity);let count=0;
+    calibration.copy(f.ankle.matrixWorld).invert();
+    for(let i=0;i<g.attributes.position.count;i++){
+      point.fromBufferAttribute(g.attributes.position,i);
+      if(Math.sign(point.x)!==sign||point.y>low+.012)continue;
+      point.applyMatrix4(calibration);f.center.add(point);count++;
+      for(let j=0;j<8;j++){
+        const heading=j*Math.PI/4,score=point.x*Math.sin(heading)+point.z*Math.cos(heading)-1.6*point.y;
+        if(score>scores[j]){scores[j]=score;f.contacts[j].copy(point);}
+      }
+    }
+    f.center.multiplyScalar(1/Math.max(1,count));
+  }
+  const stanceWidth=[.180,0,.160,.239,.192],restDepth=[.158,0,.070,.206,.127];
+  function plant(phase,w,action,ground,exhibit=false){
+    if(!feet.length)return;
+    if(elastic&&action?.kind==="skill"&&(action.skillIndex===0||action.skillIndex===2))return;
+    hip.updateWorldMatrix(true,false);body.updateWorldMatrix(true,false);
+    hipInverse.copy(hip.matrixWorld).invert();
+    const world=body.matrixWorld.elements,heading=Math.atan2(world[8],world[10]);
+    const bodyY=Math.hypot(world[4],world[5],world[6]),bodyZ=Math.hypot(world[8],world[9],world[10]);
+    const floor=body.parent.matrixWorld.elements[13],velocity=bound(w),stride=actorStrides[hero]/bodyZ;
+    const actionTime=action?bound(action.elapsed/action.windup):0;
+    const pushing=action?ease(actionTime/.64)*(1-ease((action.elapsed-action.windup)/Math.max(.04,action.recover))):0;
+    const walk=velocity*(1-.81*pushing);
+    for(let j=0;j<feet.length;j++){
+      const f=feet[j],side=j?1:-1,leg=f.leg,scale=leg.scale;
+      const track=footTrack(f.track,phase/(2*Math.PI)+j*.5,stride,hero===2?.57:.54,hero===0?.25:.225);
+      const pitch=track.roll*walk;
+      const toe=pitch>0?.208:.089;
+      const z=-side*restDepth[hero]*(1-walk)*(exhibit?1.22:1)+track.z*walk;
+      goal.set(side*(stanceWidth[hero]+.020*pushing+.014*(1-walk)),0,z).applyMatrix4(body.matrixWorld);
+      const gx=goal.x,gz=goal.z,y=ground?ground(gx,gz):floor;
+      // Approximate slope along travel with a single extra height sample. The
+      // ankle is lifted as the sole pivots from the heel onto the toe.
+      const grade=ground?Math.atan2(ground(goal.x+Math.sin(heading)*.18,goal.z+Math.cos(heading)*.18)-y,.18):0;
+      goal.y=y+.012+bodyY*(soleDepth*scale.y*Math.cos(pitch)+toe*Math.abs(Math.sin(pitch))+track.lift*walk);
+      goal.applyMatrix4(hipInverse);direction.subVectors(goal,leg.position);
+      const dist=Math.max(.001,direction.length());direction.multiplyScalar(1/dist);
+      const thigh=-kneeY*scale.y,lower=(kneeY-ankleY)*scale.y,lowerZ=(kneeY-ankleY)*scale.z;
+      // Physical segment length after the model's non-uniform trouser scaling.
+      const delta=lower*lower-lowerZ*lowerZ,b=thigh*lower,c=thigh*thigh+lowerZ*lowerZ-dist*dist;
+      const cosine=Math.max(-.98,Math.min(.99998,-c/(b+Math.sqrt(Math.max(.00001,b*b-delta*c)))));
+      const bend=Math.acos(cosine),offset=Math.atan2(lowerZ*Math.sin(bend),thigh+lower*cosine);
+      pole.set(side*.105,0,1);pole.addScaledVector(direction,-pole.dot(direction)).normalize();
+      rightFoot.crossVectors(pole,direction).normalize();upFoot.copy(direction).negate();
+      leg.quaternion.setFromRotationMatrix(axes.makeBasis(rightFoot,upFoot,pole));
+      leg.quaternion.multiply(hingeTurn.setFromAxisAngle(lateral,-offset));f.knee.rotation.set(bend,0,0);
+      f.ankle.position.y=ankleY-kneeY;f.knee.position.y=kneeY;
+      // Undo the accumulated hip and shin swing before adding sole roll.
+      shoeAngles.set(pitch-grade,heading+side*.084*(1-.74*walk),0,"YXZ");
+      shoeTurn.setFromEuler(shoeAngles);
+      f.ankle.quaternion.copy(f.knee.getWorldQuaternion(hingeTurn).invert()).multiply(shoeTurn);
+      f.ankle.updateWorldMatrix(true,false);
+      let low=Infinity;
+      for(const sample of f.contacts){
+        worldPoint.copy(sample).applyMatrix4(f.ankle.matrixWorld);
+        low=Math.min(low,worldPoint.y+(worldPoint.z-gz)*(-Math.cos(heading)*Math.tan(grade))-(worldPoint.x-gx)*Math.sin(heading)*Math.tan(grade));
+      }
+      soleWorld.copy(f.center).applyMatrix4(f.ankle.matrixWorld);
+      const expectedX=gx+bodyZ*(Math.cos(heading)*f.center.x*scale.x+Math.sin(heading)*f.center.z*scale.z);
+      const expectedZ=gz+bodyZ*(-Math.sin(heading)*f.center.x*scale.x+Math.cos(heading)*f.center.z*scale.z);
+      const dx=expectedX-soleWorld.x,dy=y+.010+bodyY*track.lift*walk-low,dz=expectedZ-soleWorld.z;
+      // A rotated boot inherits its trousers' non-uniform scale. Correct the
+      // last few millimetres in hip space so heel strike uses the drawn sole.
+      const m=hipInverse.elements;
+      leg.position.x+=m[0]*dx+m[4]*dy+m[8]*dz;
+      leg.position.y+=m[1]*dx+m[5]*dy+m[9]*dz;
+      leg.position.z+=m[2]*dx+m[6]*dy+m[10]*dz;
+    }
+  }
   const sockets=arms.map(arm=>arm.position.clone()),axis=new T.Vector3(),pivot=new T.Vector3(0,.23,0);
   const neutral=new T.Quaternion();
   const palmFrame=new T.Quaternion(),desiredPalm=new T.Quaternion(),basis=new T.Matrix4();
@@ -259,6 +385,12 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
       fingers.rotation.x=-1.24*(1-opening)-(hero===0?.26*opening:0);tips.rotation.x=-1.32*(1-opening)-(hero===0?.40*opening:0);
       thumb.rotation.set(0,-.36*opening,-.95*opening);
     }
+    if(sealHands){
+      sealHands[0].folded.rotation.x=-1.24;sealHands[0].ends.rotation.x=-1.32;
+      for(const hand of sealHands){
+        hand.index.quaternion.copy(hand.folded.quaternion);hand.tip.quaternion.copy(hand.ends.quaternion);
+      }
+    }
     const turn=(hero===3?.36:hero===4?.28:hero===0?.23:.19)*(twoHands?.42:1);
     ribcage.rotation.set(.017*step-.033*coil+.046*release,
       -.11*beat*step+turn*(.63*coil-release),.021*beat*step+.024*release);
@@ -277,6 +409,35 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
       const active=j||twoHands?1:.30;
       wrists[j].rotation.set(-.065*coil*active+(j ? .96*opening : 0),side*(.19+.12*coil*active-.61*release*active),
         side*(.034+.049*coil*active-.035*release));
+    }
+  }
+  const elbowsOut=new T.Vector3(),elbowSite=new T.Vector3(),wristSite=new T.Vector3(),fore=new T.Vector3(),down=new T.Vector3(0,-1,0);
+  const armTurn=new T.Quaternion(),foreTurn=new T.Quaternion(),handTurn=new T.Quaternion();
+  function cloneSeal(amount){
+    if(!sealHands||amount<=0)return;
+    for(let j=0;j<2;j++){
+      const side=j?1:-1,arm=arms[j],elbow=joints[j],wrist=wrists[j],digit=sealHands[j];
+      wristSite.set(j?.047:-.140,j?.508:.663,j?.338:.378);
+      fore.subVectors(wristSite,arm.position);
+      const distance=fore.length(),first=-elbowY,second=wrist.position.length();
+      fore.divideScalar(distance);
+      const along=(first*first-second*second+distance*distance)/(2*distance);
+      elbowsOut.set(side*.70,-.76,.05);elbowsOut.addScaledVector(fore,-elbowsOut.dot(fore)).normalize();
+      elbowSite.copy(fore).multiplyScalar(along).addScaledVector(elbowsOut,Math.sqrt(Math.max(0,first*first-along*along)));
+      armTurn.setFromUnitVectors(down,axis.copy(elbowSite).normalize());
+      fore.subVectors(wristSite,arm.position).sub(elbowSite).normalize();
+      foreTurn.setFromUnitVectors(axis.copy(wrist.position).normalize(),fore);
+      arm.quaternion.slerp(armTurn,amount);
+      elbow.quaternion.slerp(handTurn.copy(armTurn).invert().multiply(foreTurn),amount);
+      fingerAxis.set(j?.045:-.994,j?-.995:-.108,j?-.072:-.026).normalize();
+      palmNormal.set(j?-.32:.09,j?.012:-.73,j?.95:.68);
+      palmNormal.addScaledVector(fingerAxis,-fingerAxis.dot(palmNormal)).normalize();
+      acrossHand.crossVectors(fingerAxis,palmNormal).normalize();
+      handTurn.setFromRotationMatrix(basis.makeBasis(acrossHand,fingerAxis,palmNormal));
+      wrist.quaternion.slerp(foreTurn.invert().multiply(handTurn),amount);
+      digit.index.rotation.x*=1-.98*amount;digit.tip.rotation.x*=1-.97*amount;
+      digit.big.rotation.z+=side*.30*amount;
+      shoulders[j].quaternion.slerpQuaternions(neutral,arm.quaternion,.5);
     }
   }
   function pose(phase,weight,action,clock){
@@ -302,22 +463,21 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
       left=hero===1||hero===3&&action.skillIndex===2?.78:.35;
       stance=fade;
     }
+    const breath=Number.isFinite(clock)?Math.sin(clock*2.18+hero):0;
+    for(const cheek of smileBones){
+      const open=hero===4?.50+.16*breath+release*.70:hero===0?.08+.18*breath+release*.57:hero===2?.27+.16*breath-.25*coil:.09-.31*coil;
+      cheek.bone.position.set(cheek.side*.016*open,(cheek.side>0&&hero===2?1.5:1)*.016*open-.010*coil,.004*open);
+    }
     joints[0].rotation.set(ready[0]+beat*w*.17-coil*left*.72+release*left*.56,0,-.08);
     joints[1].rotation.set(ready[1]-beat*w*.17-coil*right*.78+release*right*.73,0,.08);
     elastic?.reset(action?.kind==="skill"&&(action.skillIndex===0||action.skillIndex===2));
     if(ribcage)upperMotion(beat,w,action,coil,release);
-    for(let side=0;side<2;side++){
-      const hinge=joints[side+2], leg=legs[side];
-      const restKnee=.09+(side?.17:.13)*stance;
-      hinge.rotation.set(restKnee,0,0);
-      if(hero===1 || !w)continue;
-      const track=footTrack(travelFeet[side],phase/(Math.PI*2)+side*.5,actorStrides[hero],.52,.225);
-      const mix=w*(1-stance*.83);
-      const upper=-kneeY,lower=.39;
-      bendLeg(track,.68-track.lift,track.z*.87,upper,lower);
-      leg.rotation.x+=(track.hip-leg.rotation.x)*mix;
-      hinge.rotation.x+=(track.knee-restKnee)*mix;
+    if(hero!==1)for(let j=0;j<2;j++){
+      const side=j?1:-1,carry=Math.cos(phase-.44)*side;
+      const running=hero===0?-.32-.18*carry:hero===2?-.68-.22*carry:-1.02-.33*carry;
+      const joint=joints[j];joint.rotation.x+=(running-joint.rotation.x)*w*(1-stance);
     }
+
   }
-  return {pose,joints,skin,palm,effectPalm,facePalm,setBlink:lids?setBlink:null,brace:elastic?.brace,strike:elastic?.strike,knuckles:elastic?.knuckles,dispose(){skeleton.dispose();}};
+  return {pose,plant,feet,cloneSeal,joints,skin,palm,effectPalm,facePalm,setBlink:lids?setBlink:null,brace:elastic?.brace,strike:elastic?.strike,knuckles:elastic?.knuckles,dispose(){skeleton.dispose();}};
 }

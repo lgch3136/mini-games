@@ -76,17 +76,21 @@ export function bindImpact(shader,material){
 // The two strongest local lights share uniforms across opaque receivers in this match.
 // All receivers evaluate the same two finite lights; no extra shadow maps or render targets.
 export const spellVertex = `
-uniform vec4 spellPointA,spellPointB;
+uniform vec4 spellPointA,spellPointB,spellSpanA,spellSpanB;
 uniform vec3 spellTintA,spellTintB;
-vec3 lightAtSurface(vec3 p,vec3 n,vec4 source,vec3 tint){
+vec3 lightAtSurface(vec3 p,vec3 n,vec4 source,vec4 span,vec3 tint){
   if(source.w<=0.)return vec3(0.);
-  vec3 d=source.xyz-p;float scaled=dot(d,d)*source.w;
+  // For a released beam, evaluate the closest point on its visible line.
+  // A hand, orb or muzzle flash has a zero span and uses the identical path.
+  vec3 ray=p-source.xyz;
+  vec3 d=span.xyz*clamp(dot(ray,span.xyz)*span.w,0.,1.)-ray;
+  float scaled=dot(d,d)*source.w;
   if(scaled>=1.)return vec3(0.);
   float fall=max(0.,1.-scaled);float facing=dot(n,d)*inversesqrt(max(dot(d,d),.025));
-  return tint*(fall*fall)*(.08+.92*smoothstep(-.24,.84,facing))/(.57+1.46*scaled);
+  return tint*(fall*fall)*(.045+.955*smoothstep(-.20,.83,facing))/(.65+1.05*scaled);
 }
 vec3 spellAt(vec3 p,vec3 n){
-  return lightAtSurface(p,n,spellPointA,spellTintA)+lightAtSurface(p,n,spellPointB,spellTintB);
+  return lightAtSurface(p,n,spellPointA,spellSpanA,spellTintA)+lightAtSurface(p,n,spellPointB,spellSpanB,spellTintB);
 }`;
 
 export function bindLitSurface(shader,field,skinned=false){
@@ -100,7 +104,9 @@ export function bindLitSurface(shader,field,skinned=false){
   shader.fragmentShader=spellVertex+"\nvarying vec3 spellWorld,spellNormal;\n"+shader.fragmentShader.replace(
     "#include <tonemapping_fragment>",`
     vec3 localCast=spellAt(spellWorld,normalize(spellNormal));
-    gl_FragColor.rgb+=localCast*(vec3(.115)+.73*sqrt(max(gl_FragColor.rgb,vec3(0.))));
+    vec3 albedo=max(gl_FragColor.rgb,vec3(0.));
+    vec3 reflectance=vec3(.085)+.88*sqrt(albedo);
+    gl_FragColor.rgb+=localCast*reflectance;
     #include <tonemapping_fragment>`);
 
 }
@@ -115,7 +121,8 @@ const strokes=[[vortex,mist,wind],[pressure,bamboo,doorPink],[azure,barrier,viol
 export function spellTint(hero,slot){return strokes[hero]?.[slot]??null;}
 export function battleLight(T,height){
   const points=[new T.Vector4(),new T.Vector4()],tints=[new T.Vector3(),new T.Vector3()];
-  const uniforms={spellPointA:{value:points[0]},spellPointB:{value:points[1]},
+  const spans=[new T.Vector4(),new T.Vector4()];
+  const uniforms={spellSpanA:{value:spans[0]},spellSpanB:{value:spans[1]},spellPointA:{value:points[0]},spellPointB:{value:points[1]},
     spellTintA:{value:tints[0]},spellTintB:{value:tints[1]}};
   const pulses=Array.from({length:14},()=>({end:-1})),winners=[{},{}];
   const muzzle=new T.Vector3();
@@ -123,7 +130,7 @@ export function battleLight(T,height){
   function pulse(x,z,y,radius,ink,strength,time,length){
     if(!Number.isFinite(x+z))return;
     const p=pulses[cursor++%pulses.length];
-    Object.assign(p,{x,z,y:height(x,z)+y,radius,ink,strength,start:time,end:time+length,travel:false,follow:null});
+    Object.assign(p,{x,z,y:height(x,z)+y,radius,ink,strength,start:time,end:time+length,travel:false,beam:false,follow:null});
     return p;
   }
   function reset(){cursor=last=0;lastTime=-1;for(const p of pulses)p.end=-1;for(const p of points)p.w=0;}
@@ -149,14 +156,14 @@ export function battleLight(T,height){
         const socket=movingLine?muzzleOf?.(e.source):null;
         if(socket){
           socket.getWorldPosition(muzzle);
-          const wake=pulse(muzzle.x,muzzle.z,muzzle.y-height(muzzle.x,muzzle.z),e.hero===3?3.35:2.75,ink,e.hero===3?1.65:.89,time,e.hero===3?.52:.25);
+          const wake=pulse(muzzle.x,muzzle.z,muzzle.y-height(muzzle.x,muzzle.z),2.75,ink,e.hero===3?1.65:.89,time,e.hero===3?.52:.25);
           if(wake&&Number.isFinite(e.targetX+e.targetZ)){
-            wake.travel=true;wake.dx=e.targetX-muzzle.x;wake.dz=e.targetZ-muzzle.z;
+            wake.beam=e.hero===3&&slot===2;wake.travel=!wake.beam;wake.dx=e.targetX-muzzle.x;wake.dz=e.targetZ-muzzle.z;
             wake.dy=height(e.targetX,e.targetZ)+.89-muzzle.y;
           }
         }else if(e.hero===0&&slot===0&&muzzleOf?.(e.source)){
           const socket=muzzleOf(e.source);socket.getWorldPosition(muzzle);
-          const glow=pulse(muzzle.x,muzzle.z,muzzle.y-height(muzzle.x,muzzle.z),1.76,ink,1.04,time,.36);
+          const glow=pulse(muzzle.x,muzzle.z,muzzle.y-height(muzzle.x,muzzle.z),2.10,ink,1.24,time,.36);
           if(glow)glow.follow=e.source;
         }else if(e.hero!==4){
           pulse(e.x+(line?Math.sin(f)*1.12:0),e.z+(line?Math.cos(f)*1.12:0),1.05,
@@ -169,18 +176,23 @@ export function battleLight(T,height){
       }
     }
     winners[0].score=winners[1].score=0;
-    function consider(x,y,z,radius,ink,strength){
-      const dx=x-centre.x,dz=z-centre.z;
+    function consider(x,y,z,radius,ink,strength,sx=0,sy=0,sz=0){
+      const along=Math.max(0,Math.min(1,((centre.x-x)*sx+(centre.z-z)*sz)/Math.max(.001,sx*sx+sz*sz)));
+      const dx=x+sx*along-centre.x,dz=z+sz*along-centre.z;
       const score=strength/(1+.012*(dx*dx+dz*dz));if(score<=winners[1].score)return;
       let target=winners[1];
       if(score>winners[0].score){winners[1]=winners[0];winners[0]=target;}
-      Object.assign(target,{score,x,y,z,radius,ink,strength});
+      Object.assign(target,{score,x,y,z,radius,ink,strength,sx,sy,sz});
     }
     for(const p of pulses)if(p.end>time){
       const u=(time-p.start)/(p.end-p.start);
       if(p.follow!==null){
         const hand=muzzleOf?.(p.follow);if(!hand)continue;
         hand.getWorldPosition(muzzle);consider(muzzle.x,muzzle.y,muzzle.z,p.radius,p.ink,p.strength*(1-u*u));
+      }else if(p.beam){
+        const t=T.MathUtils.smoothstep(u,.31,.96),remaining=1-t;
+        consider(p.x+t*p.dx,p.y+t*p.dy,p.z+t*p.dz,p.radius,p.ink,p.strength*(1-u*u),
+          remaining*p.dx,remaining*p.dy,remaining*p.dz);
       }else if(p.travel){
         // Both the light and the visible pressure front use the same eased travel.
         const front=1-(1-u)*(1-u),fall=Math.max(0,1-u*u);
@@ -200,7 +212,17 @@ export function battleLight(T,height){
         const ink=spellTint(u.hero,a.skillIndex);if(!ink)continue;
         const handCast=u.hero!==4;
         const socket=handCast?muzzleOf?.(u.id):null;
-        if(socket){socket.getWorldPosition(muzzle);consider(muzzle.x,muzzle.y,muzzle.z,u.hero===0&&a.skillIndex===0?1.43:a.skillIndex===2?2.45:1.90,ink,(.10+.95*amt*amt));continue;}
+        if(socket){
+          socket.getWorldPosition(muzzle);
+          const strength=.08+1.22*amt*amt;
+          if(u.hero===2&&a.skillIndex===2){
+            const gap=.09+.36*(1-amt);
+            const nx=Math.cos(f)*gap,nz=-Math.sin(f)*gap;
+            consider(muzzle.x-nx,muzzle.y+.045,muzzle.z-nz,2.05,azure,.89*strength);
+            consider(muzzle.x+nx,muzzle.y-.025,muzzle.z+nz,1.90,doorPink,.83*strength);
+          }else consider(muzzle.x,muzzle.y,muzzle.z,u.hero===0&&a.skillIndex===0?1.87:a.skillIndex===2?2.75:2.10,ink,strength);
+          continue;
+        }
         if((u.hero===3||u.hero===1)&&a.skillIndex===0)continue;
         const x=u.x+Math.sin(f)*.62,z=u.z+Math.cos(f)*.62;
         consider(x,height(x,z)+1.17,z,u.hero===0&&a.skillIndex===0?1.43:a.skillIndex===2?2.45:1.90,ink,(.10+.95*amt*amt));
@@ -220,6 +242,8 @@ export function battleLight(T,height){
     for(let i=0;i<2;i++){
       const win=winners[i];if(win.score<.012){points[i].w=0;continue;}
       points[i].set(win.x,win.y,win.z,1/(win.radius*win.radius));
+      const len=win.sx*win.sx+win.sy*win.sy+win.sz*win.sz;
+      spans[i].set(win.sx,win.sy,win.sz,len>1e-6?1/len:0);
       tints[i].set(win.ink[0]*win.strength,win.ink[1]*win.strength,win.ink[2]*win.strength);
     }
   }
