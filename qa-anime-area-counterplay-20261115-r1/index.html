@@ -471,43 +471,6 @@ body:has(#menu:not(.hidden)) #field-recall,body:has(#end:not(.hidden)) #field-re
 #choices .selected .roster-window{border-color:#d4be85}
 </style><style>
 :root{--draft-art:url("./assets/study-cast.webp")}
-#menu .draft-panel{width:min(91vw,840px);max-height:94dvh;padding:clamp(12px,2.4vw,28px);border-radius:14px;scrollbar-width:thin}
-.draft-heading,.draft-launch{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#menu .draft-heading h2{margin:0;font-size:clamp(20px,3vw,34px);line-height:1.14;letter-spacing:.04em}
-.draft-heading span{color:#b3c6c2;font-size:clamp(10px,1.4vw,12px)}
-#menu #choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1vw,10px);margin:14px 0 8px}
-#menu #choices button{min-height:0;display:flex;align-items:center;gap:5px;padding:4px 3px 5px;border-radius:6px;border-width:1px;border-top-width:2px}
-#menu #choices button.selected{border-color:#e0c88e;background:#395053;box-shadow:0 0 0 1px #cfae716b}
-#menu #choices .roster-window{height:clamp(38px,7vw,72px);background:transparent;border:0}
-#menu #choices .roster-window i{width:auto;aspect-ratio:4/5;max-width:100%;border-radius:3px}
-.roster-window i{background-position-y:center!important}
-#menu #choices b{font-size:clamp(10px,1.7vw,14px);line-height:1.16;text-align:center;white-space:nowrap}
-#menu #choices button>em,#menu #choices button>span:last-child{display:none}
-.draft-showcase{display:grid;grid-template-columns:minmax(120px,.83fr) 1fr;align-items:center;isolation:isolate;position:relative;
- min-height:126px;background:radial-gradient(ellipse at 23% 70%,#55777366,transparent 48%),linear-gradient(115deg,#294750,#263e47 60%,#263c43);
- border-block:1px solid #a0b0a050}
-.draft-stage{position:relative;display:grid;place-items:center;height:clamp(150px,27vh,220px);overflow:hidden}
-.draft-stage:before{content:"";position:absolute;bottom:7%;left:16%;width:68%;height:13%;border-radius:50%;
- background:radial-gradient(ellipse,#a1b09a42 30%,#70887f63 68%,#344d50 73%,#a4ae8b80 77%,transparent 80%)}
-
-.draft-skills{padding:13px 14px 13px 4px}.draft-skills small{color:#dbbf85;font-size:12px;letter-spacing:.06em}
-#menu .draft-skills h3{font-size:clamp(22px,3.7vw,37px);line-height:1.12;margin:6px 0 11px;color:#f1edda}
-#menu .draft-skills p{margin:5px 0;color:#d9e2da;font-size:clamp(11px,1.7vw,15px);line-height:1.55}
-#menu #draft-play{color:#afc3c0;max-width:28em;font-size:clamp(10px,1.5vw,13px)}
-.draft-launch{justify-content:flex-start;flex-wrap:wrap;margin-top:13px}.draft-launch .opening-study{margin:0;white-space:nowrap}
-#menu .draft-launch .primary{margin-left:auto;padding:10px 22px;min-height:40px;white-space:nowrap}
-.draft-help{margin-top:10px;font-size:12px;color:#aec3bc}.draft-help summary{width:fit-content;cursor:pointer;color:#bed0c7}
-#menu .draft-help p,#menu .draft-help small{font-size:12px;line-height:1.54}
-@media(max-width:545px){#menu .draft-panel{width:96vw}.draft-heading span{font-size:9px}#menu .draft-launch{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#menu .draft-launch .primary{grid-column:1/-1;width:100%}.draft-launch .opening-study select{width:100%;min-width:0}
-.draft-showcase{grid-template-columns:42% 58%}.draft-skills{padding-inline:2px 8px}}
-@media(max-height:470px) and (orientation:landscape){#menu .draft-panel{padding:8px 14px;width:min(93vw,760px)}#menu #choices{margin:4px 0;gap:5px}
-#menu .draft-heading h2{font-size:19px}#menu #choices button{flex-direction:row;justify-content:center;gap:5px;padding:2px}
-#menu #choices .roster-window{height:31px;width:25px}#menu #choices b{font-size:10px}
-.draft-showcase{min-height:84px;grid-template-columns:.67fr 1fr}.draft-stage{height:clamp(88px,29vh,130px)}
-#menu .draft-skills h3{font-size:21px;margin:3px 0}.draft-skills{padding-block:3px}
-.draft-launch,.draft-help{margin-top:4px}#menu .draft-launch .primary{padding:5px 15px;min-height:34px}}
-
 #bottom .skills .skill-slot {
   position:absolute; width:53px; height:53px; pointer-events:none;
 }
@@ -608,182 +571,32 @@ body:has(#field-stock:not([hidden]),#field-scoreboard[open]) #field-defeat{visib
 @media(max-width:540px){#field-stock{padding:8px}.armory-grid{grid-template-columns:1.08fr 1fr;gap:4px}#armory-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.armory-detail{padding:7px}.armory-product i{width:32px;height:32px}.armory-product b{font-size:14px}#armory-stats{font-size:11px}#armory-tabs button{font-size:11px}#armory-bag button{font-size:9px}}
 @media(max-height:450px){#armory-list{max-height:31dvh}.armory-product i{width:30px;height:30px}#armory-bag button{display:flex;align-items:center;justify-content:center;min-height:26px}.armory-detail{padding-block:3px}#armory-stats{margin:3px 0}}
  
-#menu {
-  --ivory:#f8edd6; --brass:#e6c68f; --hero-tint:#edc479;
-  padding:0; box-sizing:border-box; color:var(--ivory); background:#0b1522;
-}
-#menu #selection-chart {display:none}
-#menu .draft-panel {
-  position:relative; isolation:isolate; width:100%; max-width:1480px; height:100%; max-height:100%;
-  margin:auto; padding:0; border:0; border-radius:0; box-shadow:none;
-  display:grid; grid-template-columns:minmax(0,1fr);
-  grid-template-rows:clamp(42px,8vh,69px) minmax(190px,1fr) auto auto auto;
-  gap:0; overflow:auto; background:#0e1a25; text-align:left;
-}
-#menu .draft-heading {
-  grid-row:1;grid-column:1; display:flex;align-items:center;justify-content:space-between;
-  margin:0;padding:0 clamp(17px,4.3vw,68px);border:0;border-bottom:1px solid #b8a37d46;
-  background:linear-gradient(100deg,#142535,#101b28 65%,#192b35);color:var(--ivory);
-}
-#menu .draft-heading h2 {display:flex;align-items:center;gap:15px;margin:0;color:#f3e5c7;font:600 clamp(18px,2.5vw,28px)/1.1 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.10em}
-#menu .draft-heading h2::before {content:""; width:15px;height:15px;display:block;transform:rotate(45deg);border:1px solid #daba7d;background:linear-gradient(135deg,transparent 38%,#edd7af 39% 46%,transparent 47%),linear-gradient(45deg,transparent 38%,#b39463 39% 45%,transparent 46%);box-shadow:0 0 0 3px #101d29,0 0 0 4px #8d795771}
-#menu .draft-heading span {color:#c5c6bc;letter-spacing:.09em;font-size:clamp(10px,1.4vw,13px)}
-#menu .draft-showcase {position:relative; grid-column:1; grid-row:2;display:block;min-width:0;min-height:0;margin:0;border:none;border-radius:0;isolation:isolate;overflow:hidden;background:#142636}
-#menu .draft-stage {position:absolute;inset:0;height:100%;min-height:0;overflow:hidden;cursor:grab;isolation:isolate;touch-action:none;background:radial-gradient(ellipse at 64% 64%,#416071,#101d2c 75%)}
-#menu .draft-stage:before {display:none} #menu .draft-stage:active{cursor:grabbing}
-#menu .draft-stage:focus-visible {outline:2px solid var(--brass);outline-offset:-2px}
-#draft-stage #world {position:absolute!important;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-
-
-#menu .orbit-hint {position:absolute;bottom:5%;left:66%;transform:translateX(-50%);z-index:2;white-space:nowrap;letter-spacing:.12em;color:#d2d8ce;font:10px/1.4 system-ui;background:#101e28aa;border:1px solid #b1b09940;border-radius:12px;padding:3px 10px;pointer-events:none}
-#menu .draft-skills {position:absolute;z-index:2;left:clamp(18px,5vw,95px);top:50%;transform:translateY(-50%);width:32%;max-width:410px;min-width:0;padding:0;background:none;pointer-events:none}
-#menu #draft-role {display:flex;align-items:center;gap:8px;color:var(--hero-tint);letter-spacing:.13em;font:600 clamp(11px,1.48vw,16px)/1.4 system-ui}
-#menu #draft-role:before {content:"";width:24px;height:1px;background:var(--hero-tint)}
-#menu .draft-skills h3 {font:650 clamp(36px,5.8vw,82px)/1.17 "Songti SC","Noto Serif CJK SC","Songti TC",serif;letter-spacing:.035em;margin:.18em 0 .24em;color:#fff1d9;text-shadow:0 3px 18px #091524b0}
-#menu .draft-skills h3.long {font-size:clamp(28px,4.1vw,61px)}
-#menu #draft-play {margin:0 0 1.55em;line-height:1.75;font-size:clamp(11px,1.35vw,14px);color:#d4dedc;max-width:22em;letter-spacing:.025em}
-#menu #draft-kit {display:flex;gap:clamp(8px,1.5vw,17px);align-items:flex-start;margin:1.1em 0 0}
-#menu .rehearse {pointer-events:auto;display:grid;position:relative;justify-items:center;align-content:start;gap:6px;max-width:5.1em;min-width:3em;min-height:0;padding:0;background:none;border:0;box-shadow:none;border-radius:4px;color:#dce5df;font:500 clamp(10px,1.35vw,13px)/1.3 system-ui;white-space:normal}
-#menu .rehearse .skill-seal {display:block;position:relative;width:clamp(33px,4.8vw,55px);aspect-ratio:1;background-image:url("./assets/canyon-glyphs.webp");background-size:400% 400%;border:1px solid #ceb88a88;border-radius:9px;box-shadow:inset 0 0 0 2px #0a17219f,0 3px 7px #06121bbf}
-#menu .rehearse kbd {position:absolute;right:-4px;bottom:-3px;display:grid;place-items:center;left:auto;top:auto;transform:none;width:1.4em;height:1.4em;margin:0;color:#f3e3c5;border:1px solid #a89370;border-radius:3px;background:#182936;font:9px/1 Georgia,serif}
-#menu .rehearse:hover .skill-seal,#menu .rehearse:focus-visible .skill-seal,#menu .rehearse[aria-pressed="true"] .skill-seal {border-color:var(--hero-tint);box-shadow:0 0 0 2px #18242f,0 0 0 3px var(--hero-tint)}
-#menu #choices {grid-column:1;grid-row:3;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.1vw,15px);align-items:stretch;margin:0;padding:clamp(7px,1.5vh,14px) clamp(12px,4.3vw,68px);overflow:visible;border:0;border-top:1px solid #a293742e;background:linear-gradient(#142632,#101d28)}
-#menu #choices button {position:relative;width:100%;min-width:0;min-height:0;display:grid;grid-template-columns:clamp(30px,5.7vw,68px) minmax(0,1fr);align-items:center;gap:7px;text-align:left;padding:0 5px 0 0;color:#b5c5c7;background:linear-gradient(105deg,#323c4d,#232c3a 83%);border:1px solid #93a7a13e;border-radius:3px;box-shadow:none;overflow:hidden}
-#menu #choices button.selected {border-color:var(--hero-tint);color:#fff0d2;background:linear-gradient(105deg,#504550,#303747 80%);box-shadow:inset 0 -2px 0 var(--hero-tint)}
-#menu #choices button:hover {border-color:#ccbc9b}
-#menu #choices b {min-width:0;justify-self:start;line-height:1.3;font-size:clamp(10px,1.35vw,15px);font-weight:620;color:inherit;white-space:normal}
-#menu #choices button em,#menu #choices button>span:last-child {display:none}
-#menu #choices .roster-window {display:block;flex:none;width:100%;height:auto;aspect-ratio:1.05;max-width:none;max-height:none;border:0;border-radius:0;filter:saturate(.86);background:transparent}
-#menu #choices .roster-window i {width:100%;height:100%;max-width:none;background-image:var(--draft-art);background-size:500% 100%;background-position-y:center}
-#menu #choices .selected .roster-window {filter:none}
-#menu .draft-launch {grid-row:4;grid-column:1;display:flex;align-items:center;gap:clamp(11px,3vw,46px);margin:0;padding:7px clamp(12px,4.3vw,68px);border:0;border-top:1px solid #a7a08537;background:#0f1d28}
-#menu .draft-launch .opening-study {display:flex;align-items:center;gap:8px;color:#c6c9bd;font-size:12px;white-space:nowrap;margin:0}
-#menu .draft-launch select {color:#f0e8d6;background:#182c39;border:1px solid #75868478;border-radius:4px;padding:6px 8px}
-#menu .draft-launch .primary {margin:0 0 0 auto;width:auto;min-width:clamp(138px,21vw,234px);min-height:40px;padding:9px 20px;border:1px solid #e7d1a5;border-radius:3px;color:#292d30;background:linear-gradient(170deg,#ffedc4,#e1bd7c 68%,#bd965f);font:650 clamp(15px,2vw,22px)/1.15 "Songti SC",serif;letter-spacing:.12em;box-shadow:inset 0 0 0 2px #b0905b4a}
-#menu .draft-help {grid-column:1;grid-row:5;margin:0;padding:1px clamp(12px,4.3vw,68px) 4px;max-height:31vh;overflow:auto;background:#0f1d28;color:#a0b4b4;font-size:10px}
-#menu .draft-help summary {color:#9dacad}
-@media (max-width:600px) and (orientation:portrait) {
-  #menu .draft-panel{grid-template-rows:47px minmax(263px,1fr) auto auto auto}
-  #menu .draft-heading{padding:0 17px} #menu .draft-heading h2{font-size:20px;gap:12px}
-  #menu .draft-showcase{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(128px,1fr) auto}
-  #menu .draft-stage{position:relative;inset:auto;grid-row:1;height:100%}
-  #menu .orbit-hint{left:50%;bottom:3%;font-size:9px}
-  #menu .draft-skills{position:static;transform:none;width:auto;max-width:none;grid-row:2;padding:9px 15px 10px;display:grid;grid-template-columns:minmax(112px,.84fr) minmax(0,1.16fr);align-items:center;gap:2px 8px;background:linear-gradient(110deg,#172a36,#11212e);border-top:1px solid #9c997845}
-  #menu #draft-role{grid-column:1;grid-row:1;font-size:9px;gap:5px}#menu #draft-role:before{width:12px}
-  #menu .draft-skills h3,#menu .draft-skills h3.long{grid-row:2;grid-column:1;font-size:clamp(22px,6.6vw,34px);margin:0;line-height:1.13}
-  #menu .draft-skills h3.long{font-size:clamp(17px,4.8vw,25px)}
-  #menu #draft-kit{grid-column:2;grid-row:1/3;margin:0;justify-content:space-around;gap:4px}
-  #menu .rehearse{font-size:9px;gap:4px;max-width:5em}#menu .rehearse .skill-seal{width:31px;border-radius:6px}
-  #menu #draft-play{grid-row:3;grid-column:1/-1;font-size:10px;line-height:1.45;margin:4px 0 0;max-width:none}
-  #menu #choices {gap:5px;padding:7px 10px}
-  #menu #choices button {width:100%;max-width:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;padding:0 0 3px}
-  #menu #choices .roster-window{width:min(100%,42px);aspect-ratio:1.11}
-  #menu #choices b{font-size:9px;white-space:nowrap;text-align:center}
-  #menu .draft-launch{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:7px 12px}
-  #menu .draft-launch .opening-study{font-size:10px;gap:4px} #menu .draft-launch select{min-width:0;flex:1;padding:3px 2px;font-size:11px}
-  #menu .draft-launch .primary {width:100%;margin:0;grid-column:1/-1;min-height:38px}
-  #menu .draft-help{padding:1px 12px 4px}
-}
-@media(max-height:480px) and (orientation:landscape) {
-  #menu .draft-panel{grid-template-rows:32px minmax(136px,1fr) auto auto auto}#menu .draft-heading h2{font-size:17px}
-  #menu .draft-skills h3,#menu .draft-skills h3.long{font-size:28px;margin:0}
-  #menu #draft-play{font-size:10px;line-height:1.35;margin:3px 0}#menu #draft-kit{margin:5px 0 0}
-  #menu .rehearse{font-size:9px;gap:2px}#menu .rehearse .skill-seal{width:24px}#menu #choices{padding-block:3px}
-  #menu #choices button{grid-template-columns:27px 1fr}#menu #choices b{font-size:10px}
-  #menu .draft-launch{padding-block:3px}#menu .draft-launch .primary{min-height:27px;padding-block:4px}
-}
-
-.music-credit{font:11px/1.55 system-ui;color:#c9c5ad;margin:5px 0;max-width:31em}.music-credit a{color:#efce91;text-decoration:underline}#battle-options .music-credit{grid-column:1/-1;padding:5px 7px;text-align:left}#menu .draft-panel{max-width:1700px;grid-template-columns:clamp(143px,18.6vw,247px) minmax(0,1fr) clamp(214px,25.4vw,338px);grid-template-rows:clamp(40px,7vh,64px) minmax(0,1fr) auto auto;grid-template-areas:"head head head" "roster hero dossier" "roster launch dossier" "help help help";background:#151a29}
-#menu .draft-heading{grid-area:head;padding:0 clamp(18px,3vw,50px);background:linear-gradient(100deg,#1a2030,#212332 68%,#171c2b)}
-#menu #choices{grid-area:roster;display:flex;flex-direction:column;justify-content:center;gap:clamp(5px,1.4vh,16px);padding:clamp(7px,1.6vw,22px);margin:0;overflow:auto;min-height:0;border:0;border-right:1px solid #baac912b;background:linear-gradient(115deg,#212636,#191d2b 66%,#151a28)}
-#menu #choices button{min-height:42px;max-width:none;flex:0 1 auto;display:grid;grid-template-columns:clamp(36px,5vw,73px) minmax(0,1fr);grid-template-rows:1fr 1fr;align-items:end;gap:0 7px;border-radius:2px;background:linear-gradient(100deg,#3c3945,#272939);padding:0 6px 0 0}
-#menu #choices button.selected{background:linear-gradient(100deg,#514752,#383343);border-color:var(--hero-tint);box-shadow:inset 2px 0 var(--hero-tint)}
-#menu #choices b{grid-area:1/2;white-space:normal;font-size:clamp(11px,1.1vw,16px);line-height:1.45}
-#menu #choices button em{display:block;grid-area:2/2;align-self:start;margin:0;color:#bcb4b3;font:normal clamp(9px,.86vw,12px)/1.5 system-ui}
-#menu #choices .roster-window{grid-area:1/1/3/2;width:100%;aspect-ratio:1;align-self:center;filter:none}
-#menu .draft-showcase{grid-area:hero;display:block;border:0;isolation:isolate}
-#menu .draft-stage{position:absolute;inset:0;width:100%;height:100%}
-
-#menu .orbit-hint{left:50%;bottom:2%;font-size:9px;color:#e5dece;border:0;background:#24233399}
-#menu .draft-title{position:absolute;z-index:2;pointer-events:none;top:clamp(10px,2.9vh,34px);left:clamp(10px,2.3vw,38px);text-shadow:0 2px 12px #131220}
-#menu .draft-title #draft-role{font:600 clamp(9px,1.05vw,14px)/1.4 system-ui;letter-spacing:.12em}
-#menu .draft-title h3{margin:3px 0 0;color:#fff1da;font:600 clamp(22px,3.1vw,51px)/1.15 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.065em}
-#menu .draft-title h3.long{font-size:clamp(19px,2.55vw,39px)}
-#menu .draft-skills{grid-area:dossier;position:relative;display:flex;flex-direction:column;justify-content:safe center;pointer-events:auto;transform:none;inset:auto;width:auto;max-width:none;min-height:0;overflow:auto;gap:0;border:0;border-left:1px solid #c0ab8c34;padding:clamp(12px,2.3vw,35px);background:linear-gradient(145deg,#2b2c3a,#202432 48%,#191e2d);scrollbar-width:thin}
-#menu .draft-skills h4{color:#d8c5a4;font:600 clamp(12px,1.2vw,17px)/1.35 "Songti SC",serif;letter-spacing:.12em;margin:0 0 10px}
-#menu #draft-kit{display:flex;justify-content:flex-start;gap:clamp(8px,1.15vw,17px);margin:0 0 13px;flex:none}
-#menu .rehearse{font-size:10px;gap:6px;min-width:0;flex:1;max-width:6em}
-#menu .rehearse .skill-seal{width:clamp(32px,3.3vw,51px);border-radius:5px}
-#menu .skill-sheet{border-block:1px solid #af9c7d4a;padding:clamp(9px,1.7vh,20px) 0;min-height:7em}
-#menu .skill-sheet strong{display:block;color:#fcf0d7;font:600 clamp(18px,1.7vw,26px)/1.35 "Songti SC",serif}
-#menu #draft-timing{display:block;margin:.32em 0;color:var(--hero-tint);font-size:11px}
-#menu #draft-explain,#menu #draft-play{margin:.55em 0 0;max-width:none;color:#d5d2d3;font:normal clamp(11px,1.04vw,15px)/1.72 system-ui}
-#menu #draft-play{color:#bdbbc2;margin:clamp(9px,1.7vh,19px) 0}
-#menu .gear-title{margin-top:3px!important}
-#menu #draft-gear{list-style:none;display:flex;flex-wrap:wrap;gap:4px 10px;margin:0;padding:0;color:#e3d4b8;font:500 11px/1.6 system-ui}
-#menu #draft-gear li+li:before{content:"›";margin-right:8px;color:#a89575}
-#menu .draft-launch{grid-area:launch;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(106px,1.4fr);align-items:end;gap:clamp(4px,1vw,12px);padding:7px clamp(8px,1.3vw,21px);background:#222432}
-#menu .draft-launch .opening-study{display:grid;gap:3px;margin:0;min-width:0;font-size:10px;color:#cbbfae}
-#menu .draft-launch select{width:100%;min-width:0;padding:4px 1px;background:#2e303f;color:#f5e8cf;font-size:12px}
-#menu .draft-launch .primary{grid-column:auto;width:100%;min-width:0;min-height:37px;margin:0;padding:5px;font-size:clamp(15px,1.6vw,23px)}
-#menu .draft-help{grid-area:help;background:#1b202d;padding:2px 16px 5px}
-@media(max-height:480px) and (orientation:landscape){
- #menu .draft-panel{grid-template-columns:clamp(112px,17vw,158px) minmax(0,1fr) clamp(178px,25.4vw,225px);grid-template-rows:31px minmax(0,1fr) auto auto}
- #menu #choices{padding:5px 8px;gap:4px}#menu #choices button{grid-template-columns:clamp(28px,8.7vh,41px) 1fr;min-height:28px}
- #menu #choices b{font-size:11px}#menu #choices button em{font-size:9px}
- #menu .draft-skills{padding:7px 12px}#menu .draft-skills h4{margin-bottom:5px}#menu #draft-kit{margin-bottom:7px}
- #menu .rehearse .skill-seal{width:29px}#menu .rehearse{gap:3px}
- #menu .skill-sheet{min-height:0;padding:6px 0}#menu #draft-explain,#menu #draft-play{font-size:10px;line-height:1.45}
- #menu .draft-launch{padding-block:3px}#menu .draft-launch .primary{min-height:31px}#menu .draft-help{padding-block:0}
-}
-@media(max-width:680px) and (orientation:portrait){
- #menu .draft-panel{grid-template-columns:minmax(0,1fr);grid-template-rows:38px minmax(132px,1.35fr) auto minmax(98px,.75fr) auto auto;grid-template-areas:"head" "hero" "roster" "dossier" "launch" "help"}
- #menu #choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px 8px;border:0}
- #menu #choices button{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 0 2px;gap:1px}
- #menu #choices .roster-window{width:clamp(28px,7vw,44px)}#menu #choices b{font-size:9px}#menu #choices button em{display:none}
- #menu .draft-skills{display:grid;align-content:start;grid-template-columns:minmax(84px,36%) 1fr;gap:2px 13px;padding:8px 13px;text-align:left;border-left:0}
- #menu .draft-skills h4:first-child{grid-area:1/1;font-size:11px;margin:0}#menu #draft-kit{grid-area:2/1;gap:4px;margin:3px 0;align-self:start}#menu .rehearse{font-size:9px}
- #menu .rehearse .skill-seal{width:25px}#menu .skill-sheet{grid-area:1/2/3/3;padding:1px 0 4px;border:0;min-height:0}
- #menu .skill-sheet strong{font-size:16px}#menu #draft-timing{font-size:10px;margin:2px 0}
- #menu #draft-explain,#menu #draft-play{font-size:10px;line-height:1.45;margin:1px 0}#menu #draft-play{grid-area:3/1/4/3}
- #menu .gear-title{grid-area:4/1;font-size:11px}#menu #draft-gear{grid-area:4/2;font-size:10px}
- #menu .draft-launch{grid-template-columns:1fr 1fr 1.35fr;padding:5px 10px}#menu .draft-launch .primary{min-height:35px}
- #menu .draft-title{top:10px;left:15px}#menu .draft-title h3{font-size:23px}
-}
-#menu #choices button{grid-template-columns:clamp(42px,6.25vw,85px) 1fr}
-#menu .cast-step{position:absolute;z-index:3;top:51%;width:34px;height:42px;display:grid;place-items:center;padding:0;line-height:1;background:#222536b5;border:1px solid #c6ac794f;color:#ead5a8;border-radius:25px;font:26px/1 Georgia,serif}
-#menu #draft-prev{left:9px}#menu #draft-next{right:9px}
-#menu .draft-stats{display:flex;justify-content:space-between;gap:5px;margin:0 0 16px;padding-block:7px;border-block:1px solid #a69c8b36}
-#menu .draft-stats dt{color:#c3bbc2;font-size:10px}#menu .draft-stats dd{margin:3px 0 0;color:#f0dcc0;font:600 clamp(14px,1.4vw,22px)/1.2 Georgia,serif}
-#menu #draft-gear{--armory-art:url("./assets/river-armory-icons.webp");display:grid;grid-template-columns:repeat(3,1fr);align-items:start;gap:6px}
-#menu #draft-gear li{display:grid;gap:4px;justify-items:start;font-size:10px}#menu #draft-gear li+li:before{content:none}
-#menu #draft-gear .armory-icon{width:clamp(25px,2.7vw,38px);height:auto;aspect-ratio:1}
-@media(max-height:480px) and (orientation:landscape){#menu #choices button{grid-template-columns:clamp(29px,9.2vh,41px) 1fr}#menu .draft-stats{margin:3px 0 6px;padding-block:3px}#menu .draft-stats dd{margin:0}#menu .cast-step{width:27px;height:33px}}
-@media(max-width:680px) and (orientation:portrait){#menu .draft-stats{grid-area:4/1/5/3;justify-content:start;gap:20px;margin:4px 0;padding-block:3px}#menu .draft-stats>div{display:flex;gap:5px;align-items:center}#menu .draft-stats dd{font-size:12px;margin:0}#menu .gear-title{grid-area:5/1}#menu #draft-gear{grid-area:5/2}#menu #draft-gear li{display:flex;flex-wrap:wrap;gap:3px}#menu #draft-gear .armory-icon{width:18px;height:18px}#menu .cast-step{width:29px;height:33px}}
-
-#menu #draft-prelude{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#151a2e 0%,#464f6c 55%,#9c8d99 81%,#28384a);opacity:1}
-#menu #draft-sky{position:absolute;inset:0;width:100%;height:100%;display:block}
-#menu .draft-insignia{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:clamp(60px,24vmin,166px);aspect-ratio:1;display:grid;place-items:center;color:var(--hero-tint);border:1px solid color-mix(in srgb,var(--hero-tint) 44%,transparent);border-radius:50%;background:radial-gradient(ellipse,#222a3c55 15%,#30334925 60%,transparent 72%);box-shadow:0 0 36px #ffe0b412}
-#menu .draft-insignia:before{content:"";position:absolute;inset:6%;border:1px solid color-mix(in srgb,var(--hero-tint) 23%,transparent);border-radius:50%}
-#menu #draft-sigil{position:relative;width:100%;height:100%}
-#menu #draft-status{position:absolute;top:calc(48% + clamp(32px,13vmin,90px));left:0;right:0;text-align:center;color:#f3e9d8;font:500 clamp(10px,1.25vw,13px)/1.5 system-ui;letter-spacing:.15em;text-shadow:0 1px 4px #182438}
-#menu .draft-stage.studio-ready #draft-prelude{opacity:0;visibility:hidden}
-#menu .draft-stage:not(.studio-ready){cursor:default}
-#menu .draft-stage:not(.studio-ready) .orbit-hint{visibility:hidden}
-#menu #choices .roster-window i{background-size:500% 100%}
-@media(prefers-reduced-motion:reduce){#menu #draft-stage #draft-prelude{transition:none}}
-#menu .draft-heading{justify-content:flex-start}#menu .draft-heading>span{margin-left:auto}
-#menu #draft-music,#menu #draft-zoom{color:#f0dfb8;background:#192234d9;border:1px solid #c6ab805e;border-radius:20px;font:500 12px/1.22 system-ui;padding:6px 11px;cursor:pointer}
-#menu #draft-music{display:inline-flex;align-items:center;gap:6px}#draft-music i{font-size:15px;font-style:normal;color:#e5c588}#draft-music b{font-weight:500}
-#menu #draft-music[aria-pressed="true"]{border-color:#c8b6869f}
-#menu #draft-zoom{position:absolute;bottom:13px;right:13px;z-index:4}#menu #draft-zoom[hidden]{display:none}
-#menu .draft-stage:not(.studio-ready)~#draft-zoom{visibility:hidden}
-#menu #choices{overflow:auto;scrollbar-width:thin;align-content:start}
-#menu #choices .roster-window i{background-size:700% 100%}
-#menu .rehearse .guest-glyph,#bottom .skills .ability-art.guest-glyph{background-image:url("./assets/guest-skills.webp");background-size:400% 200%}
-@media(max-height:480px) and (orientation:landscape){#menu #choices button{min-height:31px}#menu #draft-zoom{bottom:5px;right:7px;font-size:10px;padding:4px 8px}#menu #draft-music{font-size:10px;padding:3px 9px}}
-@media(max-width:680px) and (orientation:portrait){#menu #choices{grid-template-columns:repeat(7,minmax(40px,1fr));overflow-x:auto}#menu #choices button{grid-template-columns:none}#menu #draft-music{font-size:10px;padding:4px 8px}#menu #draft-zoom{bottom:7px;right:7px}#menu .draft-heading>span{font-size:9px}}
-</style></head><body><canvas id="world"></canvas><section id="field-defeat" hidden aria-label="阵亡状态"><div class="defeat-card"><div class="respawn-dial" aria-hidden="true"><b data-seconds></b></div><div class="defeat-info"><strong data-title>你已阵亡</strong><span data-reason></span><small data-clock></small></div></div></section><div id="battle-readouts" aria-hidden="true"></div><div id="top"><div><small>ANIME CROSSROADS</small><h1>次元交锋</h1></div><button class="score" id="score-open" type="button" aria-controls="field-scoreboard" aria-haspopup="dialog" aria-expanded="false" aria-label="查看双方战绩与经济，快捷键 G"><b id="time">00:00</b><span id="stats">0 ︱ 0　战绩</span></button><button id="pause">暂停</button><details id="battle-options"><summary>设置</summary><div><button id="focus" aria-pressed="false" title="普通攻击优先英雄和可补的小兵。F 切换为优先拆塔，点选单位可指定目标。">英雄／补刀</button><button type="button" id="map-anchor" aria-pressed="true">小地图 固定左上</button><button id="quality">画质 高</button><button id="sound">音乐 开</button><button id="effects-sound" type="button">音效 开</button><button id="perfToggle">性能</button><p class="music-credit">配乐《Legionnaire》（2022 重制版）· <a href="https://www.scottbuckley.com.au/library/legionnaire-2022/" target="_blank" rel="noopener">Scott Buckley</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。游戏版剪辑、转码并按战况混音。</p></div></details></div><div id="objective">沿同一路推掉三座塔，护送兵线击破核心</div><aside id="routeHint" hidden></aside><section id="menu" class="veil"><div class="panel draft-panel"><header class="draft-heading"><h2>选择英雄</h2><span>次元交锋　/　5 对 5 人机对战</span><button id="draft-music" type="button" aria-label="播放备战配乐" aria-pressed="false"><i aria-hidden="true">♫</i><b>播放配乐</b></button></header><div id="choices"><button data-hero="0" class="selected" aria-pressed="true"><span class="roster-window" aria-hidden="true"><i style="background-position:0.0000% center"></i></span><b>漩涡鸣人</b><em>突进 / 近战</em><span>螺旋丸 · 影分身突进 · 风遁旋涡</span></button><button data-hero="1" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:16.6667% center"></i></span><b>机器猫</b><em>哆啦A梦 · 道具支援</em><span>空气炮 · 竹蜻蜓 · 任意门</span></button><button data-hero="2" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:33.3333% center"></i></span><b>五条悟</b><em>术式 · 迎弹护送</em><span>术式·苍 · 无下限 · 虚式·茈</span></button><button data-hero="3" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:50.0000% center"></i></span><b>孙悟空</b><em>气功 · 站定蓄劲</em><span>气弹 · 瞬身 · 龟派气功</span></button><button data-hero="4" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:66.6667% center"></i></span><b>蒙奇·D·路飞</b><em>伸缩 / 近战</em><span>橡胶手枪 · 橡胶火箭 · 橡胶机关枪</span></button><button data-hero="5" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:83.3333% center"></i></span><b>江户川柯南</b><em>机动 / 远程</em><span>强力足球 · 滑板疾行 · 腕表麻醉针</span></button><button data-hero="6" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:100.0000% center"></i></span><b>奥特曼</b><em>承伤 / 光线</em><span>八分光轮 · 奥特屏障 · 斯派修姆光线</span></button></div><section class="draft-showcase" aria-label="当前英雄"><div class="draft-stage" id="draft-stage" aria-busy="true" tabindex="-1" role="group" aria-label="英雄预览"><div id="draft-prelude"><canvas id="draft-sky" aria-hidden="true"></canvas><div class="draft-insignia" aria-hidden="true"><canvas width="320" height="320" id="draft-sigil"></canvas></div><span role="status" id="draft-status">正在载入英雄模型…</span></div><span class="orbit-hint">↔　拖动旋转</span></div><button type="button" id="draft-zoom" aria-pressed="false" hidden>看近景</button><div class="draft-title"><small id="draft-role">突进 / 近战</small><h3 id="draft-name">漩涡鸣人</h3></div><button class="cast-step" id="draft-prev" aria-label="上一位英雄">‹</button><button class="cast-step" id="draft-next" aria-label="下一位英雄">›</button></section><aside class="draft-skills" aria-label="英雄备战"><h4>技能演练</h4><div id="draft-kit"></div><div class="skill-sheet" aria-live="polite"><strong id="draft-detail-name"></strong><small id="draft-timing"></small><p id="draft-explain"></p></div><p id="draft-play"></p><dl class="draft-stats"><div><dt>生命</dt><dd id="draft-hp"></dd></div><div><dt>普攻伤害</dt><dd id="draft-damage"></dd></div><div><dt>普攻距离</dt><dd id="draft-range"></dd></div></dl><h4 class="gear-title">推荐出装</h4><ol id="draft-gear"></ol></aside><div class="draft-launch"><label class="opening-study">开局 <select id="opening-role" aria-label="开局分路"><option value="lane">线上发育</option><option value="hunt">打野支援</option></select></label><label class="opening-study">一级技能 <select id="opening-skill" aria-label="选择一级技能或进场后决定"><option value="-1" selected>进场后选择</option><option value="0">螺旋丸</option><option value="1">影分身突进</option></select></label><button id="start" class="primary">进入战场 →</button></div><details class="draft-help"><summary>对局目标与操作</summary><p>护送兵线，沿同一路攻破三座塔，再带兵攻入敌方核心。进场有 1 点，点技能旁的金色加号学习。每升一级再得 1 点，可以留点。大招从四级起可学。</p><small class="aim-guide"><span class="thumb-guide">手机用左摇杆移动，右侧拖动战场看远处，松手回英雄。轻点射程内的敌人可锁定普攻。电脑可点地前往、点敌人追击。</span>范围与直线技能可拖动瞄准，松手施放。键盘按住 Shift 和技能键，指向地面后松开技能键。</small><p class="music-credit">配乐《Legionnaire》（2022 重制版）· <a href="https://www.scottbuckley.com.au/library/legionnaire-2022/" target="_blank" rel="noopener">Scott Buckley</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。游戏版剪辑、转码并按战况混音。</p><p class="hint">左手移动，右手拖瞄技能，松手释放。普攻旁可点补刀或推塔。<br>WASD 移动 · J 普攻 · K 补刀 · L 推塔 · Q / E / R 技能 · 1 / 2 / 3 加点 · T 回城</p></details></div></section><section id="end" class="veil hidden"><div class="panel"><small>战斗结束</small><h2 id="endtitle"></h2><p id="endstats"></p><button id="restart" class="primary">回到选人</button></div></section><div id="bottom"><button type="button" class="portrait" id="field-supplies" aria-expanded="false" aria-controls="field-stock" aria-label="战场补给，查看金币与装备"><b id="heroName">鸣人</b><span id="level" aria-live="polite">Lv.1</span><div class="health"><i id="hpbar"></i></div><small id="hp">生命值</small><small id="role-tip" hidden></small><small id="purse-line">0 金币 · 置装 ›</small></button><div id="attack-notice" role="status" hidden></div><div class="skills"><button type="button" class="side-attack" data-key="farm" aria-label="补刀" title="优先攻击能一击收下的小兵。附近没有敌兵时攻击野怪。"><kbd>K</kbd><i class="command-symbol" aria-hidden="true"></i><b>补刀</b></button><button type="button" class="side-attack" data-key="siege" aria-label="推塔" title="攻击射程内可以拆除的塔或核心。"><kbd>L</kbd><i class="command-symbol" aria-hidden="true"></i><b>推塔</b></button><button data-key="attack"><kbd>J</kbd><b>普攻</b><span id="attackPriority">英雄／补刀</span></button><div class="skill-slot" data-slot="q"><button data-key="q"><i class="skill-pips" aria-hidden="true"></i><kbd>Q</kbd><b id="qn">技能</b><span id="qc">就绪</span></button><button class="study-key" data-study="0" type="button" hidden><i class="study-mark" aria-hidden="true">+</i><small aria-hidden="true">1</small></button></div><div class="skill-slot" data-slot="e"><button data-key="e"><i class="skill-pips" aria-hidden="true"></i><kbd>E</kbd><b id="en">技能</b><span id="ec">就绪</span></button><button class="study-key" data-study="1" type="button" hidden><i class="study-mark" aria-hidden="true">+</i><small aria-hidden="true">2</small></button></div><div class="skill-slot" data-slot="r"><button data-key="r"><i class="skill-pips" aria-hidden="true"></i><kbd>R</kbd><b id="rn">终极技能</b><span id="rc">就绪</span></button><button class="study-key" data-study="2" type="button" hidden><i class="study-mark" aria-hidden="true">+</i><small aria-hidden="true">3</small></button></div></div><div id="log"></div></div><dialog id="field-scoreboard" aria-labelledby="score-title"><header><div><h2 id="score-title">对局战绩</h2><small>击败 / 阵亡 / 助攻　·　累计金币</small></div><button type="button" data-score-close>关闭</button></header><div data-teams></div></dialog><aside id="field-stock" role="dialog" aria-labelledby="field-heading" hidden>
+.music-credit{font:11px/1.55 system-ui;color:#c9c5ad;margin:5px 0;max-width:31em}.music-credit a{color:#efce91;text-decoration:underline}#battle-options .music-credit{grid-column:1/-1;padding:5px 7px;text-align:left}
+#bottom .skills .ability-art.guest-glyph{background-image:url("./assets/guest-skills.webp");background-size:400% 200%}
+</style><link rel="stylesheet" href="hero-foyer.css?v=foyer1"></head><body><canvas id="world"></canvas><section id="field-defeat" hidden aria-label="阵亡状态"><div class="defeat-card"><div class="respawn-dial" aria-hidden="true"><b data-seconds></b></div><div class="defeat-info"><strong data-title>你已阵亡</strong><span data-reason></span><small data-clock></small></div></div></section><div id="battle-readouts" aria-hidden="true"></div><div id="top"><div><small>ANIME CROSSROADS</small><h1>次元交锋</h1></div><button class="score" id="score-open" type="button" aria-controls="field-scoreboard" aria-haspopup="dialog" aria-expanded="false" aria-label="查看双方战绩与经济，快捷键 G"><b id="time">00:00</b><span id="stats">0 ︱ 0　战绩</span></button><button id="pause">暂停</button><details id="battle-options"><summary>设置</summary><div><button id="focus" aria-pressed="false" title="普通攻击优先英雄和可补的小兵。F 切换为优先拆塔，点选单位可指定目标。">英雄／补刀</button><button type="button" id="map-anchor" aria-pressed="true">小地图 固定左上</button><button id="quality">画质 高</button><button id="sound">音乐 开</button><button id="effects-sound" type="button">音效 开</button><button id="perfToggle">性能</button><p class="music-credit">配乐《Legionnaire》（2022 重制版）· <a href="https://www.scottbuckley.com.au/library/legionnaire-2022/" target="_blank" rel="noopener">Scott Buckley</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。游戏版剪辑、转码并按战况混音。</p></div></details></div><div id="objective">沿同一路推掉三座塔，护送兵线击破核心</div><aside id="routeHint" hidden></aside><section id="menu" class="veil" aria-labelledby="draft-heading">
+  <div class="foyer">
+    <header class="foyer-header"><div class="foyer-heading"><i aria-hidden="true"></i><h2 id="draft-heading">选择英雄</h2><span>次元交锋 · 5 对 5</span></div><div class="foyer-playback"><button type="button" id="draft-motion" aria-label="角色待机动作" aria-pressed="false" disabled><i aria-hidden="true"></i><b>开启动作</b></button><button id="draft-music" type="button" aria-label="播放备战配乐" aria-pressed="false"><i aria-hidden="true">♫</i><b>播放配乐</b></button></div></header>
+    <section class="foyer-showcase" aria-labelledby="draft-name">
+      <div class="draft-stage" id="draft-stage" aria-busy="true" tabindex="-1" role="group" aria-label="英雄预览"><div id="draft-prelude"><canvas id="draft-sky" aria-hidden="true"></canvas><div class="draft-insignia" aria-hidden="true"><canvas width="320" height="320" id="draft-sigil"></canvas></div><span role="status" id="draft-status">正在载入英雄模型…</span></div></div>
+      <div class="foyer-bio"><div class="hero-caption"><small id="draft-role">突进 / 近战</small><h3 id="draft-name">漩涡鸣人</h3></div>
+        <p id="draft-play"></p><section class="skill-preview" aria-labelledby="rehearsal-heading"><h4 id="rehearsal-heading">技能演练</h4><div id="draft-kit"></div></section>
+      </div>
+      <div class="lens-controls"><span class="orbit-hint" aria-hidden="true">↔ 拖动旋转</span><button type="button" id="draft-zoom" aria-pressed="false" hidden>看近景</button></div>
+    </section>
+    <footer class="foyer-dock"><nav class="foyer-cast" aria-label="切换英雄">
+      <button type="button" class="cast-step" id="draft-prev" aria-label="上一位英雄">‹</button><div id="choices" role="group" aria-label="英雄名单"><button data-hero="0" class="selected" aria-pressed="true"><span class="roster-window" aria-hidden="true"><i style="background-position:0.0000% 20%"></i></span><b>漩涡鸣人</b><em>突进 / 近战</em><span>螺旋丸 · 影分身突进 · 风遁旋涡</span></button><button data-hero="1" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:16.6667% 20%"></i></span><b>机器猫</b><em>哆啦A梦 · 道具支援</em><span>空气炮 · 竹蜻蜓 · 任意门</span></button><button data-hero="2" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:33.3333% 45%"></i></span><b>五条悟</b><em>术式 · 迎弹护送</em><span>术式·苍 · 无下限 · 虚式·茈</span></button><button data-hero="3" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:50.0000% 20%"></i></span><b>孙悟空</b><em>气功 · 站定蓄劲</em><span>气弹 · 瞬身 · 龟派气功</span></button><button data-hero="4" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:66.6667% 20%"></i></span><b>蒙奇·D·路飞</b><em>伸缩 / 近战</em><span>橡胶手枪 · 橡胶火箭 · 橡胶机关枪</span></button><button data-hero="5" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:83.3333% 57%"></i></span><b>江户川柯南</b><em>机动 / 远程</em><span>强力足球 · 滑板疾行 · 腕表麻醉针</span></button><button data-hero="6" aria-pressed="false"><span class="roster-window" aria-hidden="true"><i style="background-position:100.0000% 55%"></i></span><b>奥特曼</b><em>承伤 / 光线</em><span>八分光轮 · 奥特屏障 · 斯派修姆光线</span></button></div>
+      <button type="button" class="cast-step" id="draft-next" aria-label="下一位英雄">›</button></nav>
+      <div class="foyer-actions"><button id="draft-prepare" type="button" aria-haspopup="dialog">备战设置</button><button id="start" class="primary">进入战场 <span aria-hidden="true">→</span></button></div>
+    </footer>
+    <dialog id="draft-plan" aria-labelledby="plan-title">
+      <header><div><small id="plan-hero"></small><h3 id="plan-title">备战设置</h3></div><button type="button" id="close-plan" aria-label="关闭备战设置" autofocus>×</button></header>
+      <div class="opening-plans"><label class="opening-study">开局 <select id="opening-role" aria-label="开局分路"><option value="lane">线上发育</option><option value="hunt">打野支援</option></select></label><label class="opening-study">一级技能 <select id="opening-skill" aria-label="选择一级技能或进场后决定"><option value="-1" selected>进场后选择</option><option value="0">螺旋丸</option><option value="1">影分身突进</option></select></label></div>
+      <h4>对线思路</h4><p id="plan-play"></p><dl class="draft-stats"><div><dt>生命</dt><dd id="draft-hp"></dd></div><div><dt>普攻伤害</dt><dd id="draft-damage"></dd></div><div><dt>普攻距离</dt><dd id="draft-range"></dd></div></dl>
+      <h4>技能说明</h4><div id="plan-abilities" role="group" aria-label="选择要查看的技能"></div><div class="skill-sheet" aria-live="polite"><strong id="draft-detail-name"></strong><small id="draft-timing"></small><p id="draft-explain"></p></div>
+      <h4>推荐出装</h4><ol id="draft-gear"></ol><details class="draft-help"><summary>对局目标与操作</summary><p>护送兵线，沿同一路攻破三座塔，再带兵攻入敌方核心。进场有 1 点，点技能旁的金色加号学习。每升一级再得 1 点，可以留点。大招从四级起可学。</p><small class="aim-guide"><span class="thumb-guide">手机用左摇杆移动，右侧拖动战场看远处，松手回英雄。轻点射程内的敌人可锁定普攻。电脑可点地前往、点敌人追击。</span>范围与直线技能可拖动瞄准，松手施放。键盘按住 Shift 和技能键，指向地面后松开技能键。</small><p class="music-credit">配乐《Legionnaire》（2022 重制版）· <a href="https://www.scottbuckley.com.au/library/legionnaire-2022/" target="_blank" rel="noopener">Scott Buckley</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。游戏版剪辑、转码并按战况混音。</p><p class="hint">左手移动，右手拖瞄技能，松手释放。普攻旁可点补刀或推塔。<br>WASD 移动 · J 普攻 · K 补刀 · L 推塔 · Q / E / R 技能 · 1 / 2 / 3 加点 · T 回城</p></details>
+    </dialog>
+  </div>
+</section><section id="end" class="veil hidden"><div class="panel"><small>战斗结束</small><h2 id="endtitle"></h2><p id="endstats"></p><button id="restart" class="primary">回到选人</button></div></section><div id="bottom"><button type="button" class="portrait" id="field-supplies" aria-expanded="false" aria-controls="field-stock" aria-label="战场补给，查看金币与装备"><b id="heroName">鸣人</b><span id="level" aria-live="polite">Lv.1</span><div class="health"><i id="hpbar"></i></div><small id="hp">生命值</small><small id="role-tip" hidden></small><small id="purse-line">0 金币 · 置装 ›</small></button><div id="attack-notice" role="status" hidden></div><div class="skills"><button type="button" class="side-attack" data-key="farm" aria-label="补刀" title="优先攻击能一击收下的小兵。附近没有敌兵时攻击野怪。"><kbd>K</kbd><i class="command-symbol" aria-hidden="true"></i><b>补刀</b></button><button type="button" class="side-attack" data-key="siege" aria-label="推塔" title="攻击射程内可以拆除的塔或核心。"><kbd>L</kbd><i class="command-symbol" aria-hidden="true"></i><b>推塔</b></button><button data-key="attack"><kbd>J</kbd><b>普攻</b><span id="attackPriority">英雄／补刀</span></button><div class="skill-slot" data-slot="q"><button data-key="q"><i class="skill-pips" aria-hidden="true"></i><kbd>Q</kbd><b id="qn">技能</b><span id="qc">就绪</span></button><button class="study-key" data-study="0" type="button" hidden><i class="study-mark" aria-hidden="true">+</i><small aria-hidden="true">1</small></button></div><div class="skill-slot" data-slot="e"><button data-key="e"><i class="skill-pips" aria-hidden="true"></i><kbd>E</kbd><b id="en">技能</b><span id="ec">就绪</span></button><button class="study-key" data-study="1" type="button" hidden><i class="study-mark" aria-hidden="true">+</i><small aria-hidden="true">2</small></button></div><div class="skill-slot" data-slot="r"><button data-key="r"><i class="skill-pips" aria-hidden="true"></i><kbd>R</kbd><b id="rn">终极技能</b><span id="rc">就绪</span></button><button class="study-key" data-study="2" type="button" hidden><i class="study-mark" aria-hidden="true">+</i><small aria-hidden="true">3</small></button></div></div><div id="log"></div></div><dialog id="field-scoreboard" aria-labelledby="score-title"><header><div><h2 id="score-title">对局战绩</h2><small>击败 / 阵亡 / 助攻　·　累计金币</small></div><button type="button" data-score-close>关闭</button></header><div data-teams></div></dialog><aside id="field-stock" role="dialog" aria-labelledby="field-heading" hidden>
 <header><div><b id="field-heading">装备商店</b><span id="field-counter"></span></div><button type="button" data-close aria-label="关闭商店">关闭</button></header>
 <nav id="armory-tabs" aria-label="装备分类"></nav>
 <div class="armory-grid"><div id="armory-list" aria-label="可选装备"></div><section class="armory-detail" aria-labelledby="armory-name">
@@ -793,4 +606,4 @@ body:has(#field-stock:not([hidden]),#field-scoreboard[open]) #field-defeat{visib
 </section></div><div class="bag-heading"><b>已装备</b><button type="button" data-build aria-pressed="false">自动出装 关</button></div>
 <div id="armory-bag" aria-label="六格装备栏"></div>
 <small id="field-kit-note" aria-live="polite"></small>
-<details class="stock-training"><summary>技能加点</summary><div class="skill-study"><span data-ranks></span><select data-train aria-label="技能加点方式"><option value="-1">手动加点</option><option value="0">自动主升 Q</option><option value="1">自动主升 E</option></select></div></details></aside><div id="aim-cancel" hidden>拖到这里取消</div><div id="pad" role="group" aria-label="移动摇杆，推得越远移动越快"><i class="thumb-handle" aria-hidden="true"></i><button aria-label="向上移动" data-dir="0,-1">▲</button><button aria-label="向左移动" data-dir="-1,0">◀</button><button aria-label="向下移动" data-dir="0,1">▼</button><button aria-label="向右移动" data-dir="1,0">▶</button></div><aside id="mapPanel" class="field-left"><small>三路战场</small><canvas id="minimap" aria-label="三路战场地图。点按侦察，拖动查看，松手回到英雄"></canvas><div class="map-tools"><button type="button" id="map-size" aria-label="放大战场地图" aria-expanded="false" aria-controls="minimap" title="切换地图大小"><span aria-hidden="true">⛶</span></button><button type="button" id="camera-view" aria-pressed="false">查看全景</button></div><button type="button" id="map-home" hidden title="回到英雄（C）">回到英雄</button><button id="shop-open" type="button" aria-controls="field-stock" aria-expanded="false" title="装备商店（B）"><i aria-hidden="true"></i><b>商店</b><span data-wallet>300</span></button><button type="button" id="quick-gear" hidden><i class="armory-icon" aria-hidden="true"></i><span><b></b><small></small></span></button></aside><button type="button" id="field-recall" aria-label="回城，原地引导五秒，T 键" aria-pressed="false">回城</button><pre id="performance" class="hidden"></pre><div id="error" class="hidden"></div><script type="importmap">{"imports":{"three":"../qa-anime-area-counterplay-20261115-r1/vendor/three.module.min.js"}}</script><script type="module" src="river-lobby.mjs?v=turntable1"></script></body></html>
+<details class="stock-training"><summary>技能加点</summary><div class="skill-study"><span data-ranks></span><select data-train aria-label="技能加点方式"><option value="-1">手动加点</option><option value="0">自动主升 Q</option><option value="1">自动主升 E</option></select></div></details></aside><div id="aim-cancel" hidden>拖到这里取消</div><div id="pad" role="group" aria-label="移动摇杆，推得越远移动越快"><i class="thumb-handle" aria-hidden="true"></i><button aria-label="向上移动" data-dir="0,-1">▲</button><button aria-label="向左移动" data-dir="-1,0">◀</button><button aria-label="向下移动" data-dir="0,1">▼</button><button aria-label="向右移动" data-dir="1,0">▶</button></div><aside id="mapPanel" class="field-left"><small>三路战场</small><canvas id="minimap" aria-label="三路战场地图。点按侦察，拖动查看，松手回到英雄"></canvas><div class="map-tools"><button type="button" id="map-size" aria-label="放大战场地图" aria-expanded="false" aria-controls="minimap" title="切换地图大小"><span aria-hidden="true">⛶</span></button><button type="button" id="camera-view" aria-pressed="false">查看全景</button></div><button type="button" id="map-home" hidden title="回到英雄（C）">回到英雄</button><button id="shop-open" type="button" aria-controls="field-stock" aria-expanded="false" title="装备商店（B）"><i aria-hidden="true"></i><b>商店</b><span data-wallet>300</span></button><button type="button" id="quick-gear" hidden><i class="armory-icon" aria-hidden="true"></i><span><b></b><small></small></span></button></aside><button type="button" id="field-recall" aria-label="回城，原地引导五秒，T 键" aria-pressed="false">回城</button><pre id="performance" class="hidden"></pre><div id="error" class="hidden"></div><script type="importmap">{"imports":{"three":"../qa-anime-area-counterplay-20261115-r1/vendor/three.module.min.js"}}</script><script type="module" src="river-lobby.mjs?v=foyer1"></script></body></html>

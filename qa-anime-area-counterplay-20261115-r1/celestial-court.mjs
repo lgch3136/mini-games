@@ -28,7 +28,8 @@ export function celestialCourt(T,scene,field){
   const edge=new T.MeshStandardMaterial({color:0x796846,metalness:.35,roughness:.55});
   const basalt=new T.MeshStandardMaterial({color:0x182d3a,metalness:.24,roughness:.60});
   const stone=new T.MeshStandardMaterial({color:0x354953,metalness:.18,roughness:.67});
-  function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);scene.add(o);return o;}
+  const dais=new T.Group();scene.add(dais);
+  function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);dais.add(o);return o;}
   const profile=[[.02,-.29],[.67,-.28],[.94,-.23],[1.04,-.162],[1.095,-.15],[1.14,-.095],[1.14,-.069],[1.095,-.048],[1.092,-.012],[1.067,.004]];
   const base=mesh(new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),72),basalt,0,0,0);
   base.receiveShadow=true;
@@ -113,7 +114,8 @@ export function celestialCourt(T,scene,field){
   const specks=new T.Points(dust,dustInk);specks.renderOrder=-3;specks.frustumCulled=false;scene.add(specks);
   const keyDirection=new T.Vector3();
   const metals=[0xdabd88,0xa7cad7,0xb8a6cf,0xdeab76,0xdbb086,0xb1c9dc,0xbacdda];
-  return {set(id,ratio,feet,time=0,entrance=0,scale=1){
+  return {set(id,ratio,feet,time=0,entrance=0,scale=1,daisScale=1){
+      dais.scale.set(daisScale,1,daisScale);
       const phase=time*.58,turn=Math.sin(phase);
       clock.value=time;arrival.value=entrance;aspect.value=ratio;hue.value.setHex(palettes[id]);dustInk.uniforms.scale.value=scale;
       key.position.set(-3.3+1.04*turn,4.0+.46*Math.sin(phase*.7),2.9+.40*Math.cos(phase));

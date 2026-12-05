@@ -155,12 +155,16 @@ export function fitStudy(T,model,study){
   const skeleton=connect(T,model.g,old,skin,study.anchors);model.g.add(skin);model.study=skin;
   if(study.id===0){
     const oldPose=model.exhibit;
+    const cuffs=["左手腕","右手腕"].map(name=>old.skeleton.bones.find(b=>b.name===name));
     model.exhibit=t=>{
       oldPose?.(t);const breathe=Math.sin(t*1.73)*.015;
       model.arms[0].rotation.set(-.18+breathe,.08,-.12);
       model.arms[1].rotation.set(-.34,-.12,.11);
       old.skeleton.bones[7].rotation.set(-.35,-.08,-.17);
       old.skeleton.bones[8].rotation.set(-.71,.07,.07);
+      // The guard uses relaxed wrists. The crossed-finger seal belongs to the spell pose.
+      cuffs[0]?.rotation.set(.035,-.08,-.04);
+      cuffs[1]?.rotation.set(-.08,.06,.07);
     };
   }
   const animate=model.animate,restGrip=[.46,0,.22,.90,.42,.24,0][study.id];

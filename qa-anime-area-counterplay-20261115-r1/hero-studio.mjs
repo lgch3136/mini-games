@@ -1,7 +1,8 @@
+import {foyerIdle} from "./foyer-idle.mjs?v=foyer1";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=overture3";
 import {arcEmission} from "./arc-emission.mjs?v=turntable1";
-import {celestialCourt} from "./celestial-court.mjs?v=turntable1";
+import {celestialCourt} from "./celestial-court.mjs?v=foyer1";
 import {spellRibbons} from "./spell-ribbons.mjs?v=overture3";
 import {battleLight} from "./surface-impact.mjs?v=turntable1";
 
@@ -30,7 +31,18 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   const props=guestFlights(T,scene),ward=guestBarrier(T);scene.add(ward);
   let flight=null,wardStart=-20;const flightPoint=new T.Vector3();
   const zoomButton=document.getElementById("draft-zoom");
-  const original=canvas.parentNode,next=canvas.nextSibling,reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const original=canvas.parentNode,next=canvas.nextSibling;
+  const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+  const plan=document.getElementById("draft-plan");
+  const motionButton=document.getElementById("draft-motion");
+  let reduced=motionPreference.matches, idle=null, resting=false, pivot=.65, savedMotion=null;
+  try{const pref=localStorage.getItem("crossroads-foyer-idle");if(pref==="on"||pref==="off")savedMotion=pref==="on";}catch{}
+  let playing=savedMotion??!reduced;
+  function showMotion(){
+    motionButton.disabled=false;motionButton.setAttribute("aria-pressed",String(playing));
+    motionButton.querySelector("b").textContent=playing?"暂停动作":"开启动作";
+  }
+  showMotion();
   let model=null,hero=-1,angle=0,frame=0,active=false,start=0,last=0,until=0,skill=-1,drag=null;
   let onRelease=null;
   let idleTimer=0,arrived=0,lastClock=0,sceneClock=0,zoom=0,near=false;
@@ -60,12 +72,12 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
     model.g.removeFromParent();model=null;
   }
   function draw(t){
-    frame=0;if(!active||document.hidden||!model||slot.dataset.hero!==String(hero))return;
+    frame=0;if(!active||document.hidden||plan?.open||!model||slot.dataset.hero!==String(hero))return;
     const w=Math.max(1,slot.clientWidth),h=Math.max(1,slot.clientHeight);
     if(t-last>=14||!last){
       const tick=lastClock?Math.max(0,Math.min(.15,(t-lastClock)/1000)):0;lastClock=t;
-      if(!reduced||skill>=0)sceneClock+=tick;
-      const life=(t-arrived)/1000,entrance=reduced?0:Math.exp(-2.1*life);
+      if(playing||skill>=0)sceneClock+=tick;
+      const life=(t-arrived)/1000,entrance=reduced||!playing?0:Math.exp(-2.1*life);
       zoom=reduced?Number(near):T.MathUtils.lerp(zoom,Number(near),1-Math.exp(-8*tick));
       const ratio=Math.min(1.8,window.devicePixelRatio||1,Math.sqrt(1450000/(w*h)));
       if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setDrawingBufferSize(w,h,ratio);
@@ -74,19 +86,28 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       const wind=timing?.windup??.38,recover=timing?.recover??.35;
       const move=timing&&dt<wind+recover?{kind:"skill",skillIndex:skill,elapsed:dt,windup:wind,recover,duration:wind+recover,face:0,targetX:0,targetZ:4,resolved:dt>=wind}:null;
       model.g.rotation.y=angle;
-      model.animate(seconds,false,0,0,move,0,0,{x:0,z:0,dead:false,face:0},seconds);
-      const aspect=w/h,portrait=matchMedia("(max-width: 600px) and (orientation: portrait)").matches;
-      const level=[1.24,1.00,1.24,1.24,1.24,.83,1.13][hero];
-      const half=Math.max(hero===5?1.18:portrait?1.51:1.54,(portrait?1.04:.93)/aspect);
+      const actorPose={x:0,z:0,dead:false,face:0};
+      if(move){
+        resting=false;
+        model.animate(seconds,false,0,0,move,0,0,actorPose,seconds);
+      }
+      const aspect=w/h,portrait=pivot===.5;
+      const level=[1.12,.90,1.12,1.12,1.12,.74,1.05][hero];
+      // Keep shoes and the rim in shot on narrow phones, including the two shorter heroes.
+      const daisScale=[1,.90,1,1,1,.76,1][hero]*(portrait?.92:1);
+      const fitWidth=portrait?1.19*daisScale:.93;
+      const half=Math.max(hero===5?1.20:hero===1?1.34:portrait?1.58:1.55,fitWidth/aspect);
       
       if(!move){
-        model.exhibit?.(seconds);
-        if(!reduced){
-          model.head.rotation.y+=.061*Math.sin(seconds*.93+hero)+.026*Math.sin(seconds*1.65);
-          model.head.rotation.x+=.018*Math.sin(seconds*1.43+hero);
-          model.head.rotation.z+=.014*Math.sin(seconds*.87+.9*hero);
+        if(!resting){
+          // Reapply the simulation neutral once after casting to stow props, then animate just the upper body.
+          model.animate(0,false,0,0,null,0,0,actorPose,0);
+          model.exhibit?.(0);
+          if(!idle)idle=foyerIdle(model,hero);
+          resting=true;
         }
-        storePose("rest");hasRest=true;
+        idle(seconds,!playing);
+        if(!hasRest){storePose("rest");hasRest=true;}
       }else if(hasRest){
         const intro=1-dt/Math.min(.117,.44*wind);
         const outro=(dt-wind-recover*.56)/Math.max(.002,recover*.44);
@@ -97,7 +118,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       if(model.setBlink){
         const beat=move?(dt-wind-.09)/.19:-1;
         if(move)model.setBlink(beat>0&&beat<1?Math.sin(beat*Math.PI)**2:0);
-        else if(!reduced){const b=(seconds+1.31+hero*.37)%4.12;model.setBlink(b<.19?Math.sin(b*Math.PI/.19)**2:0);}
+        else if(playing){const b=(seconds+1.31+hero*.37)%4.12;model.setBlink(b<.19?Math.sin(b*Math.PI/.19)**2:0);}
         else model.setBlink(0);
       }
       model.g.rotation.y=angle+entrance*.30;model.g.updateMatrixWorld(true);
@@ -113,7 +134,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         }
         soleOffset=Number.isFinite(low)?Math.max(-.25,Math.min(.20,.014-low)):0;
       }
-      model.g.position.y=soleOffset;model.g.updateMatrixWorld(true);court.set(hero,aspect,model.soles,seconds,entrance,ratio);
+      model.g.position.y=soleOffset;model.g.updateMatrixWorld(true);court.set(hero,aspect,model.soles,reduced?0:seconds,entrance,ratio,daisScale);
       model.head.getWorldPosition(eyeAt);model.head.localToWorld(zoomTarget.set(0,hero===1?.00:.13,0));
       eyeAt.lerp(zoomTarget,.70);eyeAt.y-=hero===1?.10:.19;
       if(model.study)model.study.userData.headPivot.getWorldPosition(eyeAt);
@@ -121,8 +142,9 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       target.set(0,level,0).lerp(eyeAt,blend);target.y+=entrance*.13;
       const closeSize=[.64,.89,.65,.75,.63,.51,.60][hero];
       const lens=T.MathUtils.lerp(half*(1.-.12*entrance),Math.max(closeSize,closeSize*.90/aspect),blend);
-      camera.top=lens;camera.bottom=-lens;camera.left=-lens*aspect;camera.right=lens*aspect;
-      camera.position.set(target.x+(1-blend)*.045*Math.sin(seconds*.33),target.y+T.MathUtils.lerp(1.03,.34,blend),6.25);
+      camera.top=lens;camera.bottom=-lens;const offset=(pivot-.5)*2*lens*aspect;
+      camera.left=-lens*aspect-offset;camera.right=lens*aspect-offset;
+      camera.position.set(target.x,target.y+T.MathUtils.lerp(1.03,.34,blend),6.25);
       camera.lookAt(target);camera.updateProjectionMatrix();
       events.length=0;
       if(move){
@@ -161,16 +183,15 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       }
     }
     if(t<until||skill>=0||drag)frame=requestAnimationFrame(draw);
-    else if(!reduced&&active&&!document.hidden)idleTimer=setTimeout(()=>{idleTimer=0;if(active&&!document.hidden)frame=requestAnimationFrame(draw);},lifeDelay(t));
+    else if(playing&&active&&!document.hidden)idleTimer=setTimeout(()=>{idleTimer=0;if(active&&!document.hidden)frame=requestAnimationFrame(draw);},40);
   }
   // At rest use a timer to wake the renderer, so the UI never spins a 60 Hz idle callback.
-  function lifeDelay(t){return t-arrived<3500?42:72;}
-  function wake(duration=0){clearTimeout(idleTimer);idleTimer=0;if(!active||document.hidden)return;until=Math.max(until,performance.now()+duration);last=0;if(!frame)frame=requestAnimationFrame(draw);}
+  function wake(duration=0){clearTimeout(idleTimer);idleTimer=0;if(!active||document.hidden||plan?.open)return;until=Math.max(until,performance.now()+duration);last=0;if(!frame)frame=requestAnimationFrame(draw);}
   function select(id){
     if(!active){active=true;savedExposure=renderer.toneMappingExposure;savedShadow=renderer.shadowMap.enabled;renderer.shadowMap.enabled=true;renderer.toneMappingExposure=1.01;slot.prepend(canvas);}
     if(id!==hero||!model){
       dropModel();hero=id;model=makeHero(id);model.teamRing.visible=false;
-      poseNodes=[];hasRest=false;
+      poseNodes=[];hasRest=false;idle=null;resting=false;sceneClock=0;
       model.g.traverse(n=>{
         if(n===model.g||!n.isBone&&!n.isGroup)return;
         const pose=()=>({p:n.position.clone(),q:n.quaternion.clone(),s:n.scale.clone()});
@@ -185,17 +206,34 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
     }
     wake(reduced?0:600);
   }
-  function pose(index,release){if(!active)return;storePose("from");flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();sent=false;onRelease=release;skill=index;start=performance.now();const timing=heroActions[hero].skills[index];wake((timing.windup+timing.recover+.67)*1000/.83);}
+  function pose(index,release){if(!active)return;if(resting)storePose("rest");storePose("from");flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();sent=false;onRelease=release;skill=index;start=performance.now();const timing=heroActions[hero].skills[index];wake((timing.windup+timing.recover+.67)*1000/.83);}
   function hide(){
     if(!active)return;active=false;clearTimeout(idleTimer);idleTimer=0;lastClock=0;if(zoomButton)zoomButton.hidden=true;cancelAnimationFrame(frame);frame=0;until=0;skill=-1;onRelease=null;
-    slot.classList.remove("studio-ready");slot.setAttribute("aria-busy","true");original.insertBefore(canvas,next);dropModel();poseNodes=[];hasRest=false;flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();court.sleep();court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();
+    slot.classList.remove("studio-ready");slot.setAttribute("aria-busy","true");original.insertBefore(canvas,next);dropModel();poseNodes=[];hasRest=false;idle=null;resting=false;flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();court.sleep();court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();
   }
   zoomButton?.addEventListener("click",()=>{if(!active)return;near=!near;zoomButton.textContent=near?"看全身":"看近景";zoomButton.setAttribute("aria-pressed",String(near));wake(reduced?0:850);});
   slot.addEventListener("pointerdown",e=>{if(!active||e.button!==0)return;drag={id:e.pointerId,x:e.clientX};slot.setPointerCapture(e.pointerId);});
   slot.addEventListener("pointermove",e=>{if(drag?.id!==e.pointerId)return;angle+=(e.clientX-drag.x)*.012;drag.x=e.clientX;wake();});
   const end=e=>{if(drag?.id===e.pointerId)drag=null;};slot.addEventListener("pointerup",end);slot.addEventListener("lostpointercapture",end);
   slot.addEventListener("keydown",e=>{if(!active||!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();angle+=(e.key==="ArrowLeft"?-1:1)*.17;wake();});
-  new ResizeObserver(()=>wake()).observe(slot);
+  function updateLayout(){
+    const value=parseFloat(getComputedStyle(slot).getPropertyValue("--pivot"));
+    pivot=Number.isFinite(value)?value/100:.65;
+    wake();
+  }
+  new ResizeObserver(updateLayout).observe(slot);updateLayout();
+  document.addEventListener("draft-plan-change",()=>{
+    if(plan?.open){clearTimeout(idleTimer);idleTimer=0;cancelAnimationFrame(frame);frame=0;lastClock=0;}
+    else wake();
+  });
+  motionButton.addEventListener("click",()=>{
+    playing=!playing;savedMotion=playing;
+    try{localStorage.setItem("crossroads-foyer-idle",playing?"on":"off");}catch{}
+    lastClock=0;if(!playing)until=0;showMotion();wake();
+  });
+  motionPreference.addEventListener("change",()=>{
+    reduced=motionPreference.matches;playing=savedMotion??!reduced;lastClock=0;showMotion();wake();
+  });
   document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(idleTimer);idleTimer=0;cancelAnimationFrame(frame);frame=0;lastClock=0;}else wake();});
   return {select,pose,hide};
 }

@@ -6,7 +6,7 @@ import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=turntable1",import.meta.url);
+const runtime = new URL("./game.min.js?v=foyer1",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -26,7 +26,8 @@ function choose(event) {
   const next=Number(button.dataset.hero);
   if(next===selected&&stage.classList.contains("studio-ready"))return;
   selected=next;
-  if(button.offsetLeft<choices.scrollLeft||button.offsetLeft+button.offsetWidth>choices.scrollLeft+choices.clientWidth)choices.scrollLeft=button.offsetLeft-(choices.clientWidth-button.offsetWidth)/2;
+  const card=button.getBoundingClientRect(),rail=choices.getBoundingClientRect();
+  if(card.left<rail.left||card.right>rail.right)choices.scrollLeft+=(card.left+card.right-rail.left-rail.right)/2;
   for (const other of choices.querySelectorAll("[data-hero]")) {
     other.classList.toggle("selected", other === button);
     other.setAttribute("aria-pressed", String(other === button));
@@ -34,6 +35,21 @@ function choose(event) {
   showHero();
 }
 
+// Keep Tab and assistive technology in the hero picker until the match owns the screen.
+const menu=document.getElementById("menu"), blocked=new Set();
+function updateDraftFocus(){
+  if(menu.classList.contains("hidden")){
+    for(const element of blocked)element.inert=false;
+    blocked.clear();return;
+  }
+  for(const element of document.body.children){
+    if(element!==menu&&!element.inert&&element.matches("section,div,header,nav,aside,main,footer")){
+      element.inert=true;blocked.add(element);
+    }
+  }
+}
+new MutationObserver(updateDraftFocus).observe(menu,{attributes:true,attributeFilter:["class"]});
+updateDraftFocus();
 const stage=document.getElementById("draft-stage");
 const sky=document.getElementById("draft-sky"),seal=document.getElementById("draft-sigil");
 const previewStatus=document.getElementById("draft-status");
@@ -155,17 +171,18 @@ function showSkill(id,slot){
  document.getElementById("draft-detail-name").textContent=hero.skills[slot];
  document.getElementById("draft-timing").textContent=(slot===2?"四级可学":"一级可选")+"　·　基础冷却 "+hero.cds[slot]+" 秒";
  document.getElementById("draft-explain").textContent=notes[id][slot];
- for(const btn of document.querySelectorAll("#draft-kit button"))btn.setAttribute("aria-pressed",String(Number(btn.dataset.slot)===slot));
+ for(const btn of document.querySelectorAll("#draft-kit button,#plan-abilities button"))btn.setAttribute("aria-pressed",String(Number(btn.dataset.slot)===slot));
 }
 function openingLabels(button){
   if(!button)return;
   const id=Number(button.dataset.hero),labels=heroDefinitions[id].skills;
   if(labels?.length>=2)for(let slot=0;slot<2;slot++)openingSkill.querySelector('option[value="'+slot+'"]').textContent=labels[slot].trim();
   const name=document.getElementById("draft-name");
-  name.textContent=button.querySelector("b").textContent;name.classList.toggle("long",id===4);
+  name.textContent=button.querySelector("b").textContent;document.getElementById("plan-hero").textContent=name.textContent;name.classList.toggle("long",id===4);
   document.getElementById("menu").style.setProperty("--hero-tint",["#edc479","#93d9dd","#cbbaee","#f8bb75","#e7bd87","#a8d9eb","#b6dce8"][id]);
   document.getElementById("draft-role").textContent=button.querySelector("em").textContent;
   const kitBox=document.getElementById("draft-kit");kitBox.replaceChildren();
+  const planSkills=document.getElementById("plan-abilities");planSkills.replaceChildren();
   labels.forEach((label,slot)=>{
     const control=document.createElement("button");control.type="button";control.className="rehearse";control.dataset.slot=slot;
     const key=document.createElement("kbd");key.textContent=["Q","E","R"][slot];
@@ -174,11 +191,14 @@ function openingLabels(button){
     icon.append(key);control.append(icon,document.createTextNode(label.trim()));control.setAttribute("aria-label","预览"+label.trim()+"动作");
     control.addEventListener("click",async()=>{if(opening)return;showSkill(id,slot);try{const battle=await getEngine();if(selected===id&&!opening){battle.showLobbyHero(id);battle.rehearseHero(slot);}}catch{if(selected===id&&!opening)previewFailed();}});
     kitBox.append(control);
+    const note=document.createElement("button");note.type="button";note.dataset.slot=slot;note.textContent=label.trim();
+    note.addEventListener("click",()=>showSkill(id,slot));planSkills.append(note);
   });
   showSkill(id,0);updateGear(id);
   const hero=heroDefinitions[id];
   for(const key of ["hp","damage","range"])document.getElementById("draft-"+key).textContent=String(hero[key]);
   document.getElementById("draft-play").textContent=tactics[id];
+  document.getElementById("plan-play").textContent=tactics[id];
   paintSeal(id);
   if(stage.dataset.hero!==String(id)||!stage.classList.contains("studio-ready")){
     stage.dataset.hero=String(id);stage.tabIndex=-1;stage.setAttribute("aria-label","英雄预览");stage.classList.remove("studio-ready");stage.setAttribute("aria-busy","true");
@@ -193,12 +213,22 @@ for(const [button,step] of [["draft-prev",-1],["draft-next",1]])document.getElem
 });
 for(const btn of choices.querySelectorAll("[data-hero]"))btn.setAttribute("aria-label",heroDefinitions[Number(btn.dataset.hero)].name);
 choices.addEventListener("keydown",event=>{
- const keys=["ArrowUp","ArrowDown","Home","End"];if(!keys.includes(event.key))return;
+ const keys=["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"];if(!keys.includes(event.key))return;
  const roster=Array.from(choices.querySelectorAll("[data-hero]")),i=roster.indexOf(event.target);if(i<0)return;
- event.preventDefault();const j=event.key==="Home"?0:event.key==="End"?roster.length-1:(i+(event.key==="ArrowDown"?1:-1)+roster.length)%roster.length;
+ event.preventDefault();const j=event.key==="Home"?0:event.key==="End"?roster.length-1:(i+(["ArrowRight","ArrowDown"].includes(event.key)?1:-1)+roster.length)%roster.length;
  roster[j].focus();roster[j].click();
 });
 document.getElementById("opening-role").addEventListener("change",()=>updateGear(selected));
+const plan=document.getElementById("draft-plan"),prepare=document.getElementById("draft-prepare");
+function planChanged(){document.dispatchEvent(new Event("draft-plan-change"));}
+prepare.addEventListener("click",()=>{if(!opening&&!plan.open){plan.showModal();planChanged();}});
+document.getElementById("close-plan").addEventListener("click",()=>plan.close());
+plan.addEventListener("close",()=>{planChanged();prepare.focus({preventScroll:true});});
+plan.addEventListener("click",e=>{
+  if(e.target!==plan)return;
+  const r=plan.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)plan.close();
+});
 start.addEventListener("click",enter);
 
 start.addEventListener("focus",warm,{once:true});
