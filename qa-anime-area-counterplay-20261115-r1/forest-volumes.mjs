@@ -2,7 +2,7 @@
 // vertex buffers, but stone establishes real depth before the fighters are drawn.
 import {garden,groundContact,riverbedHeight,stoneLandmarks} from "./estuary-map.mjs?v=riverlight2";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
-import {spellVertex} from "./surface-impact.mjs?v=overture3";
+import {spellVertex} from "./surface-impact.mjs?v=turntable1";
 import {sceneryOcclusion} from "./scenery-occlusion.mjs?v=canyon-eave-batch1";
 
 // The two halves are a pine spray and a willow spray. Alpha cuts out the actual
@@ -348,7 +348,11 @@ export function growRiverGarden(T,lighting,hasStencil=false){
         float daylight=smoothstep(-.42,.85,lit);
         vec3 light=rootSite.z>3.5?mix(vec3(.62,.77,.80),vec3(1.17,1.10,.91),daylight):
           mix(vec3(.74,.82,.91),vec3(1.12,1.065,.94),daylight);
-        albedo=color*light+spellAt(v,n)*(.12+.33*color);
+        float canopy=smoothstep(.14,.92,(v.y-position.y)+position.y*.27);
+        float backlight=pow(clamp(dot(-n,sun),0.,1.),2.);
+        vec3 transmitted=vec3(.094,.084,.029)*max(0.,leafWeight)*canopy*backlight;
+        vec3 elementShade=mix(vec3(.84,.91,1.0),vec3(1.04,1.015,.96),canopy);
+        albedo=color*light*elementShade+transmitted+spellAt(v,n)*(.16+.44*color);
         finish=rootSite.z;
         materialUv=finish>3.5?vec2((rootSite.x+step(4.5,finish))*.5,rootSite.y):
           (v.xz-rootSite.xy*.38+vec2(.32,-.57)*v.y)*vec2(.385,.77);

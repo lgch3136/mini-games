@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=overture3";
+import {bindImpact} from "./surface-impact.mjs?v=turntable1";
 // Low-power opaque geometry shares vertex lighting. The ordinary texture, fog and colour pipeline stays intact.
 export function riverLight(T) {
   const saved=new WeakMap();
@@ -18,7 +18,9 @@ export function riverLight(T) {
       float riverSun=smoothstep(-.29,.65,dot(riverNormal,normalize(vec3(-13.,30.,10.))));
       
       float lightBand=mix(riverSun,smoothstep(.34,.62,riverSun),.36);
-      vRiverLight=mix(vec3(.35,.44,.59),vec3(1.34,1.18,1.01),.21*riverSky+.79*lightBand);
+      float skyBounce=.5+.5*riverNormal.z;
+      vRiverLight=mix(vec3(.32,.38,.54)+vec3(.032,.063,.086)*skyBounce,vec3(1.38,1.20,.99),.20*riverSky+.80*lightBand);
+      vRiverLight+=vec3(.055,.043,.028)*(1.-riverSky)*(.45+.55*lightBand);
       #ifdef USE_SKINNING
         vec3 localEye=normalize(cameraPosition-(modelMatrix*vec4(transformed,1.)).xyz);
         float facing=clamp(dot(riverNormal,localEye),0.,1.);

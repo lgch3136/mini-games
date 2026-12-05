@@ -1,5 +1,5 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=overture3";
-import {articulate} from "./river-figure.mjs?v=overture4";
+import {articulate} from "./river-figure.mjs?v=turntable1";
 
 const blue=0x079ed3,white=0xfffcf3,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -54,7 +54,7 @@ function robotFace(T) {
 // The opaque parts share one skeleton and one vertex-coloured material per actor.
 export function robotCat(T,team){
   const g=new T.Group(),body=new T.Group(),hip=new T.Group(),head=new T.Group();
-  g.add(body);body.add(hip);hip.add(head);head.position.set(0,1.54,.019);head.scale.set(.975,.955,.965);
+  g.add(body);body.add(hip);hip.add(head);head.position.set(0,1.54,.019);head.scale.set(1.028,1.004,1.005);
   const colours=new Map(),arms=[],legs=[];
   let cannonElbow,wrist,look=0,hold=0,heldX=0,heldZ=0,lastPoseTime=null;
   const upperRest=new T.Vector3(.139,-.237,.030).normalize(),foreRest=new T.Vector3(.025,-.214,.093).normalize();
@@ -144,7 +144,7 @@ export function robotCat(T,team){
     return add(parent,new T.TubeGeometry(curve,Math.max(4,xyz.length*2),width,5,false),tint);
   }
   function group(parent,x,y,z){const m=new T.Group();parent.add(m);m.position.set(x,y,z);return m;}
-  const rx=.695,ry=.664,rz=.636;
+  const rx=.695,ry=.664,rz=.652;
   function sole(leg,side){
     const rows=[[-.155,.146,.226,.043],[-.143,.209,.287,.065],[-.119,.226,.296,.067],
       [-.094,.230,.288,.061],[-.040,.220,.263,.055],[.019,.175,.192,.026],[.055,.095,.084,-.010]];
@@ -166,8 +166,8 @@ export function robotCat(T,team){
   // Convex eye whites and pupils sit in each socket's tangent frame. A turn now
   // changes the silhouette and moves the highlights across the eye and nose.
   for(const side of [-1,1]){
-    const eye=group(head,side*.108,.260,.568);
-    eye.rotation.order="YXZ";eye.rotation.y=side*.12;eye.rotation.x=-.34;eye.rotateZ(-side*.072);
+    const eye=group(head,side*.107,.258,.588);
+    eye.rotation.order="YXZ";eye.rotation.y=side*.12;eye.rotation.x=-.295;eye.rotateZ(-side*.072);
     ball(eye,0,0,.013,.122,.198,.040,0x384450,24);
     const whiteEye=ball(eye,0,.002,.023,.117,.193,.042,0xfffcf1,26);
     whiteEye.geometry.userData.fieldGloss=.30;
@@ -175,12 +175,22 @@ export function robotCat(T,team){
     pupil.geometry.userData.fieldGloss=.19;
     ball(eye,-side*.028-.009,-.016,.070,.008,.012,.003,0xf7f9ef,12);
   }
-  ball(head,0,.069,.648,.111,.104,.079,0xe4383a,26);
-  ball(head,-.034,.106,.715,.023,.017,.005,0xffd9c6,12);
+  ball(head,0,.078,.666,.106,.103,.085,0xe4383a,26);
+  ball(head,-.034,.118,.741,.023,.017,.005,0xffd9c6,12);
   ball(hip,0,.67,-.023,.508,.554,.425,blue,24);
   ball(hip,0,.644,.275,.373,.377,.151,white,24);
   const belly=(x,y)=>.275+.151*Math.sqrt(Math.max(.018,1-(x/.373)**2-((y-.644)/.377)**2));
   const stitch=(x,y)=>[x,y,belly(x,y)+.011];
+  // A hemispherical fabric pouch stands proud of the white belly. The rolled opening
+  // and the shadow inside it follow the belly surface instead of floating in front.
+  const pouchPositions=[],pouchIndex=[],cols=25,rows=8;
+  for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){
+    const theta=k/cols*Math.PI,v=j/rows,x=-.247*Math.cos(theta),y=.67-.194*Math.sin(theta)*v;
+    pouchPositions.push(x,y,belly(x,y)+.006+.024*Math.sin(theta)*Math.sin(v*Math.PI*.84));
+    if(j&&k){const a=j*(cols+1)+k;pouchIndex.push(a-1,a-cols-2,a,a,a-cols-2,a-cols-1);}
+  }
+  const pouch=new T.BufferGeometry();pouch.setAttribute("position",new T.Float32BufferAttribute(pouchPositions,3));pouch.setIndex(pouchIndex);pouch.computeVertexNormals();
+  const cloth=add(hip,pouch,0xf6f3e9);cloth.material.side=T.DoubleSide;
   const pocket=[];for(let j=0;j<=12;j++){const a=j*Math.PI/12;pocket.push(stitch(-.249*Math.cos(a),.664-.192*Math.sin(a)));}
   path(hip,pocket,0x747c86,.014);path(hip,[stitch(-.246,.666),stitch(0,.666),stitch(.246,.666)],0x707681,.014);
   ball(hip,0,1.045,.005,.502,.096,.418,0xa3223e,24);

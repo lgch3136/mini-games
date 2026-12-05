@@ -1,6 +1,6 @@
 export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=overture3";
 import {actorStrides,footTrack} from "./river-roles.mjs?v=overture3";
-import {bindImpact} from "./surface-impact.mjs?v=overture3";
+import {bindImpact} from "./surface-impact.mjs?v=turntable1";
 import {elasticHands} from "./elastic-arm.mjs?v=overture3";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
@@ -181,6 +181,9 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     let parent=mesh,bind=-1;
     while(parent&&bind===-1){if(exclusions.has(parent))return;bind=anchor.get(parent)??-1;parent=parent.parent;}
     if(bind<0)return;
+    // A fitted character keeps the gameplay pivots, sockets and sole calibration.
+    // Its torso and head already exist in the downloaded geometry.
+    if(model.poseOnly&&bind!==5&&bind!==6){retired.push(mesh);return;}
     const geom=mesh.geometry,attr=geom.attributes,base=out.p.length/3,mat=mesh.material;
     if(lids&&geom.userData.lidSide)bind=lidIndex;
     normals.getNormalMatrix(mesh.matrixWorld);

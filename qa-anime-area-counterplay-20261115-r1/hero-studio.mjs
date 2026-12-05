@@ -1,9 +1,9 @@
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=overture3";
-import {arcEmission} from "./arc-emission.mjs?v=overture4";
-import {celestialCourt} from "./celestial-court.mjs?v=overture3";
+import {arcEmission} from "./arc-emission.mjs?v=turntable1";
+import {celestialCourt} from "./celestial-court.mjs?v=turntable1";
 import {spellRibbons} from "./spell-ribbons.mjs?v=overture3";
-import {battleLight} from "./surface-impact.mjs?v=overture3";
+import {battleLight} from "./surface-impact.mjs?v=turntable1";
 
 // Only the single exhibition figure gets an external ink contour. Its hull
 // borrows the posed geometry and skeleton, and never enters the shadow map.
@@ -56,11 +56,11 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
     model.disposeSkin?.();
     const materials=new Set(),geometry=new Set();
     model.g.traverse(n=>{if(n.isMesh){geometry.add(n.geometry);for(const m of [].concat(n.material||[]))materials.add(m);}});
-    for(const g of geometry)g.dispose();for(const m of materials)m.dispose();
+    for(const g of geometry)if(!g.userData.sharedStudy)g.dispose();for(const m of materials)m.dispose();
     model.g.removeFromParent();model=null;
   }
   function draw(t){
-    frame=0;if(!active||document.hidden||!model)return;
+    frame=0;if(!active||document.hidden||!model||slot.dataset.hero!==String(hero))return;
     const w=Math.max(1,slot.clientWidth),h=Math.max(1,slot.clientHeight);
     if(t-last>=14||!last){
       const tick=lastClock?Math.max(0,Math.min(.15,(t-lastClock)/1000)):0;lastClock=t;
@@ -101,7 +101,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         else model.setBlink(0);
       }
       model.g.rotation.y=angle+entrance*.30;model.g.updateMatrixWorld(true);
-      if(model.plantsFeet)soleOffset=0;
+      if(model.plantsFeet&&!model.study)soleOffset=0;
       if(soleOffset===null){
         const skin=model.g.getObjectByName("骨架角色");
         let low=Infinity;
@@ -116,6 +116,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       model.g.position.y=soleOffset;model.g.updateMatrixWorld(true);court.set(hero,aspect,model.soles,seconds,entrance,ratio);
       model.head.getWorldPosition(eyeAt);model.head.localToWorld(zoomTarget.set(0,hero===1?.00:.13,0));
       eyeAt.lerp(zoomTarget,.70);eyeAt.y-=hero===1?.10:.19;
+      if(model.study)model.study.userData.headPivot.getWorldPosition(eyeAt);
       const blend=zoom*zoom*(3-2*zoom);
       target.set(0,level,0).lerp(eyeAt,blend);target.y+=entrance*.13;
       const closeSize=[.64,.89,.65,.75,.63,.51,.60][hero];
@@ -155,7 +156,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       if(zoomButton)zoomButton.hidden=false;
       if(skill>=0&&dt>=wind+recover+.63){skill=-1;onRelease=null;}
       if(!slot.classList.contains("studio-ready")){
-        slot.dataset.renderedHero=String(hero);slot.classList.add("studio-ready");slot.setAttribute("aria-busy","false");slot.tabIndex=0;
+        slot.dataset.renderedHero=String(hero);slot.dataset.modelTriangles=String(model.g.getObjectByName("骨架角色")?.geometry.index?.count/3||0);slot.classList.add("studio-ready");slot.setAttribute("aria-busy","false");slot.tabIndex=0;
         slot.setAttribute("aria-label","英雄模型，拖动或按左右方向键旋转");
       }
     }
@@ -177,9 +178,9 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       });
       model.g.traverse(n=>{if(n.isMesh&&!n.material?.transparent){
         n.castShadow=true;n.receiveShadow=true;if(n.material.userData?.figureKey){n.material.userData.figureKey.value=court.keyDirection;n.material.userData.studioRim=court.rimInk;}
-        if(n.material.userData?.riverFigure)n.material.userData.spellField=lamps;
+        if(n.material.userData?.riverFigure||n.material.userData?.studyFigure)n.material.userData.spellField=lamps;
       }});
-      const skin=model.g.getObjectByName("骨架角色");if(skin)portraitContour(T,skin,pixelSize);
+      const skin=model.g.getObjectByName("骨架角色");if(skin&&!model.study)portraitContour(T,skin,pixelSize);
       soleOffset=null;model.g.position.y=0;scene.add(model.g);arrived=performance.now();lastClock=0;angle=[-.39,.27,.31,-.30,.24,-.30,.23][id];skill=-1;sent=false;onRelease=null;lamps.reset();flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();
     }
     wake(reduced?0:600);

@@ -6,7 +6,7 @@ import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=overture4",import.meta.url);
+const runtime = new URL("./game.min.js?v=turntable1",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -23,7 +23,9 @@ function warm() {
 function choose(event) {
   const button = event.target.closest("[data-hero]");
   if (opening || !button || !choices.contains(button)) return;
-  selected = Number(button.dataset.hero);
+  const next=Number(button.dataset.hero);
+  if(next===selected&&stage.classList.contains("studio-ready"))return;
+  selected=next;
   if(button.offsetLeft<choices.scrollLeft||button.offsetLeft+button.offsetWidth>choices.scrollLeft+choices.clientWidth)choices.scrollLeft=button.offsetLeft-(choices.clientWidth-button.offsetWidth)/2;
   for (const other of choices.querySelectorAll("[data-hero]")) {
     other.classList.toggle("selected", other === button);
@@ -70,7 +72,7 @@ async function getEngine(){return engine??=await import(runtime.href);}
 async function showHero(){
   if(document.hidden||opening||document.getElementById("menu").classList.contains("hidden"))return;
   const serial=++openingHero;
-  try{const battle=await getEngine();if(serial===openingHero&&!opening)battle.showLobbyHero(selected);}
+  try{const battle=await getEngine();if(serial===openingHero&&!opening)await battle.showLobbyHero(selected);}
   catch{if(serial===openingHero&&!opening)previewFailed();}
 }
 let pendingAudio = null;

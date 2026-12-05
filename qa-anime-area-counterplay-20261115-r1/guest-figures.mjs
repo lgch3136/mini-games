@@ -1,7 +1,7 @@
-import {articulate} from "./river-figure.mjs?v=overture4";
+import {articulate} from "./river-figure.mjs?v=turntable1";
 import {footballGeometry} from "./guest-props.mjs?v=overture3";
 
-export function guestFigure(T,id,team,ground,showroom=false){
+export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
   const child=id===5,root=new T.Group(),body=new T.Group(),hip=new T.Group(),head=new T.Group();
   root.add(body);body.add(hip);hip.add(head);
   const scale=child?.76:1.04;
@@ -191,7 +191,10 @@ export function guestFigure(T,id,team,ground,showroom=false){
     oval(hip,[0,.506,.187],[.083,.084,.024],0x8d6941,4,.81);
     oval(hip,[0,.506,.209],[.065,.064,.022],0xe9ca79,4,.84);
     oval(hip,[0,.508,.225],[.047,.050,.019],0x2face1,5,.82);
-    oval(hip,[-.011,.524,.243],[.013,.011,.004],0xddfcff,5,.74);
+    oval(hip,[-.011,.524,.243],[.013,.011,.004],0xddfcff,7,.74);
+    const bezel=[];for(let i=0;i<=32;i++){const a=i*Math.PI/16;bezel.push([.054*Math.cos(a),.508+.055*Math.sin(a),.230]);}
+    pipe(hip,bezel,.004,0xffe7a4,4,.82);
+    for(const s of [-1,1])pipe(hip,[[s*.074,.536,.185],[s*.123,.563,.178],[s*.193,.582,.159],[s*.227,.613,.139]],.0052,0xa0afbb,4,.47);
     profile(head,[[-.089,.047,.079,.056],[-.059,.112,.116,.052],[-.005,.160,.150,.043],[.064,.192,.182,.025],[.15,.223,.202,.011],[.24,.230,.202,0],[.34,.213,.195,-.012],[.431,.164,.167,-.020],[.496,.077,.095,-.030],[.51,.019,.035,-.030]],silver,4,null,.66);
     const crest=[],ridge=[];
     for(const [z,y,w] of [[-.228,.218,.014],[-.213,.345,.029],[-.159,.455,.035],[-.065,.517,.039],[.018,.520,.039],[.102,.459,.035],[.165,.369,.028],[.197,.267,.020],[.205,.214,.006]]){
@@ -202,7 +205,24 @@ export function guestFigure(T,id,team,ground,showroom=false){
     for(const s of [-1,1]){
       const eye=new T.Group();head.add(eye);eye.position.set(s*.120,.171,.172);eye.rotation.y=s*.53;eye.rotation.z=s*.30;
       oval(eye,[0,0,0],[.114,.065,.034],0x677582,4,.66);
-      oval(eye,[0,.002,.016],[.105,.058,.036],0xffe5a2,7,.77);
+      // The C-type mask has domed pale lenses, an inset socket, and a fine reflector lattice.
+      oval(eye,[0,.003,.019],[.109,.061,.038],0xffedbc,7,.83);
+      if(showroom){
+        const vertices=[],ix=[];
+        for(let row=-3;row<=3;row++)for(let col=-6;col<=6;col++){
+          const u=(col+(row%2)*.5)/7,v=row/4,rr=u*u+v*v;
+          if(rr>.80)continue;
+          const i=vertices.length/3;
+          for(const [du,dv] of [[-.026,0],[0,-.032],[.026,0],[0,.032]]){
+            const x=u+du,y=v+dv;vertices.push(x*.106,.003+y*.058,.020+.038*Math.sqrt(1-x*x-y*y));
+          }
+          ix.push(i,i+1,i+2,i,i+2,i+3);
+        }
+        const reflector=new T.BufferGeometry();reflector.setAttribute("position",new T.Float32BufferAttribute(vertices,3));reflector.setIndex(ix);reflector.computeVertexNormals();part(eye,reflector,0xe2cc9f,5,.54);
+      }
+      pipe(head,[[s*.052,.200,.207],[s*.106,.247,.191],[s*.168,.248,.148],[s*.207,.215,.096]],.007,0xaebbc9,4,.62);
+      pipe(head,[[s*.053,.109,.212],[s*.105,.083,.201],[s*.166,.088,.161],[s*.193,.112,.125]],.006,0x8d9aa7,4,.50);
+      for(let k=0;k<3;k++)pipe(head,[[s*.244,.133-k*.018,-.037],[s*.251,.139-k*.018,-.012],[s*.253,.129-k*.018,.014]],.0045,0x687b8c,4,.50);
       oval(head,[s*.222,.108,-.012],[.036,.073,.057],shadowSilver,4,.68);
       oval(head,[s*.249,.106,-.008],[.014,.047,.032],0x8b98a4,4,.53);
       for(let j=0;j<3;j++)pipe(head,[[s*.252,.087+j*.015,-.023],[s*.258,.089+j*.015,.008]],.0035,0x475762);
@@ -214,7 +234,7 @@ export function guestFigure(T,id,team,ground,showroom=false){
   }
 
   const wristHeight=-.61;
-  const rig=articulate(T,{root,body,hip,head,arms,legs,blinks:child},2,new Set(),[],null);
+  const rig=articulate(T,{root,body,hip,head,arms,legs,blinks:child,poseOnly},2,new Set(),[],null);
   // The real foot and wrist are the launch locations, also in the exhibition camera.
   const footSocket=new T.Object3D();footSocket.position.set(0,-.025,.17);rig.feet[1].ankle.add(footSocket);
   const watchSocket=new T.Object3D();watchSocket.position.set(0,-.18,.092);rig.joints[0].add(watchSocket);

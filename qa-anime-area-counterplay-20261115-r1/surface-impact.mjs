@@ -129,8 +129,9 @@ export function bindLitSurface(shader,field,skinned=false){
     vec3 reflectance=vec3(.085)+.88*sqrt(albedo);
     vec3 lightNormal=normalize(spellNormal);
     vec3 toEye=normalize(cameraPosition-spellWorld);
-    float gloss=${skinned?"clamp(figureSurface.w,0.,1.)":".43"};
-    gl_FragColor.rgb+=localCast*reflectance+spellSheen(spellWorld,lightNormal,toEye,gloss);
+    float gloss=${skinned===true?"clamp(figureSurface.w,0.,1.)":".43"};
+    vec3 incoming=localCast*reflectance+spellSheen(spellWorld,lightNormal,toEye,gloss);
+    gl_FragColor.rgb+=(1.-clamp(albedo,0.,.93))*(1.-exp(-incoming*1.16));
     #include <tonemapping_fragment>`);
 
 }
@@ -139,6 +140,7 @@ const vortex=[.24,.70,1.],mist=[.52,.74,.89],wind=[.40,.84,.96];
 const pressure=[.29,.83,1.],bamboo=[.92,.79,.36],doorPink=[1.,.34,.63];
 const azure=[.28,.64,1.],barrier=[.49,.83,1.],violet=[.75,.32,1.];
 const ki=[1.,.80,.34],flash=[1.,.87,.49],beam=[.40,.85,1.],leather=[.91,.58,.34];
+const basic=[[1.,.59,.24],[.32,.79,1.],[.49,.57,1.],[1.,.67,.22],[1.,.45,.23],[.44,.77,1.],[.62,.86,1.]];
 const towerInks=[[.36,.87,.76],[1.,.48,.25]];
 const strokes=[[vortex,mist,wind],[pressure,bamboo,doorPink],[azure,barrier,violet],
   [ki,flash,beam],[leather,leather,leather],[[.93,.70,.37],[.29,.74,.90],[.48,.88,1.]],[[.46,.80,1.],[.28,.76,.91],[.56,.88,1.]]];
@@ -148,7 +150,7 @@ export function battleLight(T,height){
   const spans=[new T.Vector4(),new T.Vector4()];
   const uniforms={spellSpanA:{value:spans[0]},spellSpanB:{value:spans[1]},spellPointA:{value:points[0]},spellPointB:{value:points[1]},
     spellTintA:{value:tints[0]},spellTintB:{value:tints[1]}};
-  const pulses=Array.from({length:14},()=>({end:-1})),winners=[{},{}];
+  const pulses=Array.from({length:24},()=>({end:-1})),winners=[{},{}];
   const muzzle=new T.Vector3();
   let cursor=0,last=0,lastTime=-1;
   function pulse(x,z,y,radius,ink,strength,time,length){
@@ -162,9 +164,17 @@ export function battleLight(T,height){
     const time=view.time;if(time<lastTime)reset();lastTime=time;
     for(const e of view.events){
       if(e.id<=last)continue;last=e.id;
-      const slot=e.skillIndex??e.skill,ink=spellTint(e.hero,slot);
+      const slot=e.skillIndex??e.skill,plain=e.sourceKind==="hero"&&slot<0;
+      const ink=plain?basic[e.hero]:spellTint(e.hero,slot);
       if(!ink||e.unknownOrigin||e.sceneryOnly)continue;
-      if(e.type==="anywhereDoor"){
+      if(plain&&e.type==="attack"){
+        const hand=muzzleOf?.(e.source),y=e.hero===5?.68:1.08;
+        if(hand)hand.getWorldPosition(muzzle);
+        const x=hand?muzzle.x:e.x,z=hand?muzzle.z:e.z;
+        pulse(x,z,hand?muzzle.y-height(x,z):y,2.18,ink,.83,time,.21);
+      }else if(plain&&e.type==="hit"&&e.damage>0){
+        pulse(e.targetX,e.targetZ,e.targetKind==="minion"?.65:.94,2.62,ink,1.32,time,.27);
+      }else if(e.type==="anywhereDoor"){
         pulse(e.targetX,e.targetZ,.86,3.4,doorPink,.87,time,.64);
         if(!e.singleDoor&&Math.hypot(e.targetX-e.fromX,e.targetZ-e.fromZ)>1.65)
           pulse(e.fromX,e.fromZ,.78,2.8,doorPink,.59,time,.48);
@@ -196,7 +206,7 @@ export function battleLight(T,height){
       }else if(e.type==="hit"&&slot>=0&&e.damage>0){
         const fist=Number.isInteger(e.punchIndex);
         pulse(fist?e.contactX:e.targetX,fist?e.contactZ:e.targetZ,fist?e.contactHeight:.91,
-          e.hero===4?1.46:slot===2?3.1:2.28,ink,e.hero===4?.26:.69,time,e.hero===4?.14:.25);
+          e.hero===4?1.93:slot===2?4.0:2.96,ink,e.hero===4?.75:1.39,time,e.hero===4?.22:.36);
       }
     }
     winners[0].score=winners[1].score=0;
@@ -231,6 +241,10 @@ export function battleLight(T,height){
       }
       if(u.kind!=="hero"||u.dead||u.sceneryOnly)continue;
       const a=u.action;
+      if(a?.kind==="attack"&&!a.resolved&&a.windup>0){
+        const hand=muzzleOf?.(u.id),t=Math.min(1,a.elapsed/a.windup);
+        if(hand&&t>.45){hand.getWorldPosition(muzzle);consider(muzzle.x,muzzle.y,muzzle.z,1.64,strokes[u.hero]?.[0]||ki,.30*t*t);}
+      }
       if(u.hero!==4&&a?.kind==="skill"&&!a.resolved&&a.windup>0&&a.elapsed<=a.windup){
         const amt=Math.max(0,a.elapsed/a.windup),f=a.face??u.face??0;
         const ink=spellTint(u.hero,a.skillIndex);if(!ink)continue;
