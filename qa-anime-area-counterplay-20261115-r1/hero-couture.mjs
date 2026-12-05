@@ -5,9 +5,9 @@ function inkLocks(T, strands, hero, head, add, closeup) {
   const position=[],colour=[],index=[];
   const pigment=[0xf5c343,0,0xeff0ff,0x222231,0x282732][hero];
   const drawn=hero===0||hero===2;
-  const sections=drawn&&closeup?[-3.14159,-2.62,-2.08,-1.57,-1.20,-.91,-.76,-.70,-.64,-.57,-.46,-.26,.03,.32,.61,.89,1.22,1.57,2.08,2.62]:
+  const sections=closeup?[-3.14159,-2.62,-2.08,-1.57,-1.20,-.91,-.76,-.70,-.64,-.57,-.46,-.26,.03,.32,.61,.89,1.22,1.57,2.08,2.62]:
     Array.from({length:closeup?12:10},(_,i)=>i*2*Math.PI/(closeup?12:10));
-  const sides=sections.length,rings=closeup?(drawn?12:9):6,v=p=>new T.Vector3(...p);
+  const sides=sections.length,rings=closeup?15:7,v=p=>new T.Vector3(...p);
   const tangent=new T.Vector3(),across=new T.Vector3(),out=new T.Vector3(),turn=new T.Quaternion();
   for(const [root,lower,upper,tip,width,face,tilt] of strands){
     const path=new T.CubicBezierCurve3(v(root),v(lower),v(upper),v(tip));
@@ -24,12 +24,14 @@ function inkLocks(T, strands, hero, head, add, closeup) {
         const a=sections[i],side=Math.sin(a),front=Math.cos(a);
         const keel=tilt*(1-u)+.16*u;
         const roof=front>=0?(.15+.42*Math.max(0,1-Math.abs(side-keel)))*front:.29*front;
-        const x=side*envelope,y=roof*envelope;
+        const x=side*envelope,y=(roof+.045*Math.sin(3.5*(side+.22*u))*Math.max(0,front)*Math.sin(Math.PI*u))*envelope;
         position.push(at.x+across.x*x+out.x*y,at.y+across.y*x+out.y*y,at.z+across.z*x+out.z*y);
         const plane=front<0?.55:side<keel?.80:1.09;
-        const stripe=front>0&&Math.abs(side-keel)<.35&&u>.17&&u<.75?.16:0;
+        const glancing=side-keel-.15*Math.sin(3.2*u+face[0]);
+        const stripe=front>0?.19*Math.exp(-glancing*glancing/.055)*Math.sin(Math.PI*u)**.85:0;
         const pen=drawn?Math.exp(-(((a+.67)/.059)**2))*T.MathUtils.smoothstep(u,.07,.30)*(1-T.MathUtils.smoothstep(u,.74,.98)):0;
-        const light=(plane+stripe+.045*u)*(drawn?.81+.19*T.MathUtils.smoothstep(u,0,.62):1.)*(1.-.56*pen);
+        const channel=front>0?Math.exp(-((side+.44-.15*Math.sin(3.6*u))**2)/.020)*Math.sin(Math.PI*u)**.9:0;
+        const light=(plane+stripe-.15*channel+.045*u)*(drawn?.81+.19*T.MathUtils.smoothstep(u,0,.62):1.)*(1.-.56*pen);
         colour.push(light,light*(hero===0?.92+.078*u:1.),light*(hero===0?.67+.18*u:1.02));
         if(j){const k=base+(j-1)*sides+i,next=base+(j-1)*sides+(i+1)%sides;
           index.push(k,k+sides,next,next,k+sides,next+sides);}
@@ -147,9 +149,9 @@ export function characterHair(T,id,head,add,closeup=false){
       lock([x,y,z],[tx,ty,tz],w,[.014,.019,.073],[x*2,.18,1],i%2?.23:-.26);
     // A few short forelocks overlap the top seam. Only the temple points
     // reach down to the sides of the fabric.
-    lock([-.105,.396,.102],[-.155,.290,.215],.043,[-.010,.000,.032]);
+    lock([-.105,.396,.102],[-.171,.254,.228],.043,[-.010,.000,.032]);
     lock([-.033,.413,.098],[.029,.308,.237],.053,[.021,.000,.026]);
-    lock([.072,.396,.092],[.158,.298,.205],.050,[.014,.005,.023]);
+    lock([.072,.396,.092],[.181,.255,.220],.050,[.014,.005,.023]);
     for(const s of [-1,1]){
       lock([s*.172,.358,.035],[s*.230,.215,.142],.049,[s*.030,-.004,.025],[s*.68,.09,.83]);
       lock([s*.168,.284,-.105],[s*.257,.106,-.175],.046,[s*.013,-.002,.005],[s,.09,-.37]);
@@ -190,8 +192,8 @@ export function characterHair(T,id,head,add,closeup=false){
     lock([.082,.358,-.053],[.397,.493,-.131],.109,[-.020,.062,.036]);
     lock([.124,.331,-.018],[.478,.390,-.100],.104,[-.015,.056,.045]);
     lock([.156,.298,-.075],[.397,.274,-.212],.071,[.026,.027,.037]);
-    lock([.115,.353,.124],[-.048,.172,.244],.087,[-.067,.063,.093]);
-    lock([-.002,.357,.112],[-.177,.205,.197],.085,[-.078,.014,.074]);
+    lock([.115,.353,.124],[-.043,.153,.247],.087,[-.067,.063,.093]);
+    lock([-.002,.357,.112],[-.187,.180,.209],.085,[-.078,.014,.074]);
     lock([.124,.362,.072],[.172,.212,.205],.064,[.061,.035,.077]);
     lock([-.153,.359,.044],[-.270,.293,.142],.056,[-.040,.022,.067]);
     for(const s of [-1,1])lock([.095*s,.365,-.106],[.27*s,.398,-.310],.115,[s*.04,.059,-.018],[s,.15,-.9]);

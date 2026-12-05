@@ -23,7 +23,7 @@ export function castFoley(play,hero,slot,charging=false){
   const note=(hz,end,duration,level,type="sine",delay=0)=>play(hz,duration,type,level,group,priority,delay,end);
   const air=(from,to,duration,level,delay=0)=>note(from,to,duration,level,"breath",delay);
   if(charging){
-    const a=[465,360,840,172,315][hero]??350;
+    const a=[465,360,840,172,315,560,610][hero]??350;
     if(hero===4)note(a,a*.59,.085,.055,"triangle");
     else{air(a,a*(slot===2?4.2:2.25),slot===2?.25:.13,.081);note(a*.52,a*.87,.12,.027);}
     return;
@@ -41,6 +41,14 @@ export function castFoley(play,hero,slot,charging=false){
   }else if(hero===3){
     if(slot===1){air(2400,420,.085,.22);note(290,97,.085,.075,"triangle",.016);}
     else{const d=slot===2?.34:.135;note(259,73,d,.125,"triangle");air(1570,470,d,.18,.012);note(670,330,d,.049,"sine",.028);}
+  }else if(hero===5){
+    if(slot===0){note(150,54,.12,.14,"sine");air(1500,490,.15,.12,.02);}
+    else if(slot===1){air(685,1740,.27,.11);note(209,323,.21,.066,"triangle");}
+    else{note(1620,1240,.11,.07);air(1900,760,.09,.08,.055);}
+  }else if(hero===6){
+    if(slot===0){note(590,1760,.17,.09,"triangle");air(2100,1130,.19,.10);}
+    else if(slot===1){note(622,624,.28,.08);note(934,938,.24,.052,"sine",.045);}
+    else{note(188,79,.35,.14);air(2000,760,.40,.16);note(746,522,.31,.077,"triangle",.041);}
   }else{
     if(slot===2){for(let k=0;k<3;k++)air(1090+85*k,410,.046,.12,k*.071);}
     else{note(slot===0?261:185,slot===0?125:375,.125,.107,"triangle");air(1370,490,.08,.12,.024);}

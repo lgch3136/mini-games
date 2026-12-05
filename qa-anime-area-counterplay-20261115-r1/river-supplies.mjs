@@ -1,6 +1,6 @@
 import {visibleTo} from "./river-reeds.mjs?v=atelier4";
 
-import {gear,shelves,buildFor,describe,recipe,nextGoal,offer,gearTotals,equip} from "./gear-catalog.mjs?v=canyon-armory2";
+import {gear,shelves,buildFor,describe,recipe,nextGoal,offer,gearTotals,equip} from "./gear-catalog.mjs?v=overture3";
 const ascent = [0,30,74,126,192,270,360,464,580,710,856,1018,1196,1390,1600];
 const alive = u => u && !u.dead && u.hp > 0;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
@@ -344,7 +344,7 @@ function setText(node,value) {
 function kitName(hero,key) { return gear[key]?.name||key; }
 
 export function fieldScoreboard(getMatch,playing,definitions,releaseInput) {
-  const scoreFaceCrop=[[56,35,114,133],[51,32,125,146],[56,49,119,139],[67,68,108,126],[58,27,114,133]];
+  const scoreFaceCrop=[[38,39,149,149],[19,20,182,182],[43,44,137,137],[33,38,155,155],[32,38,156,156],[31,38,160,160],[39,27,149,149]];
   const trigger=document.getElementById("score-open"),panel=document.getElementById("field-scoreboard");
   const closeButton=panel.querySelector("[data-score-close]"),sheet=panel.querySelector("[data-teams]");
   let previous=null,revision=-1,rows=[],headings=[];
@@ -369,8 +369,8 @@ export function fieldScoreboard(getMatch,playing,definitions,releaseInput) {
             kda=el("b","score-kda"),gold=el("small","score-gold");
           // At 25–30 CSS pixels each hero needs the eyes, brim or blindfold inside the tile.
           const [x,y,w,h]=scoreFaceCrop[hero.hero];
-          face.style.backgroundSize=(1120/w*100)+"% "+(560/h*100)+"%";
-          face.style.backgroundPosition=((hero.hero*224+x)/(1120-w)*100)+"% "+(y/(560-h)*100)+"%";
+          const atlasWidth=224*definitions.length;face.style.backgroundSize=(atlasWidth/w*100)+"% "+(224/h*100)+"%";
+          face.style.backgroundPosition=((hero.hero*224+x)/(atlasWidth-w)*100)+"% "+(y/(224-h)*100)+"%";
           face.setAttribute("aria-hidden","true");
           setText(upper,definitions[hero.hero].name+(hero.id===match.playerId?" · 你":""));
           legend.append(upper,rank);figures.append(kda,gold);row.append(face,legend,items,figures);list.append(row);

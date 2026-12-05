@@ -1,8 +1,10 @@
-import {spellTint} from "./surface-impact.mjs?v=weightshift3";
+import {spellWake} from "./spell-wake.mjs?v=overture3";
+import {spellTint} from "./surface-impact.mjs?v=overture3";
 
 // Only revealed units and confirmed contacts reach this view. One pool supplies
 // the field and the studio with the same hand-scale energy and contact accents.
 export function arcEmission(T,scene,floor){
+  const wake=spellWake(T,scene,floor);
   const capacity=18,geometry=new T.InstancedBufferGeometry();
   geometry.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,1,0,1,1,0],3));geometry.setIndex([0,1,2,2,1,3]);
   function attribute(name){
@@ -75,6 +77,11 @@ export function arcEmission(T,scene,floor){
         float edge=exp(-25.*(r-.27)*(r-.27));
         hue=mix(vec3(.10,.38,1.),vec3(.30,.94,1.),edge);
         core=exp(-39.*r*r);peak=.93*core+.46*line;glow*=.74;
+      }else if(h>5.5&&style<.5){
+        float blades=pow(.5+.5*cos(16.*a-spin*1.5),4.);
+        line=band(r-(.49+.075*blades),.035)+.55*band(r-.29,.018);
+        hue=mix(vec3(.14,.62,.96),vec3(.70,.96,1.),blades);
+        peak=line*.84;glow*=.62;
       }else if(h>0.5&&h<1.5){
         line=band(r-(.34+.09*t),.024)*(1.-smoothstep(.47,.94,t));
         glow*=.48;peak=.23*line+.48*core;
@@ -93,9 +100,9 @@ export function arcEmission(T,scene,floor){
     if(n===capacity||!Number.isFinite(x+y+z+size)||size<=0)return;
     socket.setXYZW(n,x,y,z,size);ink.setXYZW(n,tint[0],tint[1],tint[2],alpha);timing.setXYZW(n++,t,style,phase,hero);
   }
-  function reset(){cursor=last=0;clock=-1;for(const p of pulses)p.end=-1;geometry.instanceCount=0;mesh.visible=false;}
+  function reset(){wake.reset();cursor=last=0;clock=-1;for(const p of pulses)p.end=-1;geometry.instanceCount=0;mesh.visible=false;}
   function draw(view,handOf){
-    const now=view.time;if(now<clock)reset();clock=now;n=0;
+    const now=view.time;if(now<clock)reset();clock=now;n=0;wake.draw(view,handOf);
     for(const e of view.events){
       if(e.id<=last)continue;last=e.id;
       const slot=e.skillIndex??e.skill,tint=spellTint(e.hero,slot);
@@ -134,5 +141,5 @@ export function arcEmission(T,scene,floor){
     geometry.instanceCount=n;mesh.visible=n>0;
     if(n)for(const attr of [socket,ink,timing]){attr.clearUpdateRanges();attr.addUpdateRange(0,n*4);attr.needsUpdate=true;}
   }
-  return {draw,reset,dispose(){geometry.dispose();material.dispose();mesh.removeFromParent();}};
+  return {draw,reset,dispose(){wake.dispose();geometry.dispose();material.dispose();mesh.removeFromParent();}};
 }

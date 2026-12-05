@@ -17,7 +17,7 @@ export function spellRibbons(T,scene,ground,handOf){
       void main(){
         float u=position.x,side=position.y,lane=position.z,t=origin.w,mode=motion.w;
         float life=smoothstep(0.,.075,t)*(1.-smoothstep(.52,1.,t));
-        if(mode>2.5&&mode<4.5)life=1.-smoothstep(.53,1.,t);
+        if(mode>2.5&&mode<4.5||mode>5.5)life=1.-smoothstep(.53,1.,t);
         float taper=sin(3.141593*u),rad=motion.z,phase=lane*2.094395,angle;
         vec3 p=origin.xyz,across=vec3(1.,0.,0.);float width=.025;
         if(mode<.5){
@@ -35,6 +35,15 @@ export function spellRibbons(T,scene,ground,handOf){
           // Blue pulls three vertical arcs from the perimeter inward.
           angle=phase+u*2.7-t*3.;float rr=rad*(1.-.76*t)*(.49+.48*u);
           across=vec3(cos(angle),0.,sin(angle));p+=across*rr;p.y+=.20+1.07*sin(u*3.14159)+.30*t;width=.040;
+        }else if(mode>5.5){
+          // Spacium has parallel white-blue rays, held in one plane by the crossed forearms.
+          vec3 dir=vec3(motion.x,0.,motion.y);vec3 ortho=vec3(dir.z,0.,-dir.x);
+          float tail=smoothstep(.33,.99,t),s=mix(tail,1.,u);p+=dir*rad*s;p.y+=pigment.w*s;
+          vec3 viewDir=normalize(transpose(mat3(modelViewMatrix))*vec3(0.,0.,1.));
+          across=cross(viewDir,normalize(vec3(dir.x*rad,pigment.w,dir.z*rad)));
+          across=length(across)<.04?ortho:normalize(across);
+          p+=across*(lane-1.)*(.054+.078*sin(3.14159*u))+.014*ortho*sin(u*47.-t*28.+lane);
+          width=lane==1.?.043:.014;
         }else if(mode>4.5){
           // Hollow Purple resolves over its aimed area. The red and blue arcs
           // close around that volume instead of indicating damage along a line.
@@ -66,7 +75,7 @@ export function spellRibbons(T,scene,ground,handOf){
         }
         p+=across*side*(.018+2.55*width*taper);if(mode<2.5||mode>4.5)p.y+=side*.029*taper;
         ribbonUv=vec3(side,u,t);float strength=(.29+.80*taper)*life;
-        vec3 hue=mode>4.5?mix(vec3(.38,.51,1.),vec3(1.,.31,.71),lane*.5):pigment.rgb;
+        vec3 hue=mode>5.5?mix(vec3(.36,.70,1.),vec3(.91,.98,1.),lane*.5):mode>4.5?mix(vec3(.38,.51,1.),vec3(1.,.31,.71),lane*.5):pigment.rgb;
         color=vec4(mix(hue,vec3(1.,.98,.88),.34*(1.-u)),strength);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,fragmentShader:`precision highp float;in vec4 color;in vec3 ribbonUv;out vec4 paint;
@@ -77,7 +86,7 @@ export function spellRibbons(T,scene,ground,handOf){
         float streak=.77+.23*cos(12.*ribbonUv.y-14.*ribbonUv.z);
         paint=vec4(mix(color.rgb,vec3(1.,.99,.94),spine*.88),color.a*(.80*spine+sheath*streak));}`});
   const mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=4;scene.add(mesh);
-  const entries=Array.from({length:limit},()=>({end:-1})),tones=[[.39,.90,1],[.78,.95,.83],[.36,.58,1],[.84,.48,.98],[.39,.86,1.],[.81,.53,1.]];
+  const entries=Array.from({length:limit},()=>({end:-1})),tones=[[.39,.90,1],[.78,.95,.83],[.36,.58,1],[.84,.48,.98],[.39,.86,1.],[.81,.53,1.],[.68,.87,1.]];
   let cursor=0,last=0,clock=-1;
   function reset(){last=cursor=0;clock=-1;for(const f of entries)f.end=-1;mesh.visible=false;geometry.instanceCount=0;}
   return {draw(view){
@@ -86,14 +95,14 @@ export function spellRibbons(T,scene,ground,handOf){
       if(e.id<=last)continue;last=e.id;
       if(e.unknownOrigin||e.sceneryOnly||e.type!=="burst")continue;
       const slot=e.skillIndex??e.skill;
-      if(!([0,2].includes(e.hero)&&[0,2].includes(slot))&&!(e.hero===3&&slot===2))continue;
-      const mode=e.hero===3?4:e.hero===2&&slot===2&&e.shape!=="line"?5:(e.hero===2?2:0)+(slot===2?1:0),line=mode===3||mode===4;
+      if(!([0,2].includes(e.hero)&&[0,2].includes(slot))&&!((e.hero===3||e.hero===6)&&slot===2))continue;
+      const mode=e.hero===6?6:e.hero===3?4:e.hero===2&&slot===2&&e.shape!=="line"?5:(e.hero===2?2:0)+(slot===2?1:0),line=mode===3||mode===4||mode===6;
       let x=line?e.fromX:e.x,z=line?e.fromZ:e.z;
       let y=Number.isFinite(x+z)?ground(x,z)+.04:0;
       if(line){const hand=handOf?.(e.source);if(hand){hand.getWorldPosition(palm);x=palm.x;y=palm.y;z=palm.z;}else y+=.88;}
       if(!Number.isFinite(x+z))continue;
       if(line&&!Number.isFinite(e.targetX+e.targetZ))continue;
-      const start=e.time??now,duration=[.36,.61,.42,.47,.52,.52][mode];
+      const start=e.time??now,duration=[.36,.61,.42,.47,.52,.52,.50][mode];
       const face=line?Math.atan2(e.targetX-x,e.targetZ-z):e.face??0;
       const f=entries[cursor++%limit];
       Object.assign(f,{x,y,z,dy:line?ground(e.targetX,e.targetZ)+.94-y:0,start,end:start+duration,duration,mode,dx:Math.sin(face),dz:Math.cos(face),

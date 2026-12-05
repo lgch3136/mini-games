@@ -1,5 +1,6 @@
+import {guestFlights,footballGeometry} from "./guest-props.mjs?v=overture3";
 import {shotCourse,airTrails} from "./flight-course.mjs?v=canyon-shaft1";
-import {spellTint} from "./surface-impact.mjs?v=weightshift3";
+import {spellTint} from "./surface-impact.mjs?v=overture3";
 // Directional bolts, cart shells and hero shots follow the same live simulation positions.
 // Each shape occupies at most one instanced draw regardless of the size of the wave.
 function laneShotGeometry(T,kind){
@@ -80,7 +81,7 @@ export function fieldProjectiles(T,scene,floor,applyLight){
   function group(kind){
     let b=batches.get(kind);
     if(!b){
-      const geometry=laneShotGeometry(T,kind);
+      const geometry=kind==="football"?footballGeometry(T,.14):laneShotGeometry(T,kind);
       const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:kind==="bolt"?.55:.32,
         metalness:kind==="bolt"?.26:.16,emissive:kind==="orb"?0x6a6862:kind==="tower"?0x302d29:0x11100e,emissiveIntensity:.52});
       b={kind,geometry,material,used:0};batches.set(kind,b);allocate(b,12);
@@ -95,7 +96,7 @@ export function fieldProjectiles(T,scene,floor,applyLight){
     for(const shot of shots){
       if(shot.kind==="ki")continue;
       const visual=shot.visual,form=visual?.formation;
-      const kind=visual?.muzzleHeight!=null&&visual.sourceKind==="tower"?"tower":form==="ranged"?"bolt":form==="siege"?"shell":"orb";
+      const kind=visual?.sourceKind==="hero"&&visual.hero===5?"football":visual?.muzzleHeight!=null&&visual.sourceKind==="tower"?"tower":form==="ranged"?"bolt":form==="siege"?"shell":"orb";
       if(!visual)continue;
       let origin=origins.get(shot.id);
       if(!origin){
@@ -110,8 +111,8 @@ export function fieldProjectiles(T,scene,floor,applyLight){
       shotCourse(path,shot,units.find(u=>u.id===shot.target&&!u.sceneryOnly),floor,origin.socket);
       bounds.center.set(path.x,path.y,path.z);
       if(frustum&&!frustum.intersectsSphere(bounds))continue;
-      const b=group(kind),slot=b.used++,hex=kind==="orb"?shot.color:kind==="tower"?(shot.team?0xffae90:0x8cf0da):shot.team?0xffd2be:0xe2f7e8;
-      pose.makeRotationFromEuler(rotation.set(-path.pitch,path.yaw,0,"YXZ")).setPosition(path.x,path.y,path.z);
+      const b=group(kind),slot=b.used++,hex=kind==="football"?0xffffff:kind==="orb"?shot.color:kind==="tower"?(shot.team?0xffae90:0x8cf0da):shot.team?0xffd2be:0xe2f7e8;
+      pose.makeRotationFromEuler(rotation.set(kind==="football"?-path.pitch-path.travel*4.1:-path.pitch,path.yaw,0,"YXZ")).setPosition(path.x,path.y,path.z);
       b.mesh.setMatrixAt(slot,pose);b.mesh.setColorAt(slot,tint.set(hex??0xece6d5));
       trails.add(path,kind,tint.getHex());
       if(kind!=="bolt"){
@@ -179,6 +180,7 @@ export function kiFlight(T,scene,land,palmOf){
       }`});
   const mesh=new T.Mesh(geometry,material);mesh.name="掌心气弹";mesh.frustumCulled=false;
   mesh.renderOrder=3;mesh.visible=false;scene.add(mesh);
+  const guests=guestFlights(T,scene);
   const flights=new Map(),hand=new T.Vector3(),point=new T.Vector3();
   let frame=0,used=0,lastTime=-1;
   function add(x,y,z,r,dx,dz,tail,angle,strength){
@@ -187,11 +189,11 @@ export function kiFlight(T,scene,land,palmOf){
     glow.setXY(used++,angle,strength);
   }
   function reset(){
-    flights.clear();geometry.instanceCount=0;mesh.visible=false;lastTime=-1;used=0;
+    guests.reset();flights.clear();geometry.instanceCount=0;mesh.visible=false;lastTime=-1;used=0;
   }
   function draw(view){
     if(view.time<lastTime)reset();
-    const time=view.poseTime??view.time;lastTime=view.time;frame++;used=0;
+    guests.begin();const time=view.poseTime??view.time;lastTime=view.time;frame++;used=0;
     for(const unit of view.units){
       const a=unit.action;
       if(unit.hero!==3||unit.kind!=="hero"||unit.dead||a?.kind!=="skill"||a.skillIndex!==0||a.resolved)continue;
@@ -214,7 +216,9 @@ export function kiFlight(T,scene,land,palmOf){
       entry.frame=frame;
       const t=Math.min(1,travel/2.25),weight=1-t*t*(3-2*t);
       point.set(shot.x+entry.ox*weight,land(shot.x,shot.z)+.95+entry.oy*weight,shot.z+entry.oz*weight);
+      if(shot.skin==="football")point.y-=.40*(1-weight)-.13*Math.sin(travel*1.7);
       entry.point.copy(point);
+      if(shot.skin){guests.place(shot.skin,point,Math.atan2(shot.dx,shot.dz),time-(shot.launchedAt||0));continue;}
       add(point.x,point.y,point.z,.19+.013*Math.sin(travel*1.8),shot.dx,shot.dz,
         Math.min(.90,travel*.64),time*14,.99);
     }
@@ -226,13 +230,13 @@ export function kiFlight(T,scene,land,palmOf){
       add(e.x,land(e.x,e.z)+.95,e.z,.19*(1-.72*t),Math.sin(e.face),Math.cos(e.face),
         .47*(1-t),time*14,1-t);
     }
-    geometry.instanceCount=used;mesh.visible=used>0;
+    guests.end();geometry.instanceCount=used;mesh.visible=used>0;
     if(used)for(const a of [centre,trail,glow]){
       a.clearUpdateRanges();a.addUpdateRange(0,used*a.itemSize);a.needsUpdate=true;
     }
   }
   return {draw,pointOf:id=>flights.get(id)?.point,reset,
-    dispose(){reset();mesh.removeFromParent();geometry.dispose();material.dispose();}};
+    dispose(){reset();guests.dispose();mesh.removeFromParent();geometry.dispose();material.dispose();}};
 }
 
 // A hit begins at the near side of its victim, with all streaks sharing a single bounded draw.

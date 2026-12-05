@@ -76,15 +76,16 @@ export function paintDusk(image,ratio){
 
 export function duskPanorama(T){
   let texture=null,aspect=0;
-  const image=document.getElementById("draft-sky") || document.createElement("canvas");
+  const image=document.createElement("canvas");
   function paint(ratio){
     if(texture&&Math.abs(ratio-aspect)<.003)return texture;
-    aspect=ratio;paintDusk(image,ratio);
-    if(!texture){
-      texture=new T.CanvasTexture(image);texture.colorSpace=T.NoColorSpace;
-      texture.generateMipmaps=false;texture.minFilter=texture.magFilter=T.LinearFilter;
-    }
-    texture.needsUpdate=true;return texture;
+    aspect=ratio;
+    // A resized canvas needs fresh GPU storage. Reusing the old, wider texture
+    // can leave part of the previous horizon visible at the right-hand edge.
+    texture?.dispose();paintDusk(image,ratio);
+    texture=new T.CanvasTexture(image);texture.colorSpace=T.NoColorSpace;
+    texture.generateMipmaps=false;texture.minFilter=texture.magFilter=T.LinearFilter;
+    return texture;
   }
   return {paint,sleep(){texture?.dispose();texture=null;aspect=0;image.width=image.height=1;}};
 }

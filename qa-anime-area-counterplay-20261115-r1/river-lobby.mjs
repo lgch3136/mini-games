@@ -1,9 +1,12 @@
-import {paintDusk} from "./dusk-panorama.mjs?v=weightshift3";
-import {heroDefinitions} from "./hero-codex.mjs?v=resonance4";
-import {buildFor,gear} from "./gear-catalog.mjs?v=canyon-armory2";
+import {draftScore} from "./draft-score.mjs?v=overture3";
+import {skillIcon} from "./skill-icon.mjs?v=overture3";
+import {paintDusk} from "./dusk-panorama.mjs?v=overture3";
+import {heroDefinitions} from "./hero-codex.mjs?v=overture3";
+import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
-const runtime = new URL("./game.min.js?v=weightshift3",import.meta.url);
+const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
+const runtime = new URL("./game.min.js?v=overture3",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -16,10 +19,12 @@ function warm() {
   }
 }
 
+
 function choose(event) {
   const button = event.target.closest("[data-hero]");
   if (opening || !button || !choices.contains(button)) return;
   selected = Number(button.dataset.hero);
+  if(button.offsetLeft<choices.scrollLeft||button.offsetLeft+button.offsetWidth>choices.scrollLeft+choices.clientWidth)choices.scrollLeft=button.offsetLeft-(choices.clientWidth-button.offsetWidth)/2;
   for (const other of choices.querySelectorAll("[data-hero]")) {
     other.classList.toggle("selected", other === button);
     other.setAttribute("aria-pressed", String(other === button));
@@ -38,8 +43,11 @@ const signaturePaths=[
  ["M45 97 C57 73 69 53 84 57 C98 62 103 94 115 94 C136 94 137 61 117 62 C102 62 92 91 76 101 C62 111 50 109 43 99","M48 65 Q72 42 94 49 M82 117 Q108 120 128 101"],
  ["M54 104 Q61 80 78 55 L75 79 Q94 70 105 42 Q110 61 103 77 Q124 77 135 61 Q126 89 109 98 Q111 88 112 84 Q95 96 91 118 L87 102 Q66 115 52 120 Z"],
  ["M34 100 Q78 73 140 90 Q149 94 137 100 Q88 118 37 107 Q30 106 34 100 Z","M58 90 C60 63 69 51 92 52 C110 54 117 70 123 86 M59 80 Q93 84 117 76 M63 76 Q88 79 114 73"]
+,
+ ["M38 88 C34 56 73 52 80 76 C84 103 45 117 38 88 Z M91 78 C97 53 136 55 136 81 C136 111 96 111 91 78 Z M79 76 Q85 68 92 76","M48 110 L84 98 L120 111 L86 116 Z"],
+ ["M81 36 L93 48 L89 76 Q109 49 132 60 Q126 84 97 91 L87 120 L76 93 Q51 88 44 65 Q62 52 78 78 Z","M70 111 L85 123 L101 108"]
 ];
-const sealInks=["#ffda8b","#cfecdf","#e4d3ff","#ffcc85","#f3c788"];
+const sealInks=["#ffda8b","#cfecdf","#e4d3ff","#ffcc85","#f3c788","#b6deeb","#d1eafa"];
 function paintSeal(id){
   const ctx=seal.getContext("2d");if(!ctx)return;
   ctx.setTransform(2,0,0,2,-12,-7);ctx.clearRect(0,0,180,180);
@@ -85,7 +93,7 @@ function unlockAudio() {
 
 async function enter() {
   if (opening) return;
-  opening = true; start.disabled = true; start.setAttribute("aria-busy","true");
+  music.leave();opening = true; start.disabled = true; start.setAttribute("aria-busy","true");
   const label = start.textContent;
   start.textContent = "正在进入战场…";
   const audio = pendingAudio = unlockAudio();
@@ -94,7 +102,7 @@ async function enter() {
     await battle.prepareFromLobby(selected);
     if (document.hidden || (audio && pendingAudio !== audio)) {
       releasePendingAudio();
-      opening = false; start.onclick = null;
+      opening = false;music.restore(); start.onclick = null;
       start.disabled = false; start.removeAttribute("aria-busy"); start.textContent = label;
       return;
     }
@@ -104,7 +112,7 @@ async function enter() {
     battle.enterFromLobby(audio);
     pendingAudio = null;opening=false;
   } catch {
-    releasePendingAudio();
+    releasePendingAudio();music.restore();
     start.disabled = false; start.removeAttribute("aria-busy"); start.textContent = "重新载入战场";
     start.onclick = null;
     start.removeEventListener("click",enter);
@@ -118,6 +126,9 @@ const tactics=[
   "用术式消耗，遇到敌方弹道时开无下限掩护兵线。",
   "轻点气弹自动瞄准，拖动可预判走位。敌兵会挡弹，从侧面出手。",
   "手枪碰到前排就收拳。用火箭绕开兵线，机关枪左右连打四拳。"
+,
+ "从侧翼踢球，敌人靠近时用滑板换位，腕表麻醉针留给追击者。",
+ "光轮消耗前排，开盾承伤，抓住敌方沿直线聚集的时机发射光线。"
 ];
 const notes=[
  ["向指定方向贴近，以掌中的旋转查克拉打击近身敌人。","留下分身并向前突进，用来追击或拉开距离。","在目标区域卷起风遁，对范围内的敌人造成伤害。"],
@@ -125,6 +136,9 @@ const notes=[
  ["在指定区域发动苍，打击聚在一起的敌人。","展开无下限，拦截迎面的敌方弹道。","在瞄准的落点释放虚式，对范围内的敌人造成伤害和短暂控制。"],
  ["抬手发射气弹，提前瞄准移动中的目标。","向瞄准方向瞬身，重新选择出手位置。","站定蓄劲后，沿瞄准方向释放龟派气功。"],
  ["直拳沿瞄准方向伸出，接触前排后收拳。","拉长双臂向前突进，换一个角度切入。","双手交替打出四拳，沿瞄准方向压制敌人。"]
+,
+ ["沿瞄准方向踢出足球，命中第一个敌方单位。","踩上滑板，移动速度提高 48%，持续 2.65 秒。","从手腕瞄准发出麻醉针，命中的第一名敌方英雄或小兵短暂停住。"],
+ ["掷出回旋光轮，击中沿途第一个敌人。","双臂展开光幕，获得可吸收伤害的护盾，持续 3.4 秒。","双臂交叉，向前发射一道直线贯穿光线。"]
 ];
 function updateGear(id){
  const list=document.getElementById("draft-gear"),hunts=document.getElementById("opening-role").value==="hunt";
@@ -147,14 +161,14 @@ function openingLabels(button){
   if(labels?.length>=2)for(let slot=0;slot<2;slot++)openingSkill.querySelector('option[value="'+slot+'"]').textContent=labels[slot].trim();
   const name=document.getElementById("draft-name");
   name.textContent=button.querySelector("b").textContent;name.classList.toggle("long",id===4);
-  document.getElementById("menu").style.setProperty("--hero-tint",["#edc479","#93d9dd","#cbbaee","#f8bb75","#e7bd87"][id]);
+  document.getElementById("menu").style.setProperty("--hero-tint",["#edc479","#93d9dd","#cbbaee","#f8bb75","#e7bd87","#a8d9eb","#b6dce8"][id]);
   document.getElementById("draft-role").textContent=button.querySelector("em").textContent;
   const kitBox=document.getElementById("draft-kit");kitBox.replaceChildren();
   labels.forEach((label,slot)=>{
     const control=document.createElement("button");control.type="button";control.className="rehearse";control.dataset.slot=slot;
     const key=document.createElement("kbd");key.textContent=["Q","E","R"][slot];
     const icon=document.createElement("i");icon.className="skill-seal";icon.setAttribute("aria-hidden","true");
-    const cell=1+id*3+slot;icon.style.backgroundPosition=(cell%4*100/3)+"% "+(Math.floor(cell/4)*100/3)+"%";
+    skillIcon(icon,id,slot);
     icon.append(key);control.append(icon,document.createTextNode(label.trim()));control.setAttribute("aria-label","预览"+label.trim()+"动作");
     control.addEventListener("click",async()=>{if(opening)return;showSkill(id,slot);try{const battle=await getEngine();if(selected===id&&!opening){battle.showLobbyHero(id);battle.rehearseHero(slot);}}catch{if(selected===id&&!opening)previewFailed();}});
     kitBox.append(control);

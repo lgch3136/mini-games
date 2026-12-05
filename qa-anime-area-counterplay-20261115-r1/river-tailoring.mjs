@@ -137,7 +137,7 @@ export function handForm(T,arm,attach,skin,side,hero,y) {
   }
   const palm=[[.079,.050,.052,.005],[.029,.064,.053,.010],[-.011,.079,.063,.018],
     [-.050,.078,.061,.026],[-.073,.068,.048,.030],[-.080,.051,.032,.028]];
-  const n=12;
+  const n=18;
   for(let j=0;j<palm.length;j++)for(let i=0;i<n;i++){
     const [h,rx,rz,forward]=palm[j],a=i*2*Math.PI/n,x=power(Math.cos(a),.70),z=power(Math.sin(a),.78);
     const fingers=Math.max(0,Math.min(1,(j-2)*.34)),ridges=.5+.5*Math.cos((x+1)*Math.PI*3.55);
@@ -149,20 +149,22 @@ export function handForm(T,arm,attach,skin,side,hero,y) {
   // but leave three short creases across the leading face of the fist.
   for(let finger=0;finger<4;finger++){
     const x=(finger-1.5)*.033,width=.0195-finger*.0008,short=finger===3?.014:finger===2?.004:0;
-    const path=casting?[[.018,-.052,.86],[.022,-.101,1],[.032,-.147,.90],[.039,-.182,.59]]:
-      [[.008,-.050,.83],[.029,-.087,1.04],[.052,-.081,1],[.062,-.056,.78]],
-      base=pos.length/3,around=6;
+    const path=casting?[[.018,-.052,.88],[.022,-.101,1],[.029,-.136,.94],[.037,-.164,.82],[.041,-.180,.61],[.040,-.186,.28]]:
+      [[.008,-.050,.85],[.023,-.079,1.02],[.037,-.089,1],[.053,-.078,.95],[.062,-.060,.78],[.059,-.050,.38]],
+      base=pos.length/3,around=10;
     for(let k=0;k<path.length;k++){
       const [z,h,r]=path[k],prev=path[Math.max(0,k-1)],next=path[Math.min(k+1,path.length-1)];
       const dy=next[1]-prev[1],dz=next[0]-prev[0],inv=1/Math.hypot(dy,dz);
       for(let j=0;j<around;j++){
         const a=j*2*Math.PI/around,u=Math.cos(a)*width*r,v=Math.sin(a)*.018*r;
-        const spread=casting?(finger-1.5)*.006*k:0;
+        const spread=casting?(finger-1.5)*.018*k/(path.length-1):0;
         if(casting){
           joints[pos.length/3]=k===0?0:k===1?1:2;
           if(hero===0&&finger<2)signDigits[pos.length/3]=1;
         }
-        vertex(x+u+spread,h+short+dz*inv*v,z-dy*inv*v,.90+.08*Math.max(0,-Math.sin(a)));
+        const nail=k>=path.length-3&&k<path.length-1?Math.max(0,(Math.sin(a)-.40)/.60):0;
+        vertex(x+u+spread,h+short+dz*inv*v,z-dy*inv*v,.91+.08*Math.max(0,-Math.sin(a))+.13*nail);
+        if(nail>0){shade[shade.length-2]*=1.-.046*nail;shade[shade.length-1]*=1.+.012*nail;}
       }
     }
     strip(base,around,path.length);

@@ -4,10 +4,11 @@ import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=atelier4";
 const fieldSunUniform={value:new Float32Array([-13,30,10])};
 export function bindFigureFinish(shader,material){
   if(!material.userData.riverFigure)return;
+  shader.uniforms.studioEdge=material.userData.studioRim||{value:new Float32Array(3)};
   shader.uniforms.figureKey=material.userData.figureKey||fieldSunUniform;
   shader.vertexShader="attribute float fieldGloss,figureFinish;\nvarying float finishKind;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.vertexShader.replace(
     "#include <project_vertex>","#include <project_vertex>\nfinishKind=figureFinish;clothThread=position.xy*vec2(47.,37.)+position.z*vec2(15.,-19.);\n#ifdef USE_MAP\nif(fieldGloss<0.){clothThread=uv*vec2(52.,36.);vMapUv=vec2(5./6.,.625);}\n#endif\nfigureSurface=vec4(normalMatrix*objectNormal,fieldGloss);figureEye=isOrthographic?vec3(0.,0.,1.):-mvPosition.xyz;");
-  shader.fragmentShader="uniform vec3 figureKey;\nvarying float finishKind;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.fragmentShader
+  shader.fragmentShader="uniform vec3 studioEdge,figureKey;\nvarying float finishKind;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
       roughnessFactor=mix(.90,.29,smoothstep(.16,.90,figureSurface.w));`)
     .replace("#include <metalnessmap_fragment>",`#include <metalnessmap_fragment>
@@ -38,7 +39,15 @@ export function bindFigureFinish(shader,material){
       shade=mix(shade,vec3(.61,.70,.83),enamel);
       shade=mix(shade,vec3(.76,.78,.81),linework);
       vec3 paint=dye*mix(shade,vec3(1.05,.99,.93)+vec3(.12,.11,.09)*middle,lightSide)*shadow;
-      vec3 finalPaint=mix(paint,lit,.15+.28*metal+.04*enamel);
+      // Preserve the large cel planes while a broad penumbra turns around a cheek or sleeve.
+      float wrap=smoothstep(-.59,.66,incidence),chinBounce=smoothstep(-.09,.82,-nFig.y);
+      vec3 rolled=dye*mix(shade*vec3(.87,.91,1.03),vec3(1.07,1.013,.96),wrap);
+      vec3 finalPaint=mix(mix(paint,rolled,.37+.19*skin),lit,.16+.27*metal+.05*enamel);
+      finalPaint+=skin*dye*vec3(.045,.016,.010)*(1.-lightSide)*chinBounce;
+      float flank=pow(1.-facing,2.)*smoothstep(-.35,.57,dot(nFig,normalize(vec3(.85,.32,-.43))));
+      finalPaint+=studioEdge*flank*(.055+.20*hair+.19*enamel+.29*metal+.08*skin)*(1.-.88*linework);
+      float eyeLamp=1.-step(.49,abs(finishKind-7.));
+      finalPaint+=eyeLamp*(dye*.42+vec3(.22,.17,.082))*(.70+.30*facing);
       // Selective accents retain the hue of black hair, pale lacquer and steel.
       float ridge=smoothstep(.36-aa,.43+aa,incidence)*(1.-smoothstep(.55-aa,.62+aa,incidence));
       float edge=1.-smoothstep(.02,.25,facing);
@@ -89,6 +98,18 @@ vec3 lightAtSurface(vec3 p,vec3 n,vec4 source,vec4 span,vec3 tint){
   float fall=max(0.,1.-scaled);float facing=dot(n,d)*inversesqrt(max(dot(d,d),.025));
   return tint*(fall*fall)*(.045+.955*smoothstep(-.20,.83,facing))/(.65+1.05*scaled);
 }
+vec3 lightSheen(vec3 p,vec3 n,vec3 eye,vec4 source,vec4 span,vec3 tint,float gloss){
+  if(source.w<=0.)return vec3(0.);
+  vec3 ray=p-source.xyz,delta=span.xyz*clamp(dot(ray,span.xyz)*span.w,0.,1.)-ray;
+  float d2=dot(delta,delta),r=d2*source.w;if(r>=1.)return vec3(0.);
+  vec3 l=delta*inversesqrt(max(.018,d2)),h=normalize(l+eye+vec3(.00001));
+  float ndh=clamp(dot(n,h),0.,1.),fall=(1.-r)*(1.-r);
+  float spec=pow(ndh,mix(9.,46.,gloss));
+  return tint*fall*spec*(.18+2.65*gloss)*smoothstep(-.12,.35,dot(n,l));
+}
+vec3 spellSheen(vec3 p,vec3 n,vec3 eye,float gloss){
+  return lightSheen(p,n,eye,spellPointA,spellSpanA,spellTintA,gloss)+lightSheen(p,n,eye,spellPointB,spellSpanB,spellTintB,gloss);
+}
 vec3 spellAt(vec3 p,vec3 n){
   return lightAtSurface(p,n,spellPointA,spellSpanA,spellTintA)+lightAtSurface(p,n,spellPointB,spellSpanB,spellTintB);
 }`;
@@ -106,7 +127,10 @@ export function bindLitSurface(shader,field,skinned=false){
     vec3 localCast=spellAt(spellWorld,normalize(spellNormal));
     vec3 albedo=max(gl_FragColor.rgb,vec3(0.));
     vec3 reflectance=vec3(.085)+.88*sqrt(albedo);
-    gl_FragColor.rgb+=localCast*reflectance;
+    vec3 lightNormal=normalize(spellNormal);
+    vec3 toEye=normalize(cameraPosition-spellWorld);
+    float gloss=${skinned?"clamp(figureSurface.w,0.,1.)":".43"};
+    gl_FragColor.rgb+=localCast*reflectance+spellSheen(spellWorld,lightNormal,toEye,gloss);
     #include <tonemapping_fragment>`);
 
 }
@@ -117,7 +141,7 @@ const azure=[.28,.64,1.],barrier=[.49,.83,1.],violet=[.75,.32,1.];
 const ki=[1.,.80,.34],flash=[1.,.87,.49],beam=[.40,.85,1.],leather=[.91,.58,.34];
 const towerInks=[[.36,.87,.76],[1.,.48,.25]];
 const strokes=[[vortex,mist,wind],[pressure,bamboo,doorPink],[azure,barrier,violet],
-  [ki,flash,beam],[leather,leather,leather]];
+  [ki,flash,beam],[leather,leather,leather],[[.93,.70,.37],[.29,.74,.90],[.48,.88,1.]],[[.46,.80,1.],[.28,.76,.91],[.56,.88,1.]]];
 export function spellTint(hero,slot){return strokes[hero]?.[slot]??null;}
 export function battleLight(T,height){
   const points=[new T.Vector4(),new T.Vector4()],tints=[new T.Vector3(),new T.Vector3()];
@@ -146,19 +170,19 @@ export function battleLight(T,height){
           pulse(e.fromX,e.fromZ,.78,2.8,doorPink,.59,time,.48);
       }else if(e.type==="takeCopter"){
         pulse(e.x,e.z,1.32,2.65,bamboo,.55,time,.35);
-      }else if(e.type==="shield"&&e.hero===2){
-        pulse(e.x,e.z,1.32,3.15,barrier,.74,time,.49);
+      }else if(e.type==="shield"&&(e.hero===2||e.hero===6)){
+        pulse(e.x,e.z,1.32,3.15,ink,.85,time,.49);
       }else if(e.type==="dash"&&e.hero===3){
         pulse(e.targetX,e.targetZ,.91,2.8,flash,.65,time,.22);
       }else if(e.type==="burst"&&slot>=0){
         const line=e.shape==="line",f=e.face||0;
-        const movingLine=line&&(e.hero===1||e.hero===3);
+        const movingLine=line&&(e.hero===1||e.hero===3||e.hero===6&&slot===2);
         const socket=movingLine?muzzleOf?.(e.source):null;
         if(socket){
           socket.getWorldPosition(muzzle);
-          const wake=pulse(muzzle.x,muzzle.z,muzzle.y-height(muzzle.x,muzzle.z),2.75,ink,e.hero===3?1.65:.89,time,e.hero===3?.52:.25);
+          const wake=pulse(muzzle.x,muzzle.z,muzzle.y-height(muzzle.x,muzzle.z),2.75,ink,e.hero===3||e.hero===6?1.65:.89,time,e.hero===3||e.hero===6?.52:.25);
           if(wake&&Number.isFinite(e.targetX+e.targetZ)){
-            wake.beam=e.hero===3&&slot===2;wake.travel=!wake.beam;wake.dx=e.targetX-muzzle.x;wake.dz=e.targetZ-muzzle.z;
+            wake.beam=(e.hero===3||e.hero===6)&&slot===2;wake.travel=!wake.beam;wake.dx=e.targetX-muzzle.x;wake.dz=e.targetZ-muzzle.z;
             wake.dy=height(e.targetX,e.targetZ)+.89-muzzle.y;
           }
         }else if(e.hero===0&&slot===0&&muzzleOf?.(e.source)){
@@ -232,7 +256,7 @@ export function battleLight(T,height){
       // The regular gold orb and its reflection move together only when the team can see it.
       if(shot.kind==="ki"){
         const orb=kiPoint?.(shot.id);
-        if(orb)consider(orb.x,orb.y,orb.z,2.25,ki,.53);
+        if(orb&&shot.skin!=="football")consider(orb.x,orb.y,orb.z,2.25,shot.skin?spellTint(shot.visual.hero,shot.visual.skillIndex):ki,.53);
       }else{
         const point=shotPoint?.(shot.id);
         if(point){const fiery=point.kind==="shell",ink=fiery?flash:point.kind==="tower"?towerInks[shot.team]:spellTint(shot.visual?.hero,0)||beam;

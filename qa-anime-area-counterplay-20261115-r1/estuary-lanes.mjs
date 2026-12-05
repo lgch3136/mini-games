@@ -1,5 +1,5 @@
-import {basicDamage} from "./river-supplies.mjs?v=atelier4";
-import {commissionRam} from "./river-keeper.mjs?v=atelier4";
+import {basicDamage} from "./river-supplies.mjs?v=overture3";
+import {commissionRam} from "./river-keeper.mjs?v=overture3";
 import {routes,homes,keeps,along,measure,nearestLane} from "./estuary-map.mjs?v=riverlight2";
 import {visibleTo,groundSeen} from "./river-reeds.mjs?v=atelier4";
 const alive=u=>u&&!u.dead&&u.hp>0;
@@ -135,7 +135,7 @@ function rally(unit,position){
 export function basicShotSpeed(unit) {
   if (unit.kind === "tower") return 13;
   if (unit.formation === "ranged" || unit.formation === "siege") return 19;
-  return unit.kind === "hero" && (unit.hero===1||unit.hero===2||unit.hero===3) ? 19 : 0;
+  return unit.kind === "hero" && (unit.hero===1||unit.hero===2||unit.hero===3||unit.hero===5) ? 19 : 0;
 }
 function flight(source, target, speed) {
   return speed ? Math.max(0, far(source, target) - target.radius) / speed : 0;

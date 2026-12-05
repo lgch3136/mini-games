@@ -1,5 +1,5 @@
-import {actorStrides,footTrack} from "./river-roles.mjs?v=weightshift3";
-import {articulate} from "./river-figure.mjs?v=weightshift3";
+import {actorStrides,footTrack} from "./river-roles.mjs?v=overture3";
+import {articulate} from "./river-figure.mjs?v=overture3";
 
 const blue=0x079ed3,white=0xfffcf3,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -20,7 +20,7 @@ function robotFace(T) {
     ctx.fillStyle=colour;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
   }
   function whisker(side,root,tip) {
-    ctx.strokeStyle='#384049';ctx.lineWidth=.024;ctx.beginPath();
+    ctx.strokeStyle='#384049';ctx.lineWidth=.019;ctx.beginPath();
     ctx.moveTo(side*.32,root);ctx.bezierCurveTo(side*.58,root+.017,side*.91,tip+.018,side*1.22,tip);ctx.stroke();
   }
   for(const centre of [128,640]){
@@ -166,14 +166,14 @@ export function robotCat(T,team){
   // Convex eye whites and pupils sit in each socket's tangent frame. A turn now
   // changes the silhouette and moves the highlights across the eye and nose.
   for(const side of [-1,1]){
-    const eye=group(head,side*.106,.244,.571);
+    const eye=group(head,side*.108,.260,.568);
     eye.rotation.order="YXZ";eye.rotation.y=side*.12;eye.rotation.x=-.34;eye.rotateZ(-side*.072);
     ball(eye,0,0,.013,.122,.198,.040,0x384450,24);
     const whiteEye=ball(eye,0,.002,.023,.117,.193,.042,0xfffcf1,26);
     whiteEye.geometry.userData.fieldGloss=.30;
-    const pupil=ball(eye,-side*.028,-.021,.062,.033,.057,.007,0x192938,18);
+    const pupil=ball(eye,-side*.028,-.032,.062,.030,.054,.008,0x192938,18);
     pupil.geometry.userData.fieldGloss=.19;
-    ball(eye,-side*.028-.009,-.003,.069,.010,.015,.003,0xf7f9ef,12);
+    ball(eye,-side*.028-.009,-.016,.070,.008,.012,.003,0xf7f9ef,12);
   }
   ball(head,0,.069,.648,.111,.104,.079,0xe4383a,26);
   ball(head,-.034,.106,.715,.023,.017,.005,0xffd9c6,12);

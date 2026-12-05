@@ -1,14 +1,14 @@
 import {wardEntry,shieldTaken} from "./river-ward.mjs?v=canyon-palm1";
-import {canTarget} from "./estuary-lanes.mjs?v=atelier4";
+import {canTarget} from "./estuary-lanes.mjs?v=overture3";
 
 export const kiBolt=Object.freeze({length:10,width:.30,speed:22,damage:85});
 
-export function releaseKi(match,caster,visual){
+export function releaseKi(match,caster,visual,spell=kiBolt){
   const face=caster.face;
   match.projectiles.push({
     id:++match.eventSeq,kind:"ki",source:caster.id,team:caster.team,color:caster.color,
-    x:caster.x,z:caster.z,dx:Math.sin(face),dz:Math.cos(face),remaining:kiBolt.length,
-    launchedAt:match.time,speed:kiBolt.speed,damage:kiBolt.damage,ttl:1,visual
+    x:caster.x,z:caster.z,dx:Math.sin(face),dz:Math.cos(face),remaining:spell.length,skin:spell.kind,width:spell.width,stun:spell.stun||0,
+    launchedAt:match.time,speed:spell.speed,damage:spell.damage,ttl:1,visual
   });
 }
 
@@ -20,8 +20,9 @@ export function advanceKi(match,shot,step,guards,hit,emit){
   let first=null,protectedAlly=null,at=travel;
   for(const unit of match.units){
     if(unit.team===shot.team||unit.dead||unit.hp<=0||!canTarget(match,unit))continue;
+    if(shot.skin==="dart"&&unit.kind!=="hero"&&unit.kind!=="minion")continue;
     const x=unit.x-shot.x,z=unit.z-shot.z,along=x*shot.dx+z*shot.dz;
-    const radius=unit.radius+kiBolt.width,side=x*shot.dz-z*shot.dx;
+    const radius=unit.radius+(shot.width??kiBolt.width),side=x*shot.dz-z*shot.dx;
     if(along < -radius || along > shot.remaining+radius || Math.abs(side)>radius)continue;
     const half=Math.sqrt(Math.max(0,radius*radius-side*side));
     if(along+half<0)continue;
@@ -41,13 +42,14 @@ export function advanceKi(match,shot,step,guards,hit,emit){
   shot.x+=shot.dx*at;shot.z+=shot.dz*at;shot.remaining=Math.max(0,shot.remaining-at);
   if(first){
     const caster=match.units.find(u=>u.id===shot.source),shield=first.shield,hp=first.hp;
-    hit(match,first,shot.damage,caster,{...shot.visual,fromX,fromZ,shotKind:"ki",
+    hit(match,first,shot.damage,caster,{...shot.visual,fromX,fromZ,shotKind:shot.skin||"ki",
       contactX:shot.x,contactZ:shot.z,...(protectedAlly?{protected:protectedAlly.id}:{})});
+    if(shot.stun>0&&!protectedAlly&&first.hp>0&&["hero","minion"].includes(first.kind)){first.stun=Math.max(first.stun,shot.stun);}
     if(protectedAlly)emit(match,"intercept",first,shieldTaken(match,first,protectedAlly,shot.source,shield,hp));
     shot.ttl=0;
   }else if(shot.remaining<=1e-7){
     const caster=match.units.find(u=>u.id===shot.source);
-    if(caster)emit(match,"miss",caster,{...shot.visual,shotKind:"ki",target:null,
+    if(caster)emit(match,"miss",caster,{...shot.visual,shotKind:shot.skin||"ki",target:null,
       x:shot.x,z:shot.z,targetX:shot.x,targetZ:shot.z,ttl:.30});
     shot.ttl=0;
   }

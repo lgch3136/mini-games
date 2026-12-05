@@ -1,12 +1,27 @@
-import {bindLitSurface} from "./surface-impact.mjs?v=weightshift3";
-import {duskPanorama} from "./dusk-panorama.mjs?v=weightshift3";
+import {bindLitSurface} from "./surface-impact.mjs?v=overture3";
+import {duskPanorama} from "./dusk-panorama.mjs?v=overture3";
 // An evening sky, layered mountain silhouettes and an engraved brass astrolabe.
 export function celestialCourt(T,scene,field){
   const accent={value:new T.Color()},panorama=duskPanorama(T),skyMap={value:null};
+  const clock={value:0},arrival={value:0},aspect={value:1},hue={value:new T.Color()},rimInk={value:new T.Vector3()};
+  const palettes=[0x76b6db,0x78d2de,0xb99ee9,0xeeb575,0xe9a779,0x77c1dd,0x92c7f1];
   const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms:{skyMap},depthWrite:false,depthTest:false,toneMapped:false,
+    uniforms:{skyMap,clock,arrival,aspect,hue},depthWrite:false,depthTest:false,toneMapped:false,
     vertexShader:"varying vec2 plane;void main(){plane=uv;gl_Position=vec4(position.xy,.999,1.);}",
-    fragmentShader:"varying vec2 plane;uniform sampler2D skyMap;void main(){gl_FragColor=vec4(texture2D(skyMap,plane).rgb,1.);}"
+    fragmentShader:`varying vec2 plane;uniform sampler2D skyMap;uniform float clock,arrival,aspect;uniform vec3 hue;
+      void main(){
+        vec3 base=texture2D(skyMap,plane).rgb;
+        vec2 p=vec2((plane.x-.5)*aspect,plane.y);
+        float path=p.x+.55*(1.-p.y)+.072*sin(p.y*4.1+clock*.21)+.13*sin(clock*.31);
+        float shafts=.37*exp(-13.*(path+.45)*(path+.45))+.22*exp(-52.*(path+.10)*(path+.10));
+        float wave=p.y-.48-.120*sin(p.x*3.0-clock*.18)-.062*cos(p.x*4.1+clock*.25);
+        float fold=exp(-34.*abs(wave))+.42*exp(-12.*abs(wave+.058));
+        float horizon=smoothstep(.23,.62,p.y);
+        vec2 moon=p-vec2(.372*aspect,.752);
+        vec3 light=hue*(shafts*horizon*(.32+.24*arrival)+fold*.100)
+                  +vec3(.92,.62,.40)*exp(-4.3*length(moon))*.095;
+        gl_FragColor=vec4(base+light*(1.-base),1.);
+      }`
   }));
   backdrop.frustumCulled=false;backdrop.renderOrder=-100;scene.add(backdrop);
   const metal=new T.MeshStandardMaterial({color:0xc7985b,metalness:.48,roughness:.42});
@@ -34,6 +49,12 @@ export function celestialCourt(T,scene,field){
       float stratum=.5+.5*sin(18.*p.x+7.*p.y+2.*sin(p.y*5.));
       diffuseColor.rgb*=.83+.15*stratum;
       diffuseColor.rgb=mix(diffuseColor.rgb,dialAccent*.54+vec3(.07,.056,.033),ink*.78);`);
+    shader.uniforms.dialClock=clock;shader.uniforms.dialArrival=arrival;
+    shader.fragmentShader="uniform float dialClock,dialArrival;\n"+shader.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+      float sweep=.5+.5*cos(a-dialClock*.66);
+      float lance=pow(sweep,15.)+.55*pow(.5+.5*cos(a+2.6-dialClock*.36),26.);
+      float arcGlow=ink*(.10+.68*lance+.55*dialArrival);
+      totalEmissiveRadiance+=dialAccent*(arcGlow+.060*lance*smoothstep(.42,1.,r));`);
     shader.uniforms.dialAccent=accent;bindLitSurface(shader,field);
   };
   const surface=mesh(new T.CircleGeometry(1.068,85),stone,0,.009,0);surface.rotation.x=-Math.PI/2;surface.receiveShadow=true;
@@ -76,10 +97,33 @@ export function celestialCourt(T,scene,field){
   const fill=new T.DirectionalLight(0xd9dced,.56);fill.position.set(2,.4,3);scene.add(fill);
   scene.add(new T.HemisphereLight(0xe1e3f2,0x896456,.78));
 
-  const metals=[0xdabd88,0xa7cad7,0xb8a6cf,0xdeab76,0xdbb086];
-  return {set(id,ratio,feet){
+  // A small number of depth-tested flecks catches the light behind the figure.
+  const dust=new T.BufferGeometry(),seeds=[];
+  for(let i=0;i<54;i++)seeds.push((i*.6180339887)%1,(i*.41421356+.31)%1,(i*.73205081+.13)%1);
+  dust.setAttribute("position",new T.Float32BufferAttribute(seeds,3));
+  const dustInk=new T.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,
+    uniforms:{clock,hue,arrival,scale:{value:1}},vertexShader:`uniform float clock,arrival,scale;varying float shine;
+      void main(){vec3 seed=position;float phase=6.283*seed.x+clock*(.23+.13*seed.z);
+       vec3 p=vec3((seed.x-.5)*4.7+.19*sin(phase),.05+mod(seed.y*3.1+clock*(.038+.038*seed.z),3.1),-1.0+.34*seed.z);
+       shine=pow(.5+.5*sin(phase*2.1+seed.y*11.),1.7)*(.45+.4*seed.z)+arrival*.20;
+       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=(1.7+4.2*shine)*scale;}`,
+    fragmentShader:`varying float shine;uniform vec3 hue;void main(){vec2 q=abs(gl_PointCoord-.5)*2.;
+       float star=exp(-3.0*dot(q,q))*(1.-smoothstep(.78,1.,length(q)));
+       star+=.3*exp(-12.*min(q.x,q.y)-2.*max(q.x,q.y));gl_FragColor=vec4(mix(hue,vec3(1.,.91,.72),.58),shine*star);}`});
+  const specks=new T.Points(dust,dustInk);specks.renderOrder=-3;specks.frustumCulled=false;scene.add(specks);
+  const keyDirection=new T.Vector3();
+  const metals=[0xdabd88,0xa7cad7,0xb8a6cf,0xdeab76,0xdbb086,0xb1c9dc,0xbacdda];
+  return {set(id,ratio,feet,time=0,entrance=0,scale=1){
+      const phase=time*.58,turn=Math.sin(phase);
+      clock.value=time;arrival.value=entrance;aspect.value=ratio;hue.value.setHex(palettes[id]);dustInk.uniforms.scale.value=scale;
+      key.position.set(-3.3+1.04*turn,4.0+.46*Math.sin(phase*.7),2.9+.40*Math.cos(phase));
+      keyDirection.copy(key.position).sub(key.target.position).normalize();
+      rimLight.position.set(2.6+.4*Math.cos(phase),2.1+.45*turn,-2.1);
+      rimLight.color.copy(hue.value);rimLight.intensity=2.4+.42*turn+.78*entrance;
+      rimInk.value.set(hue.value.r,hue.value.g,hue.value.b).multiplyScalar(.65+.19*turn+.65*entrance);
+      chart.rotation.z=.022*Math.sin(time*.24);
       for(let j=0;j<2;j++){if(feet?.[j])feet[j].getWorldPosition(soles[j]);else soles[j].set(0,1,0);}
       skyMap.value=panorama.paint(ratio);accent.value.setHex(metals[id]);},
     sleep(){skyMap.value=null;panorama.sleep();},
-    keyDirection:key.position.clone().sub(key.target.position).normalize(),key};
+    keyDirection,rimInk,key};
 }

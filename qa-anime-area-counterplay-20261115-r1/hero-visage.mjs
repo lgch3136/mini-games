@@ -2,7 +2,7 @@
 // The eye opening, eyelid, iris and expression share coordinates even in profile.
 export function sculptPortrait(T,id,head,add){
   const human=[
-    {jaw:1.04,wide:1.065,skin:0xffc396,ink:0x503538,hair:0x88602c},
+    {jaw:.991,wide:1.025,skin:0xffc396,ink:0x503538,hair:0x88602c},
     null,{jaw:.94,wide:.975,skin:0xffcfc0,ink:0x47313c,hair:0x756b77},
     {jaw:1.13,wide:1.14,skin:0xf8b27c,ink:0x272235,hair:0x262131},
     {jaw:1.035,wide:1.045,skin:0xf7be91,ink:0x483039,hair:0x362a31}
@@ -29,7 +29,8 @@ export function sculptPortrait(T,id,head,add){
   function relief(x,y,front){
     const g=(cx,cy,wx,wy)=>Math.exp(-(((x-cx)/wx)**2+((y-cy)/wy)**2));
     return Math.pow(Math.max(0,front),1.35)*(
-      .024*g(.144,.085,.076,.063)-.007*g(.102,.157,.075,.050)
+      (fighter?.033:.026)*g(.144,.084,.074,.064)-.011*g(.103,.160,.070,.032)
+      +.016*g(.045,.210,.064,.035)-.008*g(.126,.019,.065,.027)
       +(id===4?.017:fighter?.032:.028)*g(0,.135,.033,.099)
       +(adult?.047:fighter?.046:id===4?.023:.030)*g(.002,.081,.027,.032)
       +.006*g(.026,.070,.021,.014)+.013*g(.024,-.005,.073,.042)
@@ -44,7 +45,7 @@ export function sculptPortrait(T,id,head,add){
     g.setIndex(indices);g.computeVertexNormals();g.userData.fieldGloss=gloss;g.userData.figureFinish=6;
     if(lidSide)g.userData.lidSide=lidSide;return add(head,g,tint);
   }
-  const p=[],c=[],ix=[],steps=42,segments=60;
+  const p=[],c=[],ix=[],steps=43,segments=62;
   for(let k=0;k<=steps;k++){
     const y=-.112+.546*k/steps,[rx,rz,z]=section(y);
     for(let i=0;i<segments;i++){
@@ -53,8 +54,10 @@ export function sculptPortrait(T,id,head,add){
       const cheek=Math.exp(-(((Math.abs(x)-.148)/.062)**2+((y-.095)/.048)**2))*Math.max(0,f);
       const warmth=Math.exp(-(((Math.abs(x)-.127)/.060)**2+((y-.076)/.045)**2))*Math.max(0,f);
       const eyeShadow=Math.exp(-(((Math.abs(x)-.101)/.070)**2+((y-.191)/.030)**2))*Math.max(0,f);
+      const lidShade=Math.exp(-(((Math.abs(x)-.110)/.083)**2+((y-.188)/.023)**2))*Math.max(0,f);
+      const cheekTurn=.043*Math.max(0,1-f)*Math.exp(-(((y-.080)/.15)**2));
       const jawShadow=(1-Math.max(0,Math.min(1,(y+.105)/.132)))*.090;
-      c.push(1.-jawShadow-.024*eyeShadow,.996-cheek*.10-.075*warmth-jawShadow-.045*eyeShadow,.974-cheek*.12-.073*warmth-jawShadow*.76-.040*eyeShadow);
+      c.push(1.-jawShadow-.030*eyeShadow-.07*lidShade-cheekTurn,.987-cheek*.11-.080*warmth-jawShadow-.07*eyeShadow-.10*lidShade-cheekTurn,.960-cheek*.14-.085*warmth-jawShadow*.76-.06*eyeShadow-.11*lidShade);
       if(k){const lo=(k-1)*segments+i,n=(k-1)*segments+(i+1)%segments;ix.push(lo,n,lo+segments,n,n+segments,lo+segments);}
     }
   }
@@ -107,14 +110,14 @@ export function sculptPortrait(T,id,head,add){
     const bell=t=>Math.sin(Math.PI*Math.max(0,Math.min(1,t)));
     const almond=t=>Math.max(0,bell(t))**(pirate?.53:martial?.62:.70);
     const axis=t=>center+(martial?.062:pirate?.008:.030)*(t-.5);
-    const upper=t=>axis(t)+(pirate?.054:martial?.026:.030)*almond(t)*(martial?.70+.47*t:1.05-.16*t);
-    const lower=t=>axis(t)-(pirate?.052:martial?.029:.026)*almond(t)*(martial?1.42-.70*t:.91+.16*t);
+    const upper=t=>axis(t)+(pirate?.049:martial?.038:.040)*almond(t)*(martial?.70+.47*t:1.05-.16*t);
+    const lower=t=>axis(t)-(pirate?.052:martial?.024:.031)*almond(t)*(martial?1.42-.70*t:.91+.16*t);
     lidSide=side;
     // The dark cut-out surrounds the eye white. Its taper and the upper lash
     // meet exactly even when the lid closes around the iris.
     patch(side,x0,x1,t=>lower(t)-.0035*almond(t),t=>upper(t)+.005*almond(t),human.ink,.0068);
     patch(side,x0+.0016,x1-.0022,t=>lower(.012+.975*t),t=>upper(.012+.975*t),0xfff5e8,.009,.0023,.17);
-    const cx=(x0+x1)*.50+side*.001,rx=id===0?.030:pirate?.017:martial?.022:.027;
+    const cx=(x0+x1)*.50+side*.001,rx=id===0?.032:pirate?.021:martial?.028:.027;
     const cy=axis(.5)+.004;
     function iris(x,r,y,rise,tint,depth) {
       const extent=t=>Math.sqrt(Math.max(0,1-(2*t-1)**2));
@@ -125,11 +128,18 @@ export function sculptPortrait(T,id,head,add){
     }
     iris(cx,rx,cy,rx*(pirate?1.29:1.04),id===0?0x253b53:0x22202b,.014);
     if(id===0){
-      iris(cx,rx*.82,cy-.002,rx*.9,0x367ca9,.0154);
-      iris(cx,rx*.58,cy-.010,rx*.58,0x61b9dc,.0162);
+      iris(cx,rx*.84,cy-.002,rx*.94,0x315d88,.0154);
+      iris(cx,rx*.69,cy-.010,rx*.60,0x4f98bb,.0162);
       iris(cx,.013,cy+.003,.019,0x203449,.0173);
       iris(cx-side*.009,.0062,cy+.012,.0068,0xfff6e8,.0191);
-    }else if(!martial)iris(cx-side*.004,.0027,cy+.006,.0032,0xfffaef,.018);
+      iris(cx+side*.012,.0039,cy-.013,.0037,0xaddad9,.0186);
+    }else{
+      iris(cx,rx*.78,cy-.006,rx*(pirate?.94:.60),martial?0x34303b:0x514343,.0158);
+      iris(cx,rx*.57,cy+.003,rx*.79,0x20212b,.0166);
+      iris(cx-side*.008,martial?.0037:.0047,cy+.012,.0054,0xfff8e9,.0186);
+    }
+    // Upper lid shadows the white and iris together; the lash tapers toward the tear duct.
+    patch(side,x0+.006,x1-.004,t=>upper(.04+.92*t)-.0054*almond(t),t=>upper(.04+.92*t),martial?0xc29f86:0xd4bca6,.0181);
     const lash=t=>(martial?.009:pirate?.0032:.0060)*almond(t);
     patch(side,x0,x1,upper,t=>upper(t)+lash(t),human.ink,.0185);
     lidSide=0;
@@ -168,6 +178,10 @@ export function sculptPortrait(T,id,head,add){
   }else{
     patch(1,-half,half,t=>arc(t)-.0043*opening(t),t=>arc(t)+.0014*opening(t),id===3?0x674139:0x774b45,.0094);
     stroke([[-.025,-.032],[-.005,-.035],[.025,-.032]],.0023,0xd49377,.0073);
+  }
+  if(adult||id===0){
+    const rim=t=>arc(t)-.007*opening(t);
+    patch(1,-half*.62,half*.62,t=>rim(.19+t*.62)-.005*opening(t),t=>rim(.19+t*.62),adult?0xe9afa2:0xe3aa87,.0062);
   }
   // Only the downturned edge is inked; the lit bridge is a plane of skin.
   stroke([[.009,.117],[.018,.094],[.028,.080],[.010,.070]],id===2||fighter?.0036:.0027,id===2?0xa06b65:0xa5664c,.0077);

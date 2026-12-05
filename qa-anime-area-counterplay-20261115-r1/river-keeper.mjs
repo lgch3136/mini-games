@@ -16,11 +16,11 @@ export function prepareHunt(match,playerHunts=false) {
   const heroes=match.units.filter(u=>u.kind==="hero"),me=heroes.find(u=>u.id===match.playerId);
   const hunters=[0,1].map(team=>{
     const party=heroes.filter(u=>u.team===team && u!==me);
-    return team===me.team && playerHunts?me:party.find(u=>u.hero===3)||party.find(u=>u.hero===4);
+    const assigned=party.find(u=>u.hero===3)||party.find(u=>u.hero===4)||party.find(u=>u.lane===0)||party[0];
+    if(team===me.team&&playerHunts){assigned.lane=me.lane;return me;}
+    return assigned;
   });
   for(const hunter of hunters) hunter.hunts=true;
-  // When a laner takes the jungle, the spare mid hero covers the vacated lane.
-  if(playerHunts && me.hero!==3)heroes.find(u=>u.team===me.team&&u.hero===3).lane=me.lane;
   match.hunt={hunters:hunters.map(u=>u.id),camps:huntingGrounds.map(site=>({
     site,scout:{kind:"rally",riverScout:true,x:site.x,z:site.z},nextAt:6,beast:null,knownEmpty:[false,false]
   }))};

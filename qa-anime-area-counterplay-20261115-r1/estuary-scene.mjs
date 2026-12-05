@@ -3,7 +3,7 @@ import {addReeds} from "./river-reeds.mjs?v=atelier4";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
 import {terrainPaint} from "./field-mask.mjs?v=river-marching6";
 import {paintedSun} from "./painted-sun.mjs?v=celadon7";
-import {spellVertex,battleLight} from "./surface-impact.mjs?v=weightshift3";
+import {spellVertex,battleLight} from "./surface-impact.mjs?v=overture3";
 // A periodic light field for sun refracted onto the bed. Its ridges converge
 // between bent wave fronts, with a narrow focus and a softer shoulder.
 export function riverCausticField(){
@@ -226,6 +226,10 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       float wet=(1.-smoothstep(1.7,2.9,flowInk.z));
       float glint=.35+.65*smoothstep(-.28,.69,shoreInk.y);
       daylight+=castLight*(.19+.41*colour+wet*glint*vec3(.24,.29,.34));
+      if(wet>.01&&(spellPointA.w>0.||spellPointB.w>0.)){
+        vec3 rippleNormal=normalize(vec3(.23*shoreInk.y+.10*sin(flowInk.x*56.),1.,.17*sin(flowInk.y*72.+shoreInk.y)));
+        daylight+=wet*spellSheen(world,rippleNormal,normalize(vec3(0.,.84,.54)),.91)*(.35+.65*glint);
+      }
       vec3 shade=daylight*vec3(.63,.64,.72)+vec3(.031,.028,.041);
       paint=vec4(mix(shade,daylight,smoothstep(0.,1.,sight)),1.);
       // field-shadow
@@ -377,7 +381,7 @@ export function estuaryStonework(T){
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}));
   mesh.userData.cull=fieldVisibility(T,g);return mesh;
 }
-export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=weightshift3";
+export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=overture3";
 export function fieldMini(ctx,width,height){
   const map=v=>(v+extent)/(2*extent),x=v=>map(v)*width,z=v=>map(v)*height,unit=width/(2*extent);
   const land=ctx.createRadialGradient(width*.45,height*.52,0,width*.5,height*.5,width*.71);

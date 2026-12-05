@@ -1,7 +1,7 @@
-export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=weightshift3";
-import {actorStrides,footTrack} from "./river-roles.mjs?v=weightshift3";
-import {bindImpact} from "./surface-impact.mjs?v=weightshift3";
-import {elasticHands} from "./elastic-arm.mjs?v=atelier4";
+export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=overture3";
+import {actorStrides,footTrack} from "./river-roles.mjs?v=overture3";
+import {bindImpact} from "./surface-impact.mjs?v=overture3";
+import {elasticHands} from "./elastic-arm.mjs?v=overture3";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
 
@@ -143,7 +143,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
   const elastic=hero===4?elasticHands(T,root,body,arms,legs,joints,wrists,bones,shoulders):null;
   // Only eye surfaces use this bone. Closing from the upper lid keeps eyebrows and cheeks at rest.
   const lidIndex=bones.length;
-  const lids=hero===0||hero===3||hero===4?new T.Bone():null;
+  const lids=model.blinks||hero===0||hero===3||hero===4?new T.Bone():null;
   if(lids){lids.name="眼睑";lids.position.y=hero===4?.140:.143;head.add(lids);bones.push(lids);}
   function setBlink(amount){
     if(!lids)return;

@@ -1,5 +1,5 @@
-import {footTrack,bendLeg} from "./river-roles.mjs?v=weightshift3";
-import {spellVertex} from "./surface-impact.mjs?v=weightshift3";
+import {footTrack,bendLeg} from "./river-roles.mjs?v=overture3";
+import {spellVertex} from "./surface-impact.mjs?v=overture3";
 const barVertex=`precision highp float;
 in vec3 position;in vec4 anchor;in vec3 life;uniform vec4 playerRect;
 uniform mat4 modelViewMatrix,projectionMatrix;out vec2 uv;flat out vec3 status;
