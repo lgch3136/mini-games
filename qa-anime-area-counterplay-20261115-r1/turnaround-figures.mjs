@@ -1,4 +1,4 @@
-import {bindLitSurface} from "./surface-impact.mjs?v=turntable1";
+import {bindLitSurface} from "./surface-impact.mjs?v=stagecraft1";
 
 const assets=[
   [new URL("./assets/study-naruto.webp",import.meta.url).href,new URL("./assets/field-naruto.mesh",import.meta.url).href,new URL("./assets/study-naruto.mesh",import.meta.url).href],
@@ -121,8 +121,16 @@ function connect(T,root,old,skin,anchors){
   const skeleton=new T.Skeleton(bones,inverse);skin.bind(skeleton,new T.Matrix4());
   const pos=()=>new T.Vector3(),quat=()=>new T.Quaternion();
   const rs=names.map(i=>s.boneInverses[i].clone().invert());
-  const restP=rs.map(a=>pos().setFromMatrixPosition(a)),restQ=rs.map(a=>quat().setFromRotationMatrix(new T.Matrix4().extractRotation(a)));
-  const nowP=names.map(pos),delta=names.map(quat),invRoot=new T.Matrix4(),m=new T.Matrix4(),scale=pos(),v=pos(),q=quat(),oldSpan=pos();
+  const xAxis=pos(),yAxis=pos(),zAxis=pos(),axes=new T.Matrix4();
+  // A scaled sleeve or trouser leg shears a child's matrix. Follow its length
+  // first, then remove shear before deriving a unit quaternion for interpolation.
+  function jointRotation(matrix,out){
+    yAxis.setFromMatrixColumn(matrix,1).normalize();zAxis.setFromMatrixColumn(matrix,2);
+    zAxis.addScaledVector(yAxis,-zAxis.dot(yAxis)).normalize();xAxis.crossVectors(yAxis,zAxis);
+    return out.setFromRotationMatrix(axes.makeBasis(xAxis,yAxis,zAxis)).normalize();
+  }
+  const restP=rs.map(a=>pos().setFromMatrixPosition(a)),restQ=rs.map(a=>jointRotation(a,quat()));
+  const nowP=names.map(pos),delta=names.map(quat),invRoot=new T.Matrix4(),m=new T.Matrix4(),v=pos(),q=quat(),oldSpan=pos();
   const update=driver.updateMatrixWorld.bind(driver);
   // The simulation animates the original pivots. Retarget angular displacement around the
   // independently measured shoulders, jaw, hips, elbows and knees of this study.
@@ -130,7 +138,7 @@ function connect(T,root,old,skin,anchors){
     invRoot.copy(root.matrixWorld).invert();
     for(let i=0;i<names.length;i++){
       m.multiplyMatrices(invRoot,s.bones[names[i]].matrixWorld);
-      m.decompose(nowP[i],delta[i],scale);delta[i].multiply(q.copy(restQ[i]).invert());
+      nowP[i].setFromMatrixPosition(m);jointRotation(m,delta[i]).multiply(q.copy(restQ[i]).invert()).normalize();
       const parent=parents[i],b=bones[i];
       if(parent<0)b.position.copy(anchors[i]).add(v.subVectors(nowP[i],restP[i]));
       else{
@@ -140,6 +148,8 @@ function connect(T,root,old,skin,anchors){
       }
       b.quaternion.copy(delta[i]);
     }
+    skin.userData.exhibitSolve?.();
+    skin.userData.presentPose?.(bones);
     update(force);
   };
   skin.userData.headPivot=bones[3];return skeleton;

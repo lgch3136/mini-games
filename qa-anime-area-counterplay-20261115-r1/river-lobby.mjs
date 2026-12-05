@@ -1,3 +1,4 @@
+import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
 import {draftScore} from "./draft-score.mjs?v=overture3";
 import {skillIcon} from "./skill-icon.mjs?v=overture3";
 import {paintDusk} from "./dusk-panorama.mjs?v=overture3";
@@ -6,7 +7,7 @@ import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=foyer1",import.meta.url);
+const runtime = new URL("./game.min.js?v=stagecraft1",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -221,9 +222,15 @@ choices.addEventListener("keydown",event=>{
 document.getElementById("opening-role").addEventListener("change",()=>updateGear(selected));
 const plan=document.getElementById("draft-plan"),prepare=document.getElementById("draft-prepare");
 function planChanged(){document.dispatchEvent(new Event("draft-plan-change"));}
-prepare.addEventListener("click",()=>{if(!opening&&!plan.open){plan.showModal();planChanged();}});
+const spellDock=document.getElementById("draft-summoner"),focusSpell=supportDraft();
+let returnButton=prepare;
+for(const trigger of [prepare,spellDock])trigger.addEventListener("click",()=>{
+  if(opening||plan.open)return;
+  returnButton=trigger;plan.showModal();planChanged();
+  if(trigger===spellDock)focusSpell();else plan.scrollTop=0;
+});
 document.getElementById("close-plan").addEventListener("click",()=>plan.close());
-plan.addEventListener("close",()=>{planChanged();prepare.focus({preventScroll:true});});
+plan.addEventListener("close",()=>{planChanged();returnButton.focus({preventScroll:true});});
 plan.addEventListener("click",e=>{
   if(e.target!==plan)return;
   const r=plan.getBoundingClientRect();

@@ -1,4 +1,4 @@
-import {spellTint} from "./surface-impact.mjs?v=turntable1";
+import {spellTint} from "./surface-impact.mjs?v=stagecraft1";
 export const basicInks=[[.98,.72,.32],[.39,.83,1.],[.57,.65,1.],[1.,.79,.29],[1.,.57,.33],[.60,.85,.99],[.71,.93,1.]];
 const melee=new Set([0,4,6]);
 
@@ -12,7 +12,7 @@ export function combatStrokes(T,scene,floor){
   const m=new T.RawShaderMaterial({glslVersion:T.GLSL3,side:T.DoubleSide,depthWrite:false,transparent:true,toneMapped:false,
     vertexShader:`precision highp float;
     in vec3 position;in vec4 origin,aim,shape,dye;uniform mat4 modelViewMatrix,projectionMatrix;
-    out vec2 ribbon;flat out vec4 pigment;flat out float kind;out float strength;
+    out vec2 ribbon;flat out vec4 pigment;flat out float kind;out float strength;out float age;
     void main(){
       float t=position.x,s=position.y,u=shape.x,r=shape.y,k=shape.z,pol=shape.w;
       vec3 forward=normalize(aim.xyz-origin.xyz+vec3(.000001,0.,0.));
@@ -20,10 +20,12 @@ export function combatStrokes(T,scene,floor){
       vec3 up=vec3(0.,1.,0.),p=origin.xyz;float w=aim.w;
       if(k<.5){
         // A tapering sweep is swept backwards from the current position of the blow.
-        float head=.04+.96*(1.-pow(1.-u,2.)),q=mix(max(0.,head-.57),head,t);
-        float a=mix(-1.14,1.01,q)*pol;
-        p+=r*(forward*cos(a)+right*sin(a));p.y+=pol*r*(q-.5)*.48;
-        p+=up*s*w*sin(3.14159*(.025+.95*t))*(1.-.69*u);
+        float head=.03+.97*(1.-pow(1.-u,2.)),q=mix(max(0.,head-.74),head,t);
+        float a=mix(-1.19,1.06,q)*pol;
+        vec3 radial=forward*cos(a)+right*sin(a);
+        float blade=w*sin(3.14159*(.015+.975*t))*(1.-.54*u);
+        p+=radial*(r+(s-.61)*blade*.69);
+        p.y+=pol*r*(q-.43)*.40+s*blade*.67;
       }else if(k<1.5){
         // Expanding impact crown is perpendicular to the incident trajectory.
         float a=(t*.91+.06*pol)*6.283185,rate=.13+.87*(1.-pow(1.-u,2.));
@@ -34,6 +36,15 @@ export function combatStrokes(T,scene,floor){
         float a=(t*.76+.21*pol)*6.283185;
         float rad=r*(.24+.76*(1.-pow(1.-u,2.)))+s*w*(1.-.65*u);
         p+=rad*(right*cos(a)+vec3(forward.x,0.,forward.z)*sin(a));p.y+=.019+.016*sin(a*3.+pol)*u;
+      }else if(k>4.5){
+        // A cast moves a sheet of energy through volume. Its outer lip rolls
+        // up while the tinted body spreads and falls back into the arena.
+        float head=1.-pow(1.-u,2.),arc=pol*(t*2.84-1.23+head*.38);
+        vec3 radial=forward*cos(arc)+right*sin(arc);
+        float taper=sin(3.14159*(.013+.975*t));
+        float spread=r*(.23+.77*head),height=r*(.055+.23*sin(3.14159*u));
+        float blade=w*taper*(1.-.62*u);
+        p+=radial*(spread+(s-.46)*blade)+up*(height*taper+(s+1.)*.40*blade);
       }else if(k>3.5){
         // Twist around the visible shaft in world space; heat closes from the ends as it decays.
         float head=1.-pow(1.-min(1.,u*3.5),2.),tail=smoothstep(.45,1.,u);
@@ -48,9 +59,21 @@ export function combatStrokes(T,scene,floor){
         p+=up*s*w*(.12+.88*t)+right*s*w*.26;
       }
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      ribbon=vec2(t,s);pigment=dye;kind=k;strength=(k>2.5&&k<3.5)?1.:pow(1.-u,.63);
-    }`,fragmentShader:`precision mediump float;in vec2 ribbon;flat in vec4 pigment;flat in float kind;in float strength;out vec4 light;
+      ribbon=vec2(t,s);pigment=dye;kind=k;age=u;strength=(k>2.5&&k<3.5)?1.:pow(1.-u,.63);
+    }`,fragmentShader:`precision mediump float;in vec2 ribbon;flat in vec4 pigment;flat in float kind;in float strength,age;out vec4 light;
     void main(){
+      if(kind<.5||kind>4.5){
+        float across=ribbon.y,along=ribbon.x;
+        float mask=smoothstep(-1.,-.72,across)*(1.-smoothstep(.76,1.,across));
+        float tip=smoothstep(.0,.09,along)*(1.-smoothstep(.96,1.,along));
+        float filament=.50+.075*sin(along*8.+age*3.);
+        float lip=exp(-20.*abs(across-filament));
+        float thread=exp(-24.*abs(across+.19-.052*sin(along*13.-age*7.)));
+        float grain=.74+.26*cos(17.*across+3.*along-5.*age);
+        vec3 c=mix(pigment.rgb*.83,mix(pigment.rgb,vec3(1.,.982,.90),.86),lip);
+        float opacity=.34*grain+.45*smoothstep(-.88,.73,across)+.43*lip+.24*thread;
+        light=vec4(c,mask*tip*opacity*pigment.a*strength);return;
+      }
       float x=abs(ribbon.y),width=max(.035,fwidth(x));
       float feather=1.-smoothstep(.60,1.+width,x);
       float cap=smoothstep(0.,.080,ribbon.x)*(1.-smoothstep(.94,1.,ribbon.x));
@@ -70,7 +93,7 @@ export function combatStrokes(T,scene,floor){
   }
   function reset(){cursor=last=n=0;previous=-1;for(const p of pool)p.until=-1;g.instanceCount=0;mesh.visible=false;}
   function draw(view,muzzleOf){
-    const time=view.time;if(time<previous)reset();previous=time;n=0;
+    const time=view.poseTime??view.time;if(time<previous)reset();previous=time;n=0;
     for(const e of view.events){
       if(e.id<=last)continue;last=e.id;
       if(e.unknownOrigin||e.sceneryOnly||e.sourceKind!=="hero")continue;
@@ -80,7 +103,11 @@ export function combatStrokes(T,scene,floor){
       if(e.type==="attack"&&!spell){
         const y=floor(e.x,e.z)+(e.hero===5?.66:1.03),socket=muzzleOf?.(e.source);
         if(socket)socket.getWorldPosition(hand);else hand.set(e.x+dx*.42,y,e.z+dz*.42);
-        if(melee.has(e.hero))put(e.x,y,e.z,dx,0,dz,e.hero===4?1.15:.95,.14,0,pol,dye,.98,time,.22);
+        if(melee.has(e.hero)){
+          const reach=Math.hypot((e.targetX??e.x)-e.x,(e.targetZ??e.z)-e.z);
+          const radius=Math.min(e.hero===4?2.44:2.13,Math.max(1.12,reach-.16));
+          put(e.x,y,e.z,dx,0,dz,radius,.24+.12*radius,0,pol,dye,1,time,.275);
+        }
         else put(hand.x,hand.y,hand.z,dx,0,dz,.24,.057,1,pol,dye,.88,time,.21);
       }else if(e.type==="burst"&&spell&&e.shape==="line"&&(e.hero===3||e.hero===6)&&slot===2){
         const hand=muzzleOf?.(e.source);if(hand)hand.getWorldPosition(handPoint);
@@ -90,14 +117,20 @@ export function combatStrokes(T,scene,floor){
         for(const turn of [-1,1])put(handPoint.x,handPoint.y,handPoint.z,x-handPoint.x,y-handPoint.y,z-handPoint.z,
           e.hero===6?.19:.26,.039,4,turn,dye,.88,time,.44);
       }else if(e.type==="burst"&&spell&&e.shape!=="line"&&(e.hero===0||e.hero===2)){
-        const x=e.targetX??e.x,z=e.targetZ??e.z,r=Math.min(3.5,e.radius||1.7);
-        put(x,floor(x,z)+.045,z,dx,0,dz,r*.81,.048,2,pol,dye,.72,time,.41);
+        const x=e.x,z=e.z,r=Math.max(.7,Math.min(5.6,e.radius||1.7)),y=floor(x,z)+.045;
+        put(x,y,z,dx,0,dz,r*.89,.055,2,pol,dye,.72,time,.42);
+        if(e.hero!==0||slot!==0){
+          for(const sign of [-1,1])put(x,y,z,sign*dx,0,sign*dz,r*.94,.12+.12*r,5,sign,dye,.88,time,.52);
+        }
       }else if(e.type==="hit"&&e.damage>0){
         const x=e.contactX??e.targetX,z=e.contactZ??e.targetZ;if(!Number.isFinite(x+z))continue;
         const y=floor(x,z)+(e.contactHeight??(e.targetKind==="minion"?.64:e.targetKind==="tower"?1.26:.95));
         const nx=x-(e.fromX??x-dx),nz=z-(e.fromZ??z-dz),norm=Math.hypot(nx,nz)||1;
         const r=spell?(slot===2?.92:.64):.43;
         put(x-.16*nx/norm,y,z-.16*nz/norm,nx/norm,0,nz/norm,r,spell?.095:.067,1,pol,dye,1,time,spell?.34:.23);
+        if(e.hero===0&&slot===0||e.hero===4&&slot>=0&&!Number.isInteger(e.punchIndex)){
+          put(x,floor(x,z)+.11,z,nx/norm,0,nz/norm,slot===2?1.89:1.32,.36,5,pol,dye,.92,time,.39);
+        }
         if(spell||melee.has(e.hero))put(x,floor(x,z)+.035,z,nx/norm,0,nz/norm,r*(spell?2.28:1.72),spell?.081:.048,2,-pol,dye,.69,time,spell?.53:.30);
       }
     }

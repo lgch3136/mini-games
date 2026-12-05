@@ -1,4 +1,4 @@
-import {articulate} from "./river-figure.mjs?v=turntable1";
+import {articulate} from "./river-figure.mjs?v=stagecraft1";
 import {footballGeometry} from "./guest-props.mjs?v=overture3";
 
 export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
@@ -307,5 +307,6 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
   }
   return {g:root,body,hip,head,arms,legs,soles:rig.feet.map(f=>f.ankle),plantsFeet:true,teamRing:ring,
     get castPalm(){return child?(currentSlot===2?watchSocket:footSocket):currentSlot===2?beamSocket:handSocket;},effectPalm:handSocket,
+    exhibitReach:reach,plantExhibit:()=>rig.plant(0,0,null,null,false),
     animate,exhibit,setBlink:rig.setBlink,disposeSkin:rig.dispose};
 }

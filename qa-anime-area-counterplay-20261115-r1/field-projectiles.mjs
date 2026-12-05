@@ -1,6 +1,6 @@
 import {guestFlights,footballGeometry} from "./guest-props.mjs?v=overture3";
 import {shotCourse,airTrails} from "./flight-course.mjs?v=canyon-shaft1";
-import {spellTint} from "./surface-impact.mjs?v=turntable1";
+import {spellTint} from "./surface-impact.mjs?v=stagecraft1";
 // Directional bolts, cart shells and hero shots follow the same live simulation positions.
 // Each shape occupies at most one instanced draw regardless of the size of the wave.
 function laneShotGeometry(T,kind){
@@ -117,6 +117,7 @@ export function fieldProjectiles(T,scene,floor,applyLight){
       trails.add(path,kind,tint.getHex());
       if(kind!=="bolt"){
         origin.x=path.x;origin.y=path.y;origin.z=path.z;origin.kind=kind;
+        origin.yaw=path.yaw;origin.pitch=path.pitch;origin.travel=path.travel;
         live.set(shot.id,origin);
       }
     }
@@ -280,7 +281,7 @@ export function contactSparks(T,scene,floor){
   let last=0,index=0,end=-1,extent=0;
   function reset(){last=index=extent=0;end=-1;quad.instanceCount=0;mesh.visible=false;}
   function draw(view){
-    const now=view.time;if(now<clock.value)reset();clock.value=now;
+    const now=view.poseTime??view.time;if(now<clock.value)reset();clock.value=now;
     if(now>=end)index=extent=0;
     let changed=false;
     for(const e of view.events){

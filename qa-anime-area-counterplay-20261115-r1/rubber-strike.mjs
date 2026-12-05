@@ -1,4 +1,4 @@
-import {canTarget} from "./estuary-lanes.mjs?v=overture3";
+import {canTarget} from "./estuary-lanes.mjs?v=stagecraft1";
 
 // Distances are in battlefield units and times are seconds after the wind-up.
 // Side is the offset at full range. Each jab has its own hand and contact.
@@ -52,6 +52,7 @@ export function beginPunch(action,visual){
   action.punchVisual=visual;
 }
 
+import {incomingControl} from "./summoner-spells.mjs?v=stagecraft1";
 export function sweepPunches(match,caster,action,previous,damage,emit,interrupt){
   const move=rubberMove(action);
   if(!move||!action.punchVisual)return;
@@ -87,8 +88,7 @@ export function sweepPunches(match,caster,action,previous,damage,emit,interrupt)
       damage(match,first,jab.damage,caster,{...action.punchVisual,punchIndex:i,contactX:caster.x+dx*along+dz*side,
         contactZ:caster.z+dz*along-dx*side,contactHeight:height});
       if(!first.dead){
-        first.stun=Math.max(first.stun,jab.stun);
-        if(first.action&&!first.action.resolved)interrupt(match,first);
+        if(incomingControl(match,first,jab.stun)&&first.action&&!first.action.resolved)interrupt(match,first);
       }
     }else if(t>=move.travel){
       action.punchDone|=1<<i;

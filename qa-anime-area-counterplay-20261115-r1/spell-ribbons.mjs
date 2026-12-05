@@ -90,7 +90,7 @@ export function spellRibbons(T,scene,ground,handOf){
   let cursor=0,last=0,clock=-1;
   function reset(){last=cursor=0;clock=-1;for(const f of entries)f.end=-1;mesh.visible=false;geometry.instanceCount=0;}
   return {draw(view){
-    const now=view.time;if(now<clock)reset();clock=now;
+    const now=view.poseTime??view.time;if(now<clock)reset();clock=now;
     for(const e of view.events){
       if(e.id<=last)continue;last=e.id;
       if(e.unknownOrigin||e.sceneryOnly||e.type!=="burst")continue;

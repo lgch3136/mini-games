@@ -1,80 +1,115 @@
-// A single streamed stereo master keeps the three-minute arrangement intact.
-// Keep the musical phrase continuous through casts. Death and the final cadence have their own envelopes.
-const master=new URL("./assets/legionnaire-2022-field.m4a",import.meta.url).href;
+// 渡星河. The melody streams once. A short percussion loop shares its beat and
+// follows the media clock through pause, buffering and a return to the match.
+const theme=new URL("./assets/crossing-river-theme.m4a",import.meta.url).href;
+const drums=new URL("./assets/crossing-river-drums.m4a",import.meta.url).href;
+const loopSeconds=8;
 export function stageScore(){
-  let context=null,player=null,node=null,tone=null,bass=null,level=null,disposed=false,wanted=false,failed=false,pending=0;
-  let pressure=0,fallen=false;
-  let seekTimer=null,endTimer=null,ending=false;
+  let ctx,player,source,bed,colour,drumLevel,buffer,loading,voice,controller;
+  let wanted=false,disposed=false,failed=false,ending=false,pressure=0,fallen=false;
+  let endTimer,seekTimer,token=0,stemStart=0,stemOffset=0,stemFailed=false;
+  const gains=()=>fallen?0:Math.max(0,Math.min(1,(pressure-.12)/.78));
+  function stopStem(){
+    if(!voice)return;
+    voice.stop();voice.disconnect();voice=null;
+  }
+  function syncStem(){
+    if(!wanted||disposed||ending||fallen||player.paused||player.seeking||player.readyState<2){stopStem();return;}
+    if(!buffer||!gains()&&!voice)return;
+    // Follow the AAC element, including an actual stall, device change or seek.
+    const now=ctx.currentTime,phase=player.currentTime%loopSeconds;
+    if(voice){
+      const delta=((stemOffset+now-stemStart-phase+4)%8+8)%8-4;
+      if(Math.abs(delta)<.095)return;
+      stopStem();
+    }
+    if(!gains())return;
+    stemStart=now;stemOffset=phase;
+    voice=ctx.createBufferSource();voice.buffer=buffer;voice.loop=true;voice.loopStart=0;
+    voice.loopEnd=Math.min(buffer.duration,loopSeconds);
+    voice.connect(drumLevel);voice.start(now,phase%voice.loopEnd);
+  }
+  async function loadStem(){
+    if(buffer||loading||stemFailed||disposed)return;
+    controller=new AbortController();
+    loading=true;
+    try{
+      const response=await fetch(drums,{signal:controller.signal});
+      if(!response.ok)throw Error("percussion asset");
+      const decoded=await ctx.decodeAudioData(await response.arrayBuffer());
+      if(!disposed){buffer=decoded;syncStem();}
+    }catch(err){if(err.name!=="AbortError")stemFailed=true;}
+    finally{loading=false;controller=null;}
+  }
+  function mixNow(){
+    if(!bed||ending)return;
+    const now=ctx.currentTime,g=gains();
+    // Casting and repeated contacts move only the extra instruments. The lead
+    // holds its level through a fight and retains its own spectral space.
+    bed.gain.setTargetAtTime(fallen?.48:.78,now,fallen?.95:.58);
+    colour.frequency.setTargetAtTime(fallen?3400:14500,now,.62);
+    drumLevel.gain.setTargetAtTime(.59*g*g*(3-2*g),now,g>.1?.40:.80);
+    syncStem();
+  }
+  function mount(context,bus){
+    ctx=context;player=new Audio();player.preload="metadata";player.loop=true;player.playsInline=true;
+    player.src=theme;source=ctx.createMediaElementSource(player);colour=ctx.createBiquadFilter();
+    colour.type="lowpass";colour.Q.value=.65;bed=ctx.createGain();bed.gain.value=0;
+    drumLevel=ctx.createGain();drumLevel.gain.value=0;
+    source.connect(colour);colour.connect(bed);bed.connect(bus);drumLevel.connect(bus);
+    player.addEventListener("playing",syncStem);player.addEventListener("seeked",syncStem);
+    for(const event of ["waiting","seeking","pause"])player.addEventListener(event,stopStem);
+    mixNow();
+  }
   function clearEnding(){
-    clearTimeout(seekTimer);clearTimeout(endTimer);seekTimer=endTimer=null;ending=false;
+    clearTimeout(seekTimer);clearTimeout(endTimer);ending=false;
     if(player){player.onended=null;player.loop=true;}
   }
-  function setMix(){
-    if(!level)return;
-    const now=context.currentTime,t=fallen?.24:.64;
-    level.gain.setTargetAtTime(fallen?.34:.72,now,fallen?.60:.85);
-    tone.frequency.setTargetAtTime(fallen?2900:13300+1900*pressure,now,t);
-    bass.gain.setTargetAtTime(fallen?-3:-.8+.4*pressure,now,t);
-  }
-  function mount(ctx,bus){
-    context=ctx;player=new Audio();player.preload="metadata";player.loop=true;
-    player.playsInline=true;player.src=master;
-    node=ctx.createMediaElementSource(player);tone=ctx.createBiquadFilter();tone.type="lowpass";tone.Q.value=.59;
-    bass=ctx.createBiquadFilter();bass.type="lowshelf";bass.frequency.value=188;
-    level=ctx.createGain();level.gain.value=0;node.connect(bass);bass.connect(tone);tone.connect(level);level.connect(bus);
-    setMix();
-  }
   function play(){
-    const attempt=++pending;
-    player.play()?.then(()=>{if(attempt===pending)failed=false;}).catch(error=>{
-      if(attempt===pending&&wanted&&error.name!=="AbortError")failed=true;
-    });
+    const id=++token;
+    player.play()?.then(()=>{if(id===token){failed=false;syncStem();}}).catch(e=>{
+      if(id===token&&wanted&&e.name!=="AbortError")failed=true;
+    });loadStem();
   }
-  return {enable(ctx,bus,enabled){
+  return {enable(context,bus,enabled){
     if(disposed)return;
-    if(!player&&enabled)mount(ctx,bus);
+    if(!player&&enabled)mount(context,bus);
     if(!player)return;
     if(ending&&!enabled)clearEnding();
     if(!!enabled===wanted&&!failed)return;
     wanted=!!enabled;
-    if(wanted){failed=false;play();}else{pending++;player.pause();}
+    if(wanted){failed=false;play();}else{token++;player.pause();stopStem();}
   },mix(value,dead){
-    if(ending||Math.abs(value-pressure)<.015&&fallen===dead)return;
-    pressure=Math.max(0,Math.min(1,value));fallen=dead;setMix();
+    if(ending)return;
+    const next=Math.max(0,Math.min(1,value));
+    if(Math.abs(next-pressure)<.012&&dead===fallen){if(voice)syncStem();return;}
+    pressure=next;fallen=dead;mixNow();
+    if(!fallen&&pressure<.016)stopStem();
   },finish(won,done){
     if(disposed||!wanted||failed||!player||player.paused||!Number.isFinite(player.duration))return false;
-    clearEnding();ending=true;player.loop=false;
-    const now=context.currentTime;
-    const stop=()=>{
-      if(!ending)return;
-      clearEnding();wanted=false;player.pause();done();
-    };
-    player.onended=stop;
-    // Let victory land on the licensed recording's actual closing cadence.
-    // Defeat lets the phrase already heard by the player settle into silence.
-    level.gain.cancelScheduledValues(now);
+    clearEnding();ending=true;player.loop=false;stopStem();
+    const stop=()=>{if(ending){clearEnding();wanted=false;player.pause();done();}};
+    player.onended=stop;const now=ctx.currentTime;
+    bed.gain.cancelScheduledValues(now);
     if(won){
-      level.gain.setTargetAtTime(.001,now,.022);
+      bed.gain.setTargetAtTime(.001,now,.027);
       seekTimer=setTimeout(()=>{
         if(!ending)return;
-        player.currentTime=Math.max(0,player.duration-8.94);
-        const at=context.currentTime;
-        bass.gain.setTargetAtTime(-1,at,.13);
-        tone.frequency.setTargetAtTime(15100,at,.14);
-        level.gain.setTargetAtTime(.76,at,.19);
-      },115);
+        player.currentTime=Math.max(0,player.duration-4);
+        colour.frequency.setTargetAtTime(14500,ctx.currentTime,.12);
+        bed.gain.setTargetAtTime(.85,ctx.currentTime,.18);
+      },130);
     }else{
-      tone.frequency.setTargetAtTime(1620,now,.72);
-      level.gain.setTargetAtTime(.001,now,.76);
+      colour.frequency.setTargetAtTime(1600,now,.56);bed.gain.setTargetAtTime(.001,now,.70);
     }
-    endTimer=setTimeout(stop,won?9700:3160);
-    return true;
+    endTimer=setTimeout(stop,won?4600:2850);return true;
   },reset(){
-    clearEnding();pending++;wanted=false;pressure=0;fallen=false;failed=false;
-    if(player){player.pause();player.currentTime=0;setMix();}
+    clearEnding();token++;wanted=false;pressure=0;fallen=false;failed=false;stopStem();
+    if(player){player.pause();player.currentTime=0;mixNow();}
   },dispose(){
-    clearEnding();disposed=true;pending++;wanted=false;
+    clearEnding();disposed=true;token++;wanted=false;stopStem();controller?.abort();
     if(player){player.pause();player.removeAttribute("src");player.load();}
-    for(const n of [node,tone,bass,level])n?.disconnect();player=node=tone=bass=level=null;
-  },stats(){return {parts:player&&!player.paused?1:0,decoded:player?.readyState>=2?1:0,failed,phase:player?.currentTime??0};}};
+    for(const n of [source,colour,bed,drumLevel])n?.disconnect();
+    buffer=player=source=colour=bed=drumLevel=null;
+  },stats(){return {parts:(player&&!player.paused?1:0)+(voice?1:0),decoded:player?.readyState>=2?1:0,
+    failed,phase:player?.currentTime??0,percussion:!!voice,percussionReady:!!buffer,percussionFailed:stemFailed,pressure,melodyGain:bed?.gain.value??0};}};
 }

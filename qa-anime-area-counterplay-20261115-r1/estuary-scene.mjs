@@ -1,9 +1,10 @@
 import {extent,routes,streams,jungles,homes,keeps,rushes,garden,banks,stoneLandmarks,huntingGrounds,floorHeight,riverbedHeight,waterDistance,along,measure} from "./estuary-map.mjs?v=riverlight2";
-import {addReeds} from "./river-reeds.mjs?v=atelier4";
+import {addReeds} from "./river-reeds.mjs?v=stagecraft1";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
 import {terrainPaint} from "./field-mask.mjs?v=river-marching6";
 import {paintedSun} from "./painted-sun.mjs?v=celadon7";
-import {spellVertex,battleLight} from "./surface-impact.mjs?v=turntable1";
+import {waveFragment} from "./combat-refraction.mjs?v=stagecraft1";
+import {spellVertex,battleLight} from "./surface-impact.mjs?v=stagecraft1";
 // A periodic light field for sun refracted onto the bed. Its ridges converge
 // between bent wave fronts, with a narrow focus and a softer shoulder.
 export function riverCausticField(){
@@ -133,6 +134,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
     }`,
     fragmentShader:`precision mediump float;
     ${spellVertex}
+    ${waveFragment}
     uniform sampler2D field;uniform float ready;
     uniform sampler2D flags,court;uniform float flagsReady,courtReady;
     uniform highp float time;uniform highp float motion;
@@ -250,6 +252,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       // Reserve the brightest white for the beam itself. Compress irradiance in
       // the remaining highlight range so the stone joints and riverbed survive a hit.
       daylight+=(1.-clamp(daylight,0.,.94))*(1.-exp(-reflectedCast*1.16));
+      daylight=surfaceWaves(daylight,world.xz,wet);
       vec3 shade=daylight*vec3(.63,.64,.72)+vec3(.031,.028,.041);
       paint=vec4(mix(shade,daylight,smoothstep(0.,1.,sight)),1.);
       // field-shadow
@@ -401,7 +404,7 @@ export function estuaryStonework(T){
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}));
   mesh.userData.cull=fieldVisibility(T,g);return mesh;
 }
-export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=turntable1";
+export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=stagecraft1";
 export function fieldMini(ctx,width,height){
   const map=v=>(v+extent)/(2*extent),x=v=>map(v)*width,z=v=>map(v)*height,unit=width/(2*extent);
   const land=ctx.createRadialGradient(width*.45,height*.52,0,width*.5,height*.5,width*.71);

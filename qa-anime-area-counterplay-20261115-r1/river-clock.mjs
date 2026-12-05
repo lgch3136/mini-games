@@ -12,6 +12,10 @@ function remember(list,memory){
     sample.action=item.action;sample.elapsed=item.action?.elapsed||0;
   }
 }
+function poseAt(old,action,elapsed){
+  if(old.actionOwner!==action){old.actionOwner=action;old.drawAction=Object.create(action);}
+  old.drawAction.elapsed=elapsed;return old.drawAction;
+}
 function drawPositions(list,memory,out,alpha){
   out.length=list.length;
   for(let i=0;i<list.length;i++){
@@ -28,11 +32,14 @@ function drawPositions(list,memory,out,alpha){
     }
     const action=current.action;
     if(action&&action===old.action){
-      if(old.actionOwner!==action){old.actionOwner=action;old.drawAction=Object.create(action);}
       let elapsed=old.elapsed+(action.elapsed-old.elapsed)*alpha;
       if(action.punchLastContact>old.elapsed)elapsed=Math.max(elapsed,action.punchLastContact);
-      old.drawAction.elapsed=action.resolved?Math.max(action.windup,elapsed):elapsed;
-      view.action=old.drawAction;
+      view.action=poseAt(old,action,elapsed);
+    }else if(!snap&&!current.stun&&old.action?.resolved&&old.action.elapsed>=old.action.duration-1e-6&&old.elapsed<old.action.duration&&alpha<1){
+      // Finish the last interval of a recovery before returning to the walk pose.
+      view.action=poseAt(old,old.action,old.elapsed+(old.action.duration-old.elapsed)*alpha);
+    }else if(action&&!snap){
+      view.action=poseAt(old,action,action.elapsed*alpha);
     }else view.action=action;
     out[i]=view;
   }

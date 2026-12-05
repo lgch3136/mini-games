@@ -57,7 +57,7 @@ export function spellWake(T,scene,ground){
     }
   }
   function reset(){last=cursor=0;clock=-1;for(const p of particles)p.end=-1;mesh.visible=false;g.instanceCount=0;}
-  return {draw(view,handOf){if(view.time<clock)reset();clock=view.time;
+  return {draw(view,handOf){const time=view.poseTime??view.time;if(time<clock)reset();clock=time;
     for(const e of view.events){if(e.id<=last)continue;last=e.id;emit(e,clock,handOf?.(e.source));}
     let n=0;for(const p of particles){
       if(p.end<=clock||p.start>clock)continue;

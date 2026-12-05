@@ -1,3 +1,4 @@
+import {groundWaves,waveFragment} from "./combat-refraction.mjs?v=stagecraft1";
 import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=atelier4";
 // One uniform belongs to each skinned hero; program code stays shared by all ten.
 // Surface character stays in the existing skinned draw. A coat absorbs light, skin keeps a soft shoulder, enamel catches a small crisp reflection.
@@ -122,7 +123,7 @@ export function bindLitSurface(shader,field,skinned=false){
     "#include <project_vertex>",`#include <project_vertex>
     spellWorld=(modelMatrix*vec4(transformed,1.)).xyz;
     spellNormal=mat3(modelMatrix)*${skinned?"objectNormal":"normal"};`);
-  shader.fragmentShader=spellVertex+"\nvarying vec3 spellWorld,spellNormal;\n"+shader.fragmentShader.replace(
+  shader.fragmentShader=spellVertex+(skinned?"":waveFragment)+"\nvarying vec3 spellWorld,spellNormal;\n"+shader.fragmentShader.replace(
     "#include <tonemapping_fragment>",`
     vec3 localCast=spellAt(spellWorld,normalize(spellNormal));
     vec3 albedo=max(gl_FragColor.rgb,vec3(0.));
@@ -132,6 +133,7 @@ export function bindLitSurface(shader,field,skinned=false){
     float gloss=${skinned===true?"clamp(figureSurface.w,0.,1.)":".43"};
     vec3 incoming=localCast*reflectance+spellSheen(spellWorld,lightNormal,toEye,gloss);
     gl_FragColor.rgb+=(1.-clamp(albedo,0.,.93))*(1.-exp(-incoming*1.16));
+    ${skinned?"":"gl_FragColor.rgb=mix(gl_FragColor.rgb,surfaceWaves(gl_FragColor.rgb,spellWorld.xz,.14),smoothstep(.25,.78,lightNormal.y));"}
     #include <tonemapping_fragment>`);
 
 }
@@ -148,7 +150,8 @@ export function spellTint(hero,slot){return strokes[hero]?.[slot]??null;}
 export function battleLight(T,height){
   const points=[new T.Vector4(),new T.Vector4()],tints=[new T.Vector3(),new T.Vector3()];
   const spans=[new T.Vector4(),new T.Vector4()];
-  const uniforms={spellSpanA:{value:spans[0]},spellSpanB:{value:spans[1]},spellPointA:{value:points[0]},spellPointB:{value:points[1]},
+  const waves=groundWaves(T);
+  const uniforms={...waves.uniforms,spellSpanA:{value:spans[0]},spellSpanB:{value:spans[1]},spellPointA:{value:points[0]},spellPointB:{value:points[1]},
     spellTintA:{value:tints[0]},spellTintB:{value:tints[1]}};
   const pulses=Array.from({length:24},()=>({end:-1})),winners=[{},{}];
   const muzzle=new T.Vector3();
@@ -159,14 +162,15 @@ export function battleLight(T,height){
     Object.assign(p,{x,z,y:height(x,z)+y,radius,ink,strength,start:time,end:time+length,travel:false,beam:false,follow:null});
     return p;
   }
-  function reset(){cursor=last=0;lastTime=-1;for(const p of pulses)p.end=-1;for(const p of points)p.w=0;}
+  function reset(){waves.reset();cursor=last=0;lastTime=-1;for(const p of pulses)p.end=-1;for(const p of points)p.w=0;}
   function update(view,centre,muzzleOf,kiPoint,shotPoint){
-    const time=view.time;if(time<lastTime)reset();lastTime=time;
+    const time=view.poseTime??view.time;if(time<lastTime)reset();lastTime=time;
     for(const e of view.events){
       if(e.id<=last)continue;last=e.id;
-      const slot=e.skillIndex??e.skill,plain=e.sourceKind==="hero"&&slot<0;
+      const slot=e.skillIndex??e.skill??-1,plain=e.sourceKind==="hero"&&slot<0;
       const ink=plain?basic[e.hero]:spellTint(e.hero,slot);
       if(!ink||e.unknownOrigin||e.sceneryOnly)continue;
+      waves.add(e,slot,ink,time);
       if(plain&&e.type==="attack"){
         const hand=muzzleOf?.(e.source),y=e.hero===5?.68:1.08;
         if(hand)hand.getWorldPosition(muzzle);
@@ -209,6 +213,7 @@ export function battleLight(T,height){
           e.hero===4?1.93:slot===2?4.0:2.96,ink,e.hero===4?.75:1.39,time,e.hero===4?.22:.36);
       }
     }
+    waves.update(time,centre);
     winners[0].score=winners[1].score=0;
     function consider(x,y,z,radius,ink,strength,sx=0,sy=0,sz=0){
       const along=Math.max(0,Math.min(1,((centre.x-x)*sx+(centre.z-z)*sz)/Math.max(.001,sx*sx+sz*sz)));
@@ -270,11 +275,14 @@ export function battleLight(T,height){
       // The regular gold orb and its reflection move together only when the team can see it.
       if(shot.kind==="ki"){
         const orb=kiPoint?.(shot.id);
-        if(orb&&shot.skin!=="football")consider(orb.x,orb.y,orb.z,2.25,shot.skin?spellTint(shot.visual.hero,shot.visual.skillIndex):ki,.53);
+        if(orb&&shot.skin!=="football")consider(orb.x,orb.y,orb.z,2.85,shot.skin?spellTint(shot.visual.hero,shot.visual.skillIndex):ki,.83);
       }else{
         const point=shotPoint?.(shot.id);
-        if(point){const fiery=point.kind==="shell",ink=fiery?flash:point.kind==="tower"?towerInks[shot.team]:spellTint(shot.visual?.hero,0)||beam;
-          consider(point.x,point.y,point.z,fiery?2.3:1.9,ink,fiery?.40:.32);}
+        if(point&&point.kind!=="football"&&point.kind!=="bolt"){
+          const fiery=point.kind==="shell",ink=fiery?flash:point.kind==="tower"?towerInks[shot.team]:basic[shot.visual?.hero]||beam;
+          const len=Math.min(1.08,point.travel??0);
+          consider(point.x,point.y,point.z,fiery?3.0:2.52,ink,fiery?.74:.69,-Math.sin(point.yaw)*len,-Math.sin(point.pitch)*len,-Math.cos(point.yaw)*len);
+        }
       }
     }
     for(let i=0;i<2;i++){

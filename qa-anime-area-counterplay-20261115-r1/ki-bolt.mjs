@@ -1,6 +1,7 @@
 import {wardEntry,shieldTaken} from "./river-ward.mjs?v=canyon-palm1";
-import {canTarget} from "./estuary-lanes.mjs?v=overture3";
+import {canTarget} from "./estuary-lanes.mjs?v=stagecraft1";
 
+import {incomingControl} from "./summoner-spells.mjs?v=stagecraft1";
 export const kiBolt=Object.freeze({length:10,width:.30,speed:22,damage:85});
 
 export function releaseKi(match,caster,visual,spell=kiBolt){
@@ -44,7 +45,7 @@ export function advanceKi(match,shot,step,guards,hit,emit){
     const caster=match.units.find(u=>u.id===shot.source),shield=first.shield,hp=first.hp;
     hit(match,first,shot.damage,caster,{...shot.visual,fromX,fromZ,shotKind:shot.skin||"ki",
       contactX:shot.x,contactZ:shot.z,...(protectedAlly?{protected:protectedAlly.id}:{})});
-    if(shot.stun>0&&!protectedAlly&&first.hp>0&&["hero","minion"].includes(first.kind)){first.stun=Math.max(first.stun,shot.stun);}
+    if(shot.stun>0&&!protectedAlly&&first.hp>0&&["hero","minion"].includes(first.kind)){incomingControl(match,first,shot.stun);}
     if(protectedAlly)emit(match,"intercept",first,shieldTaken(match,first,protectedAlly,shot.source,shield,hp));
     shot.ttl=0;
   }else if(shot.remaining<=1e-7){

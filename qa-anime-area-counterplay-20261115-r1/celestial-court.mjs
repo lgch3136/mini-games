@@ -1,4 +1,4 @@
-import {bindLitSurface} from "./surface-impact.mjs?v=turntable1";
+import {bindLitSurface} from "./surface-impact.mjs?v=stagecraft1";
 import {duskPanorama} from "./dusk-panorama.mjs?v=overture3";
 // An evening sky, layered mountain silhouettes and an engraved brass astrolabe.
 export function celestialCourt(T,scene,field){

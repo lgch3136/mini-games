@@ -107,7 +107,7 @@ function observeEvent(match,team,event){
     const x=departure?fx:tx,z=departure?fz:tz;
     return {...event,x,z,fromX:x,fromZ:z,targetX:x,targetZ:z,singleDoor:true};
   }
-  if(event.type==="dash"&&!allied&&
+  if((event.type==="dash"||event.type==="summoner"&&event.spellId==="flash")&&!allied&&
       (!witnessed(match,team,source,fx,fz)||!witnessed(match,team,source,tx,tz)))return null;
   const impact=event.type==="hit"||event.type==="death"||event.type==="warning"||
     event.type==="airPush"||event.type==="intercept"||event.type==="miss"&&event.shotKind==="ki";
