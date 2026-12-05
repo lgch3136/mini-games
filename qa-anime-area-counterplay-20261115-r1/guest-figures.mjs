@@ -1,4 +1,4 @@
-import {articulate} from "./river-figure.mjs?v=overture3";
+import {articulate} from "./river-figure.mjs?v=overture4";
 import {footballGeometry} from "./guest-props.mjs?v=overture3";
 
 export function guestFigure(T,id,team,ground,showroom=false){
@@ -83,7 +83,7 @@ export function guestFigure(T,id,team,ground,showroom=false){
       oval(arm,[0,-.617,.046],[.069,.104,.065],silver,4,.61);
       for(let k=0;k<4;k++)oval(arm,[(k-1.5)*.027,-.692+.009*Math.abs(k-1),.061],[.017,.060-.006*Math.abs(k-1),.022],silver,4,.60);
       oval(arm,[-s*.061,-.616,.084],[.027,.056,.031],silver,4,.61);
-      profile(leg,[[-.693,.077,.086,.025],[-.60,.078,.095,.006],[-.49,.103,.111,-.019],[-.409,.100,.107,-.020],[-.35,.086,.096,.018],[-.29,.114,.129,.010],[-.173,.139,.143,.002],[.03,.132,.144,-.006]],0xffffff,4,(y,x,z)=>y>-.30+.19*(s*x)-.06*z?red:silver,.55);
+      profile(leg,[[-.693,.077,.086,.025],[-.60,.078,.095,.006],[-.49,.103,.111,-.019],[-.409,.100,.107,-.020],[-.35,.086,.096,.018],[-.29,.114,.129,.010],[-.24,.136,.138,.007]],0xffffff,4,(y,x,z)=>y>-.30+.19*(s*x)-.06*z?red:silver,.55);
       oval(leg,[0,-.717,.089],[.104,.084,.203],silver,4,.58);
       oval(leg,[0,-.754,.10],[.107,.035,.198],shadowSilver,4,.39);
     }
@@ -152,8 +152,8 @@ export function guestFigure(T,id,team,ground,showroom=false){
       return [.220+.102*chest-.035*waist-.080*Math.max(0,(u-.82)/.18),.153+.047*chest-.026*waist];
     }
     // Sew the red insignia to matching parametric boundaries, including around the back.
-    const belt=(a)=>.18+.112*Math.cos(2*a),chevron=a=>.414+.256*Math.abs(Math.sin(a))**1.25;
-    const bands=[[()=>-.108,a=>belt(a),red],[a=>belt(a),a=>chevron(a)-.083,silver],
+    const belt=(a)=>.235+.075*Math.cos(2*a),chevron=a=>.414+.256*Math.abs(Math.sin(a))**1.25;
+    const bands=[[()=>.134,a=>belt(a),red],[a=>belt(a),a=>chevron(a)-.083,silver],
                  [a=>chevron(a)-.083,chevron,red],[chevron,()=>.826,silver]];
     for(const [lo,hi,tint] of bands){
       const pos=[],ix=[],norm=[],cols=[],segments=showroom?64:40;
@@ -167,6 +167,25 @@ export function guestFigure(T,id,team,ground,showroom=false){
       }
       const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(norm,3));
       g.setAttribute("color",new T.Float32BufferAttribute(cols,3));g.setIndex(ix);part(hip,g,tint,tint===red?1:4,tint===red?.22:.43);
+    }
+    // The suit forks at the crotch. Attach the bottom edge to the moving thighs
+    // and the top edge to the pelvis using the same skeleton as the rest of the figure.
+    for(const [j,leg] of legs.entries()){
+      const side=j?1:-1,segments=showroom?56:32,pos=[],blend=[],ix=[];
+      const [wide,depth]=torsoDimensions(.134);
+      for(let r=0;r<=9;r++)for(let i=0;i<segments;i++){
+        const t=r/9,a=i*2*Math.PI/segments,si=Math.sin(a),co=Math.cos(a);
+        const f=t*t*(3-2*t),bottomX=.136*si,topX=wide*Math.max(0,si)-Math.abs(leg.position.x);
+        const inner=Math.max(0,-si),lift=.100*inner*Math.sin(Math.PI*t);
+        pos.push(side*(bottomX+(topX-bottomX)*f),-.24+(.134-leg.position.y+.24)*t+lift,
+          (.138*co+.007)*(1-f)+depth*co*f);
+        blend.push(f);
+        if(r){const k=(r-1)*segments+i,n=(r-1)*segments+(i+1)%segments;
+          if(side>0)ix.push(k,n,k+segments,n,n+segments,k+segments);
+          else ix.push(k,k+segments,n,n,k+segments,n+segments);}
+      }
+      const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+      g.setAttribute("hipBlend",new T.Float32BufferAttribute(blend,1));g.setIndex(ix);g.computeVertexNormals();part(leg,g,red,1,.22);
     }
     profile(hip,[[.732,.12,.113,0],[.825,.103,.103,-.005],[.92,.13,.127,.005]],shadowSilver,4,null,.55);
     oval(hip,[0,.506,.187],[.083,.084,.024],0x8d6941,4,.81);
@@ -200,6 +219,7 @@ export function guestFigure(T,id,team,ground,showroom=false){
   const footSocket=new T.Object3D();footSocket.position.set(0,-.025,.17);rig.feet[1].ankle.add(footSocket);
   const watchSocket=new T.Object3D();watchSocket.position.set(0,-.18,.092);rig.joints[0].add(watchSocket);
   const handSocket=rig.effectPalm;
+  const beamSocket=new T.Object3D();beamSocket.position.set(0,-.153,.090);rig.joints[1].add(beamSocket);
   for(const m of materials.values())m.dispose();
   if(child){
     board=new T.Group();board.name="滑板";root.add(board);board.visible=false;
@@ -254,8 +274,8 @@ export function guestFigure(T,id,team,ground,showroom=false){
       body.position.y=board.visible?.108:0;
       if(displayBall){displayBall.visible=!!showroom&&(!action||currentSlot===0&&at<wind);displayBall.position.set(.175,.143,.24);displayBall.rotation.y=time*.51;}
     }else{
-      if(currentSlot===2){const lift=smooth(at/(wind*.62))*fade;
-        reach(0,.165,.422,.345,-.9,-.7,.05,lift);reach(1,.067,.848,.347,.62,-.86,.09,lift);head.rotation.x-=.052*lift;hip.rotation.y-=.16*lift;}
+      if(currentSlot===2){const lift=smooth(at/(wind*.62))*(1-smooth((at-wind-rec*.41)/(rec*.59)));
+        reach(0,.140,.522,.307,-.92,-.42,.67,lift);reach(1,.070,.754,.322,.10,-1,.37,lift);head.rotation.x-=.052*lift;hip.rotation.y-=.16*lift;}
       else if(currentSlot===1){reach(0,-.14,.62,.45,-1,-.5,0,charge*fade);reach(1,.145,.62,.45,1,-.5,0,charge*fade);}
       else if(currentSlot===0||attackPose){reach(1,-.08+.44*drive,.57,.36+.13*drive,.85,-.58,.08,charge*fade);hip.rotation.y+=.33*charge*fade-.67*drive;}
     }
@@ -266,6 +286,6 @@ export function guestFigure(T,id,team,ground,showroom=false){
     else{reach(0,.12,.39,.27,-.7,-.8,.10,.66);reach(1,.17,.62,.33,.66,-.8,0,.62);}
   }
   return {g:root,body,hip,head,arms,legs,soles:rig.feet.map(f=>f.ankle),plantsFeet:true,teamRing:ring,
-    get castPalm(){return child?(currentSlot===2?watchSocket:footSocket):handSocket;},effectPalm:handSocket,
+    get castPalm(){return child?(currentSlot===2?watchSocket:footSocket):currentSlot===2?beamSocket:handSocket;},effectPalm:handSocket,
     animate,exhibit,setBlink:rig.setBlink,disposeSkin:rig.dispose};
 }

@@ -1,6 +1,6 @@
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=overture3";
-import {arcEmission} from "./arc-emission.mjs?v=overture3";
+import {arcEmission} from "./arc-emission.mjs?v=overture4";
 import {celestialCourt} from "./celestial-court.mjs?v=overture3";
 import {spellRibbons} from "./spell-ribbons.mjs?v=overture3";
 import {battleLight} from "./surface-impact.mjs?v=overture3";

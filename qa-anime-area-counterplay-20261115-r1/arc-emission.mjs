@@ -127,7 +127,7 @@ export function arcEmission(T,scene,floor){
       if(unit.kind!=="hero"||unit.hero===4||unit.dead||unit.sceneryOnly||a?.kind!=="skill"||a.resolved||!(a.windup>0))continue;
       const hand=handOf?.(unit.id),tint=spellTint(unit.hero,a.skillIndex);if(!hand||!tint)continue;
       hand.getWorldPosition(point);
-      const t=Math.max(0,Math.min(1,a.elapsed/a.windup)),size=(a.skillIndex===2?.57:unit.hero===0?.29:.37)*(.42+.58*t);
+      const t=Math.max(0,Math.min(1,a.elapsed/a.windup)),size=(unit.hero===6&&a.skillIndex===2?.40:a.skillIndex===2?.57:unit.hero===0?.29:.37)*(.42+.58*t);
       put(point.x,point.y,point.z,size,tint,.42+.56*t,t,0,now*10,unit.hero+a.skillIndex*.125);
     }
     for(const p of pulses){

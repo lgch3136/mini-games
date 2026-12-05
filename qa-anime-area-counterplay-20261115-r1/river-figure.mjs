@@ -242,6 +242,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
         if(coat>=.5){first=chestIndex;second=shoulderIndex+limb;w=2*(1-coat);}
         else{first=shoulderIndex+limb;second=bind;w=1-2*coat;}
       }
+      if(attr.hipBlend){first=bind;second=1;w=attr.hipBlend.getX(j);}
       if(w>=.99999){out.bone.push(second,second,0,0);out.weight.push(1,0,0,0);}
       else{out.bone.push(first,second,0,0);out.weight.push(1-w,w,0,0);}
     }
