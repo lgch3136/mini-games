@@ -1,0 +1,251 @@
+import {skillGuide} from "./skill-guide.mjs?v=constellation7";
+import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
+import {draftScore} from "./draft-score.mjs?v=overture3";
+import {skillIcon} from "./skill-icon.mjs?v=overture3";
+import {paintDusk} from "./dusk-panorama.mjs?v=overture3";
+import {heroDefinitions} from "./hero-codex.mjs?v=constellation7";
+import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
+const choices = document.getElementById("choices");
+const start = document.getElementById("start");
+const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
+const runtime = new URL("./game-target-cue.mjs?v=targetcue1",import.meta.url);
+let warming = false, opening = false, selected = 0;
+
+// Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
+function warm() {
+  if (warming || document.hidden) return;
+  warming = true;
+  for (const href of [runtime.href,new URL("./vendor/three.core.min.js",runtime).href,new URL("./vendor/three.module.min.js",runtime).href]) {
+    const link = document.createElement("link"); link.rel = "modulepreload"; link.href = href;
+    document.head.append(link);
+  }
+}
+
+
+function choose(event) {
+  const button = event.target.closest("[data-hero]");
+  if (opening || !button || !choices.contains(button)) return;
+  const next=Number(button.dataset.hero);
+  if(next===selected&&stage.classList.contains("studio-ready"))return;
+  selected=next;
+  const card=button.getBoundingClientRect(),rail=choices.getBoundingClientRect();
+  if(card.left<rail.left||card.right>rail.right)choices.scrollLeft+=(card.left+card.right-rail.left-rail.right)/2;
+  for (const other of choices.querySelectorAll("[data-hero]")) {
+    other.classList.toggle("selected", other === button);
+    other.setAttribute("aria-pressed", String(other === button));
+  }
+  showHero();
+}
+
+// Keep Tab and assistive technology in the hero picker until the match owns the screen.
+const menu=document.getElementById("menu"), blocked=new Set();
+function updateDraftFocus(){
+  if(menu.classList.contains("hidden")){
+    for(const element of blocked)element.inert=false;
+    blocked.clear();return;
+  }
+  for(const element of document.body.children){
+    if(element!==menu&&!element.inert&&element.matches("section,div,header,nav,aside,main,footer")){
+      element.inert=true;blocked.add(element);
+    }
+  }
+}
+new MutationObserver(updateDraftFocus).observe(menu,{attributes:true,attributeFilter:["class"]});
+updateDraftFocus();
+const stage=document.getElementById("draft-stage");
+const sky=document.getElementById("draft-sky"),seal=document.getElementById("draft-sigil");
+const previewStatus=document.getElementById("draft-status");
+// Hero signatures use the same five inks as the rest of the draft. These paths
+// are drawn once at selection time and need neither an image fetch nor WebGL.
+const signaturePaths=[
+ ["M52 108 Q81 117 108 97 C135 75 119 50 96 55 C72 60 69 88 88 94 C105 98 116 81 104 74 Q92 69 88 83","M46 111 Q62 94 65 70 M63 98 Q53 104 46 111 M115 61 Q129 53 141 39"],
+ ["M51 93 C51 63 63 46 82 44 C105 44 119 63 121 92 M45 94 Q86 80 128 94 L128 101 Q90 88 46 101 Z","M52 104 Q58 127 87 128 Q111 127 120 103 M86 112 L86 127 M72 43 Q83 38 94 43"],
+ ["M45 97 C57 73 69 53 84 57 C98 62 103 94 115 94 C136 94 137 61 117 62 C102 62 92 91 76 101 C62 111 50 109 43 99","M48 65 Q72 42 94 49 M82 117 Q108 120 128 101"],
+ ["M54 104 Q61 80 78 55 L75 79 Q94 70 105 42 Q110 61 103 77 Q124 77 135 61 Q126 89 109 98 Q111 88 112 84 Q95 96 91 118 L87 102 Q66 115 52 120 Z"],
+ ["M34 100 Q78 73 140 90 Q149 94 137 100 Q88 118 37 107 Q30 106 34 100 Z","M58 90 C60 63 69 51 92 52 C110 54 117 70 123 86 M59 80 Q93 84 117 76 M63 76 Q88 79 114 73"]
+,
+ ["M38 88 C34 56 73 52 80 76 C84 103 45 117 38 88 Z M91 78 C97 53 136 55 136 81 C136 111 96 111 91 78 Z M79 76 Q85 68 92 76","M48 110 L84 98 L120 111 L86 116 Z"],
+ ["M81 36 L93 48 L89 76 Q109 49 132 60 Q126 84 97 91 L87 120 L76 93 Q51 88 44 65 Q62 52 78 78 Z","M70 111 L85 123 L101 108"]
+];
+const sealInks=["#ffda8b","#cfecdf","#e4d3ff","#ffcc85","#f3c788","#b6deeb","#d1eafa"];
+function paintSeal(id){
+  const ctx=seal.getContext("2d");if(!ctx)return;
+  ctx.setTransform(2,0,0,2,-12,-7);ctx.clearRect(0,0,180,180);
+  ctx.strokeStyle=sealInks[id];ctx.lineCap="round";ctx.lineJoin="round";
+  for(const [i,path] of signaturePaths[id].entries()){
+    ctx.lineWidth=i?2.2:3.8;ctx.stroke(new Path2D(path));
+  }
+}
+function sizePrelude(){
+  if(stage.clientHeight>1&&!stage.classList.contains("studio-ready")&&!document.hidden)
+    paintDusk(sky,stage.clientWidth/stage.clientHeight);
+}
+new ResizeObserver(sizePrelude).observe(stage);
+function previewFailed(){
+  stage.classList.remove("studio-ready");stage.setAttribute("aria-busy","false");
+  previewStatus.textContent="模型预览暂不可用";sizePrelude();
+}
+let engine,openingHero=0;
+async function getEngine(){return engine??=await import(runtime.href);}
+async function showHero(){
+  if(document.hidden||opening||document.getElementById("menu").classList.contains("hidden"))return;
+  const serial=++openingHero;
+  try{const battle=await getEngine();if(serial===openingHero&&!opening)await battle.showLobbyHero(selected);}
+  catch{if(serial===openingHero&&!opening)previewFailed();}
+}
+let pendingAudio = null;
+function releasePendingAudio() {
+  const context = pendingAudio;
+  pendingAudio = null;
+  if (context && context.state !== "closed") context.close().catch(() => {});
+}
+window.addEventListener("pagehide", releasePendingAudio);
+
+function unlockAudio() {
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) return null;
+  try {
+    const context = new Context();
+    context.resume().catch(() => {});
+    return context;
+  } catch { return null; }
+}
+
+async function enter() {
+  if (opening) return;
+  music.leave();opening = true; start.disabled = true; start.setAttribute("aria-busy","true");
+  const label = start.textContent;
+  start.textContent = "正在进入战场…";
+  const audio = pendingAudio = unlockAudio();
+  try {
+    const battle = await getEngine();
+    await battle.prepareFromLobby(selected);
+    if (document.hidden || (audio && pendingAudio !== audio)) {
+      releasePendingAudio();
+      opening = false;music.restore(); start.onclick = null;
+      start.disabled = false; start.removeAttribute("aria-busy"); start.textContent = label;
+      return;
+    }
+
+    start.disabled = false; start.removeAttribute("aria-busy"); start.textContent = label;
+    battle.selectFromLobby(selected);
+    battle.enterFromLobby(audio);
+    pendingAudio = null;opening=false;
+  } catch {
+    releasePendingAudio();music.restore();
+    start.disabled = false; start.removeAttribute("aria-busy"); start.textContent = "重新载入战场";
+    start.onclick = null;
+    start.removeEventListener("click",enter);
+    start.addEventListener("click",() => location.reload(),{once:true});
+  }
+}
+const openingSkill=document.getElementById("opening-skill");
+const tactics=[
+  "近身用螺旋丸换血，把影分身留给追击或脱身。",
+  "用空气炮压住兵线，留竹蜻蜓拉开距离，四级后用任意门支援。",
+  "用术式消耗，遇到敌方弹道时开无下限掩护兵线。",
+  "轻点气弹自动瞄准，拖动可预判走位。敌兵会挡弹，从侧面出手。",
+  "手枪碰到前排就收拳。用火箭绕开兵线，机关枪左右连打四拳。"
+,
+ "从侧翼踢球，敌人靠近时用滑板换位，腕表麻醉针留给追击者。",
+ "光轮消耗前排，开盾承伤，抓住敌方沿直线聚集的时机发射光线。"
+];
+function updateGear(id){
+ const list=document.getElementById("draft-gear"),hunts=document.getElementById("opening-role").value==="hunt";
+ list.replaceChildren(...buildFor({hero:id,hunts}).slice(0,3).map(key=>{
+   const li=document.createElement("li"),icon=document.createElement("i"),cell=Object.keys(gear).indexOf(key);
+   icon.className="armory-icon";icon.setAttribute("aria-hidden","true");icon.style.backgroundPosition=(cell%8*100/7)+"% "+(Math.floor(cell/8)*100/3)+"%";
+   li.append(icon,document.createTextNode(gear[key].name));return li;
+ }));
+}
+let activeSkill=0;
+function showSkill(id,slot){
+ const guide=skillGuide(id,slot);
+ activeSkill=slot;
+ document.getElementById("draft-detail-name").textContent=guide.name+"　·　"+guide.type;
+ document.getElementById("draft-timing").textContent=guide.unlock+"　·　基础冷却 "+guide.cooldown+" 秒　·　起手 "+guide.windup+" 秒";
+ document.getElementById("draft-explain").textContent=guide.summary;
+ document.getElementById("skill-caption").textContent=guide.summary;
+ for(const cell of document.querySelectorAll("[data-guide]"))cell.textContent=guide[cell.dataset.guide];
+ for(const btn of document.querySelectorAll("#draft-kit button,#plan-abilities button"))btn.setAttribute("aria-pressed",String(Number(btn.dataset.slot)===slot));
+}
+function openingLabels(button){
+  if(!button)return;
+  const id=Number(button.dataset.hero),labels=heroDefinitions[id].skills;
+  if(labels?.length>=2)for(let slot=0;slot<2;slot++)openingSkill.querySelector('option[value="'+slot+'"]').textContent=labels[slot].trim();
+  const name=document.getElementById("draft-name");
+  name.textContent=button.querySelector("b").textContent;document.getElementById("plan-hero").textContent=name.textContent;name.classList.toggle("long",id===4);
+  document.getElementById("menu").style.setProperty("--hero-tint",["#edc479","#93d9dd","#cbbaee","#f8bb75","#e7bd87","#a8d9eb","#b6dce8"][id]);
+  document.getElementById("draft-role").textContent=button.querySelector("em").textContent;
+  const kitBox=document.getElementById("draft-kit");kitBox.replaceChildren();
+  const planSkills=document.getElementById("plan-abilities");planSkills.replaceChildren();
+  labels.forEach((label,slot)=>{
+    const control=document.createElement("button");control.type="button";control.className="rehearse";control.dataset.slot=slot;
+    const key=document.createElement("kbd");key.textContent=["Q","E","R"][slot];
+    const icon=document.createElement("i");icon.className="skill-seal";icon.setAttribute("aria-hidden","true");
+    skillIcon(icon,id,slot);
+    icon.append(key);control.append(icon,document.createTextNode(label.trim()));control.setAttribute("aria-label","预览"+label.trim()+"动作");
+    control.addEventListener("click",async()=>{if(opening)return;showSkill(id,slot);try{const battle=await getEngine();if(selected===id&&!opening){battle.showLobbyHero(id);battle.rehearseHero(slot);}}catch{if(selected===id&&!opening)previewFailed();}});
+    kitBox.append(control);
+    const note=document.createElement("button");note.type="button";note.dataset.slot=slot;note.textContent=label.trim();
+    note.addEventListener("click",()=>showSkill(id,slot));planSkills.append(note);
+  });
+  showSkill(id,0);updateGear(id);
+  const hero=heroDefinitions[id];
+  for(const key of ["hp","damage","range"])document.getElementById("draft-"+key).textContent=String(hero[key]);
+  document.getElementById("draft-play").textContent=tactics[id];
+  document.getElementById("plan-play").textContent=tactics[id];
+  paintSeal(id);
+  if(stage.dataset.hero!==String(id)||!stage.classList.contains("studio-ready")){
+    stage.dataset.hero=String(id);stage.tabIndex=-1;stage.setAttribute("aria-label","英雄预览");stage.classList.remove("studio-ready");stage.setAttribute("aria-busy","true");
+    previewStatus.textContent="正在载入英雄模型…";sizePrelude();
+  }
+}
+choices.addEventListener("click",event=>{if(!opening)openingLabels(event.target.closest("[data-hero]"));});
+openingLabels(choices.querySelector("[aria-pressed=true]"));
+choices.addEventListener("click",choose);
+for(const [button,step] of [["draft-prev",-1],["draft-next",1]])document.getElementById(button).addEventListener("click",()=>{
+ const roster=choices.querySelectorAll("[data-hero]");roster[(selected+step+roster.length)%roster.length].click();
+});
+for(const btn of choices.querySelectorAll("[data-hero]"))btn.setAttribute("aria-label",heroDefinitions[Number(btn.dataset.hero)].name);
+choices.addEventListener("keydown",event=>{
+ const keys=["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"];if(!keys.includes(event.key))return;
+ const roster=Array.from(choices.querySelectorAll("[data-hero]")),i=roster.indexOf(event.target);if(i<0)return;
+ event.preventDefault();const j=event.key==="Home"?0:event.key==="End"?roster.length-1:(i+(["ArrowRight","ArrowDown"].includes(event.key)?1:-1)+roster.length)%roster.length;
+ roster[j].focus();roster[j].click();
+});
+document.getElementById("opening-role").addEventListener("change",()=>updateGear(selected));
+const plan=document.getElementById("draft-plan"),prepare=document.getElementById("draft-prepare");
+function planChanged(){document.dispatchEvent(new Event("draft-plan-change"));}
+const spellDock=document.getElementById("draft-summoner"),focusSpell=supportDraft();
+const guideTrigger=document.getElementById("open-skill-guide"),trySkill=document.getElementById("try-guide-skill");
+let returnButton=prepare;
+for(const trigger of [prepare,spellDock,guideTrigger])trigger.addEventListener("click",()=>{
+  if(opening||plan.open)return;
+  returnButton=trigger;
+  const guideOnly=trigger===guideTrigger;
+  plan.classList.toggle("guide-only",guideOnly);
+  document.getElementById("plan-title").textContent=guideOnly?"技能详解":"备战设置";
+  document.getElementById("close-plan").setAttribute("aria-label",guideOnly?"关闭技能详解":"关闭备战设置");
+  plan.showModal();planChanged();
+  if(trigger===spellDock)focusSpell();else plan.scrollTop=0;
+});
+trySkill.addEventListener("click",()=>{
+  const button=document.querySelector('#draft-kit [data-slot="'+activeSkill+'"]');
+  returnButton=button;plan.close();button.click();
+});
+document.getElementById("close-plan").addEventListener("click",()=>plan.close());
+plan.addEventListener("close",()=>{planChanged();returnButton.focus({preventScroll:true});});
+plan.addEventListener("click",e=>{
+  if(e.target!==plan)return;
+  const r=plan.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)plan.close();
+});
+start.addEventListener("click",enter);
+
+start.addEventListener("focus",warm,{once:true});
+
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)showHero();});
+window.addEventListener("pageshow",showHero);
+if(!document.hidden)showHero();
+
