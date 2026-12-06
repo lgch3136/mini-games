@@ -1,14 +1,14 @@
-import {skillGuide} from "./skill-guide.mjs?v=constellation6";
+import {skillGuide} from "./skill-guide.mjs?v=constellation7";
 import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
 import {draftScore} from "./draft-score.mjs?v=overture3";
 import {skillIcon} from "./skill-icon.mjs?v=overture3";
 import {paintDusk} from "./dusk-panorama.mjs?v=overture3";
-import {heroDefinitions} from "./hero-codex.mjs?v=constellation6";
+import {heroDefinitions} from "./hero-codex.mjs?v=constellation7";
 import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=constellation6",import.meta.url);
+const runtime = new URL("./game.min.js?v=constellation7",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.

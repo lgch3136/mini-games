@@ -1,4 +1,4 @@
-import {heroActions,heroDefinitions,areaSpells,kamehameha} from "./hero-codex.mjs?v=constellation6";
+import {heroActions,heroDefinitions,areaSpells,kamehameha} from "./hero-codex.mjs?v=constellation7";
 import {cannon,doorReach} from "./robot-gadgets.mjs?v=canyon-armory2";
 import {kiBolt} from "./ki-bolt.mjs?v=stagecraft1";
 import {football,watchDart,ultraDisc,spacium} from "./guest-skills.mjs?v=overture3";

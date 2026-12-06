@@ -1,9 +1,9 @@
 import {presentHero} from "./pose-playback.mjs?v=stagecraft1";
-import {foyerIdle} from "./foyer-idle.mjs?v=constellation6";
+import {foyerIdle} from "./foyer-idle.mjs?v=constellation7";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
-import {heroActions} from "./hero-codex.mjs?v=constellation6";
-import {arcEmission} from "./arc-emission.mjs?v=constellation6";
-import {celestialCourt} from "./celestial-court.mjs?v=constellation6";
+import {heroActions} from "./hero-codex.mjs?v=constellation7";
+import {arcEmission} from "./arc-emission.mjs?v=constellation7";
+import {celestialCourt} from "./celestial-court.mjs?v=constellation7";
 import {spellRibbons} from "./spell-ribbons.mjs?v=stagecraft1";
 import {battleLight} from "./surface-impact.mjs?v=stagecraft1";
 
@@ -47,7 +47,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   showMotion();
   let model=null,hero=-1,angle=0,frame=0,active=false,start=0,last=0,until=0,skill=-1,drag=null;
   let onRelease=null;
-  let nextDraw=0,oldPeriod=0,slowTicks=0,coolUntil=0,lastClock=0,sceneClock=0,actingClock=0,zoom=0,near=false;
+  let nextDraw=0,oldPeriod=0,slowTicks=0,coolUntil=0,lastClock=0,sceneClock=0,actingClock=0,lightingClock=0,zoom=0,near=false;
   const eyeAt=new T.Vector3(),zoomTarget=new T.Vector3();
   let poseNodes=[],studyNodes=[],hasRest=false;
   let studyKey="from",studyBlend=0;
@@ -101,7 +101,12 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       if(!nextDraw||oldPeriod!==period||t-nextDraw>period*3)nextDraw=t;
       nextDraw+=period*Math.max(1,Math.floor((t+.8-nextDraw)/period)+1);oldPeriod=period;
       const tick=Math.max(0,Math.min(.05,elapsed));lastClock=t;
-      if(playing||skill>=0)sceneClock+=tick;
+      if(playing||skill>=0){
+        sceneClock+=tick;
+        // Keep a slow light on the costume even with reduced motion. Pausing
+        // holds the lighting clock as well as the skeleton at the current pose.
+        lightingClock+=tick*(reduced?.18:1);
+      }
       if(playing&&skill<0)actingClock+=tick;
       const entrance=reduced||!playing?0:Math.exp(-2.1*sceneClock);
       zoom=reduced?Number(near):T.MathUtils.lerp(zoom,Number(near),1-Math.exp(-8*tick));
@@ -165,7 +170,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         }
         soleOffset=Number.isFinite(low)?Math.max(-.25,Math.min(.20,.014-low)):0;
       }
-      model.g.position.y=soleOffset;model.g.updateMatrixWorld(true);court.set(hero,aspect,model.soles,reduced?0:seconds,entrance,ratio,daisScale,timing?Math.min(1,dt/Math.max(.01,wind))*Math.exp(-4*Math.max(0,dt-wind)):0);
+      model.g.position.y=soleOffset;model.g.updateMatrixWorld(true);court.set(hero,aspect,model.soles,lightingClock,entrance,ratio,daisScale,timing?(reduced?.34:1)*Math.min(1,dt/Math.max(.01,wind))*Math.exp(-4*Math.max(0,dt-wind)):0);
       model.head.getWorldPosition(eyeAt);model.head.localToWorld(zoomTarget.set(0,hero===1?.00:.13,0));
       eyeAt.lerp(zoomTarget,.70);eyeAt.y-=hero===1?.10:.19;
       if(model.study)model.study.userData.headPivot.getWorldPosition(eyeAt);
@@ -231,7 +236,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
     if(!active){active=true;savedExposure=renderer.toneMappingExposure;savedShadow=renderer.shadowMap.enabled;renderer.shadowMap.enabled=true;renderer.toneMappingExposure=1.01;slot.prepend(canvas);}
     if(id!==hero||!model){
       dropModel();hero=id;model=makeHero(id);model.teamRing.visible=false;
-      poseNodes=[];hasRest=false;idle=null;resting=false;sceneClock=0;actingClock=0;
+      poseNodes=[];hasRest=false;idle=null;resting=false;sceneClock=0;lightingClock=0;actingClock=0;
       model.g.traverse(n=>{
         if(n===model.g||!n.isBone&&!n.isGroup)return;
         const pose=()=>({p:n.position.clone(),q:n.quaternion.clone(),s:n.scale.clone()});

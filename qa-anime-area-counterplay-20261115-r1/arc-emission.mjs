@@ -1,4 +1,4 @@
-import {spellVolumes} from "./spell-volumes.mjs?v=constellation6";
+import {spellVolumes} from "./spell-volumes.mjs?v=constellation7";
 import {spellWake} from "./spell-wake.mjs?v=stagecraft1";
 import {basicInks} from "./combat-strokes.mjs?v=stagecraft1";
 import {spellTint} from "./surface-impact.mjs?v=stagecraft1";
