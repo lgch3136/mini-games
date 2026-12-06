@@ -1,13 +1,14 @@
+import {skillGuide} from "./skill-guide.mjs?v=constellation6";
 import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
 import {draftScore} from "./draft-score.mjs?v=overture3";
 import {skillIcon} from "./skill-icon.mjs?v=overture3";
 import {paintDusk} from "./dusk-panorama.mjs?v=overture3";
-import {heroDefinitions} from "./hero-codex.mjs?v=overture3";
+import {heroDefinitions} from "./hero-codex.mjs?v=constellation6";
 import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=stagecraft1",import.meta.url);
+const runtime = new URL("./game.min.js?v=constellation6",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -149,16 +150,6 @@ const tactics=[
  "从侧翼踢球，敌人靠近时用滑板换位，腕表麻醉针留给追击者。",
  "光轮消耗前排，开盾承伤，抓住敌方沿直线聚集的时机发射光线。"
 ];
-const notes=[
- ["向指定方向贴近，以掌中的旋转查克拉打击近身敌人。","留下分身并向前突进，用来追击或拉开距离。","在目标区域卷起风遁，对范围内的敌人造成伤害。"],
- ["朝瞄准方向发射压力波，对直线内的敌人造成伤害和短暂眩晕。","启动竹蜻蜓获得飞行加速，主动拉开与近战敌人的间距。","从任意门转移到指定落点，支援另一处交战。"],
- ["在指定区域发动苍，打击聚在一起的敌人。","展开无下限，拦截迎面的敌方弹道。","在瞄准的落点释放虚式，对范围内的敌人造成伤害和短暂控制。"],
- ["抬手发射气弹，提前瞄准移动中的目标。","向瞄准方向瞬身，重新选择出手位置。","站定蓄劲后，沿瞄准方向释放龟派气功。"],
- ["直拳沿瞄准方向伸出，接触前排后收拳。","拉长双臂向前突进，换一个角度切入。","双手交替打出四拳，沿瞄准方向压制敌人。"]
-,
- ["沿瞄准方向踢出足球，命中第一个敌方单位。","踩上滑板，移动速度提高 48%，持续 2.65 秒。","从手腕瞄准发出麻醉针，命中的第一名敌方英雄或小兵短暂停住。"],
- ["掷出回旋光轮，击中沿途第一个敌人。","双臂展开光幕，获得可吸收伤害的护盾，持续 3.4 秒。","双臂交叉，向前发射一道直线贯穿光线。"]
-];
 function updateGear(id){
  const list=document.getElementById("draft-gear"),hunts=document.getElementById("opening-role").value==="hunt";
  list.replaceChildren(...buildFor({hero:id,hunts}).slice(0,3).map(key=>{
@@ -167,11 +158,15 @@ function updateGear(id){
    li.append(icon,document.createTextNode(gear[key].name));return li;
  }));
 }
+let activeSkill=0;
 function showSkill(id,slot){
- const hero=heroDefinitions[id];
- document.getElementById("draft-detail-name").textContent=hero.skills[slot];
- document.getElementById("draft-timing").textContent=(slot===2?"四级可学":"一级可选")+"　·　基础冷却 "+hero.cds[slot]+" 秒";
- document.getElementById("draft-explain").textContent=notes[id][slot];
+ const guide=skillGuide(id,slot);
+ activeSkill=slot;
+ document.getElementById("draft-detail-name").textContent=guide.name+"　·　"+guide.type;
+ document.getElementById("draft-timing").textContent=guide.unlock+"　·　基础冷却 "+guide.cooldown+" 秒　·　起手 "+guide.windup+" 秒";
+ document.getElementById("draft-explain").textContent=guide.summary;
+ document.getElementById("skill-caption").textContent=guide.summary;
+ for(const cell of document.querySelectorAll("[data-guide]"))cell.textContent=guide[cell.dataset.guide];
  for(const btn of document.querySelectorAll("#draft-kit button,#plan-abilities button"))btn.setAttribute("aria-pressed",String(Number(btn.dataset.slot)===slot));
 }
 function openingLabels(button){
@@ -223,11 +218,21 @@ document.getElementById("opening-role").addEventListener("change",()=>updateGear
 const plan=document.getElementById("draft-plan"),prepare=document.getElementById("draft-prepare");
 function planChanged(){document.dispatchEvent(new Event("draft-plan-change"));}
 const spellDock=document.getElementById("draft-summoner"),focusSpell=supportDraft();
+const guideTrigger=document.getElementById("open-skill-guide"),trySkill=document.getElementById("try-guide-skill");
 let returnButton=prepare;
-for(const trigger of [prepare,spellDock])trigger.addEventListener("click",()=>{
+for(const trigger of [prepare,spellDock,guideTrigger])trigger.addEventListener("click",()=>{
   if(opening||plan.open)return;
-  returnButton=trigger;plan.showModal();planChanged();
+  returnButton=trigger;
+  const guideOnly=trigger===guideTrigger;
+  plan.classList.toggle("guide-only",guideOnly);
+  document.getElementById("plan-title").textContent=guideOnly?"技能详解":"备战设置";
+  document.getElementById("close-plan").setAttribute("aria-label",guideOnly?"关闭技能详解":"关闭备战设置");
+  plan.showModal();planChanged();
   if(trigger===spellDock)focusSpell();else plan.scrollTop=0;
+});
+trySkill.addEventListener("click",()=>{
+  const button=document.querySelector('#draft-kit [data-slot="'+activeSkill+'"]');
+  returnButton=button;plan.close();button.click();
 });
 document.getElementById("close-plan").addEventListener("click",()=>plan.close());
 plan.addEventListener("close",()=>{planChanged();returnButton.focus({preventScroll:true});});

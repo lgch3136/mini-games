@@ -4,11 +4,12 @@ import {duskPanorama} from "./dusk-panorama.mjs?v=overture3";
 export function celestialCourt(T,scene,field){
   const accent={value:new T.Color()},panorama=duskPanorama(T),skyMap={value:null};
   const clock={value:0},arrival={value:0},aspect={value:1},hue={value:new T.Color()},rimInk={value:new T.Vector3()};
+  const performanceLight={value:0},rimDirection={value:new T.Vector3()},keyDirection=new T.Vector3();
   const palettes=[0x76b6db,0x78d2de,0xb99ee9,0xeeb575,0xe9a779,0x77c1dd,0x92c7f1];
   const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms:{skyMap,clock,arrival,aspect,hue},depthWrite:false,depthTest:false,toneMapped:false,
+    uniforms:{skyMap,clock,arrival,aspect,hue,performanceLight},depthWrite:false,depthTest:false,toneMapped:false,
     vertexShader:"varying vec2 plane;void main(){plane=uv;gl_Position=vec4(position.xy,.999,1.);}",
-    fragmentShader:`varying vec2 plane;uniform sampler2D skyMap;uniform float clock,arrival,aspect;uniform vec3 hue;
+    fragmentShader:`varying vec2 plane;uniform sampler2D skyMap;uniform float clock,arrival,aspect,performanceLight;uniform vec3 hue;
       void main(){
         vec3 base=texture2D(skyMap,plane).rgb;
         vec2 p=vec2((plane.x-.5)*aspect,plane.y);
@@ -20,6 +21,11 @@ export function celestialCourt(T,scene,field){
         vec2 moon=p-vec2(.372*aspect,.752);
         vec3 light=hue*(shafts*horizon*(.32+.24*arrival)+fold*.100)
                   +vec3(.92,.62,.40)*exp(-4.3*length(moon))*.095;
+        float v=p.x+.48*p.y+.090*sin(clock*.29)-.25;
+        float veil=exp(-19.*abs(v+.055*sin(p.y*4.8+clock*.24)));
+        float lace=.5+.5*cos(38.*v+3.*sin(4.*p.y+clock*.20));
+        light+=mix(vec3(.57,.72,.96),hue,.42)*veil*(.035+.13*lace)*smoothstep(.24,.91,p.y);
+        light+=hue*.17*performanceLight*exp(-3.8*length(p-vec2(.19,.45)));
         gl_FragColor=vec4(base+light*(1.-base),1.);
       }`
   }));
@@ -50,12 +56,14 @@ export function celestialCourt(T,scene,field){
       float stratum=.5+.5*sin(18.*p.x+7.*p.y+2.*sin(p.y*5.));
       diffuseColor.rgb*=.83+.15*stratum;
       diffuseColor.rgb=mix(diffuseColor.rgb,dialAccent*.54+vec3(.07,.056,.033),ink*.78);`);
-    shader.uniforms.dialClock=clock;shader.uniforms.dialArrival=arrival;
-    shader.fragmentShader="uniform float dialClock,dialArrival;\n"+shader.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+    shader.uniforms.courtPulse=performanceLight;shader.uniforms.dialClock=clock;shader.uniforms.dialArrival=arrival;
+    shader.fragmentShader="uniform float dialClock,dialArrival,courtPulse;\n"+shader.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
       float sweep=.5+.5*cos(a-dialClock*.66);
       float lance=pow(sweep,15.)+.55*pow(.5+.5*cos(a+2.6-dialClock*.36),26.);
       float arcGlow=ink*(.10+.68*lance+.55*dialArrival);
-      totalEmissiveRadiance+=dialAccent*(arcGlow+.060*lance*smoothstep(.42,1.,r));`);
+      float blade=dot(p,vec2(.84,.54))-.82*sin(.37*dialClock);
+      float reflection=exp(-12.*abs(blade))*(.57+.43*cos(18.*r-3.*a));
+      totalEmissiveRadiance+=dialAccent*(arcGlow+.060*lance*smoothstep(.42,1.,r)+reflection*(.15+.24*ink)+courtPulse*ink*.64);`);
     shader.uniforms.dialAccent=accent;bindLitSurface(shader,field);
   };
   const surface=mesh(new T.CircleGeometry(1.068,85),stone,0,.009,0);surface.rotation.x=-Math.PI/2;surface.receiveShadow=true;
@@ -112,20 +120,54 @@ export function celestialCourt(T,scene,field){
        float star=exp(-3.0*dot(q,q))*(1.-smoothstep(.78,1.,length(q)));
        star+=.3*exp(-12.*min(q.x,q.y)-2.*max(q.x,q.y));gl_FragColor=vec4(mix(hue,vec3(1.,.91,.72),.58),shine*star);}`});
   const specks=new T.Points(dust,dustInk);specks.renderOrder=-3;specks.frustumCulled=false;scene.add(specks);
-  const keyDirection=new T.Vector3();
+  // Both native figures and fitted costumes use these same two light directions.
+  // The travelling reflection is shaded by the actual animated surface normals.
+  function dress(material){
+    if(!material?.isMeshStandardMaterial||material.userData.courtDressed)return;
+    material.userData.courtDressed=true;
+    if(material.userData.studySun)material.userData.studySun.value=keyDirection;
+    const compile=material.onBeforeCompile,program=material.customProgramCacheKey();
+    material.customProgramCacheKey=()=>program+"-court-prism";
+    material.onBeforeCompile=function(shader,renderer){
+      compile.call(this,shader,renderer);
+      shader.uniforms.courtKey={value:keyDirection};shader.uniforms.courtRim=rimDirection;
+      shader.uniforms.courtDye=hue;shader.uniforms.courtPulse=performanceLight;shader.uniforms.courtClock=clock;
+      shader.vertexShader="varying vec3 courtNormal,courtPoint;\n"+shader.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
+        courtNormal=normalMatrix*objectNormal;courtPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
+      shader.fragmentShader="varying vec3 courtNormal,courtPoint;uniform vec3 courtKey,courtRim,courtDye;uniform float courtClock,courtPulse;\n"+shader.fragmentShader.replace("#include <tonemapping_fragment>",`
+        {
+        vec3 cn=normalize(courtNormal),ck=normalize(mat3(viewMatrix)*courtKey),cr=normalize(mat3(viewMatrix)*courtRim);
+        vec3 ev=vec3(0.,0.,1.);
+        float keySide=smoothstep(-.30,.58,dot(cn,ck)),faces=smoothstep(.04,.64,dot(cn,ev));
+        float edge=pow(1.-clamp(dot(cn,ev),0.,1.),1.45)*smoothstep(-.30,.72,dot(cn,cr));
+        float moving=dot(courtPoint,vec3(.63,.51,.24))-.77-.43*sin(courtClock*.48);
+        float silk=exp(-7.8*abs(moving))*smoothstep(-.14,.75,dot(cn,ck));
+        vec3 body=max(gl_FragColor.rgb,vec3(0.)),pigment=sqrt(clamp(diffuseColor.rgb,0.,1.));
+        float value=dot(pigment,vec3(.23,.64,.13));
+        vec3 shade=mix(vec3(.82,.86,.99),vec3(1.075,1.025,.96),keySide);
+        vec3 returnLight=vec3(.13,.068,.049)*(1.-keySide)*faces*smoothstep(-.20,.68,-cn.y);
+        gl_FragColor.rgb=body*shade+pigment*returnLight;
+        gl_FragColor.rgb+=mix(vec3(.61,.78,1.),courtDye,.53)*edge*(.20+.46*value+.18*courtPulse);
+        gl_FragColor.rgb+=vec3(1.,.76,.46)*silk*(.032+.10*value)*(.35+.65*faces);
+        }
+        #include <tonemapping_fragment>`);
+    };
+    material.needsUpdate=true;
+  }
   const metals=[0xdabd88,0xa7cad7,0xb8a6cf,0xdeab76,0xdbb086,0xb1c9dc,0xbacdda];
-  return {set(id,ratio,feet,time=0,entrance=0,scale=1,daisScale=1){
+  return {set(id,ratio,feet,time=0,entrance=0,scale=1,daisScale=1,energy=0){
       dais.scale.set(daisScale,1,daisScale);
       const phase=time*.58,turn=Math.sin(phase);
-      clock.value=time;arrival.value=entrance;aspect.value=ratio;hue.value.setHex(palettes[id]);dustInk.uniforms.scale.value=scale;
+      clock.value=time;performanceLight.value=energy;arrival.value=entrance;aspect.value=ratio;hue.value.setHex(palettes[id]);dustInk.uniforms.scale.value=scale;
       key.position.set(-3.3+1.04*turn,4.0+.46*Math.sin(phase*.7),2.9+.40*Math.cos(phase));
       keyDirection.copy(key.position).sub(key.target.position).normalize();
       rimLight.position.set(2.6+.4*Math.cos(phase),2.1+.45*turn,-2.1);
+      rimDirection.value.copy(rimLight.position).sub(key.target.position).normalize();
       rimLight.color.copy(hue.value);rimLight.intensity=2.4+.42*turn+.78*entrance;
       rimInk.value.set(hue.value.r,hue.value.g,hue.value.b).multiplyScalar(.65+.19*turn+.65*entrance);
       chart.rotation.z=.022*Math.sin(time*.24);
       for(let j=0;j<2;j++){if(feet?.[j])feet[j].getWorldPosition(soles[j]);else soles[j].set(0,1,0);}
       skyMap.value=panorama.paint(ratio);accent.value.setHex(metals[id]);},
     sleep(){skyMap.value=null;panorama.sleep();},
-    keyDirection,rimInk,key};
+    keyDirection,rimInk,key,dress};
 }

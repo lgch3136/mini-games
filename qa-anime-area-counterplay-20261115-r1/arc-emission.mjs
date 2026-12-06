@@ -1,3 +1,4 @@
+import {spellVolumes} from "./spell-volumes.mjs?v=constellation6";
 import {spellWake} from "./spell-wake.mjs?v=stagecraft1";
 import {basicInks} from "./combat-strokes.mjs?v=stagecraft1";
 import {spellTint} from "./surface-impact.mjs?v=stagecraft1";
@@ -5,7 +6,7 @@ import {spellTint} from "./surface-impact.mjs?v=stagecraft1";
 // Only revealed units and confirmed contacts reach this view. One pool supplies
 // the field and the studio with the same hand-scale energy and contact accents.
 export function arcEmission(T,scene,floor){
-  const wake=spellWake(T,scene,floor);
+  const wake=spellWake(T,scene,floor),volumes=spellVolumes(T,scene,floor);
   const capacity=44,geometry=new T.InstancedBufferGeometry();
   geometry.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,1,0,1,1,0],3));geometry.setIndex([0,1,2,2,1,3]);
   function attribute(name){
@@ -135,9 +136,9 @@ export function arcEmission(T,scene,floor){
     if(n===capacity||!Number.isFinite(x+y+z+size)||size<=0)return;
     axis.setXYZW(n,dx,dy,dz,stretch);socket.setXYZW(n,x,y,z,size);ink.setXYZW(n,tint[0],tint[1],tint[2],alpha);timing.setXYZW(n++,t,style,phase,hero);
   }
-  function reset(){wake.reset();cursor=last=0;clock=-1;for(const p of pulses)p.end=-1;geometry.instanceCount=0;mesh.visible=false;}
-  function draw(view,handOf,kiPoint,shotPoint){
-    const now=view.poseTime??view.time;if(now<clock)reset();clock=now;n=0;wake.draw(view,handOf);
+  function reset(){volumes.reset();wake.reset();cursor=last=0;clock=-1;for(const p of pulses)p.end=-1;geometry.instanceCount=0;mesh.visible=false;}
+  function draw(view,handOf,kiPoint,shotPoint,frustum){
+    const now=view.poseTime??view.time;if(now<clock)reset();clock=now;n=0;wake.draw(view,handOf);volumes.draw(view,handOf,kiPoint,frustum);
     for(const e of view.events){
       if(e.id<=last)continue;last=e.id;
       const slot=e.skillIndex??e.skill??-1,tint=slot>=0?spellTint(e.hero,slot):e.sourceKind==="hero"?basicInks[e.hero]:null;
@@ -188,5 +189,5 @@ export function arcEmission(T,scene,floor){
     geometry.instanceCount=n;mesh.visible=n>0;
     if(n)for(const attr of [socket,ink,timing,axis]){attr.clearUpdateRanges();attr.addUpdateRange(0,n*4);attr.needsUpdate=true;}
   }
-  return {draw,reset,dispose(){wake.dispose();geometry.dispose();material.dispose();mesh.removeFromParent();}};
+  return {draw,reset,dispose(){volumes.dispose();wake.dispose();geometry.dispose();material.dispose();mesh.removeFromParent();}};
 }

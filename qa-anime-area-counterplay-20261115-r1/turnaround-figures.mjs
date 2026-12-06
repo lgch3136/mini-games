@@ -81,14 +81,14 @@ export function availableStudy(id,detail){return ready.get(id+":"+Number(detail)
 
 function studyMaterial(T,map){
   const m=new T.MeshStandardMaterial({map,roughness:.79,metalness:.015});
-  m.userData.studyFigure=true;m.userData.impactUniform={value:0};m.userData.fieldContact={value:new T.Vector3(0,1,0)};
+  m.userData.studyFigure=true;m.userData.studySun={value:new T.Vector3(-.39,.81,.43)};m.userData.impactUniform={value:0};m.userData.fieldContact={value:new T.Vector3(0,1,0)};
   m.customProgramCacheKey=()=>"orthographic-costume-study-2";
   m.onBeforeCompile=s=>{
     const u=m.userData;
-    s.uniforms.contactFlash=u.impactUniform;s.uniforms.contactRay=u.fieldContact;
+    s.uniforms.studySun=u.studySun;s.uniforms.contactFlash=u.impactUniform;s.uniforms.contactRay=u.fieldContact;
     s.vertexShader="attribute vec3 studyRest;attribute vec2 paintHeading;varying vec3 posedSurface,bindSurface,bindNormal;varying float isArm,projectionSide,sectionMid;\n"+s.vertexShader.replace("#include <project_vertex>",
       "#include <project_vertex>\nposedSurface=normalize(mat3(modelMatrix)*objectNormal);bindSurface=studyRest;bindNormal=normal;projectionSide=paintHeading.x;sectionMid=paintHeading.y;isArm=step(3.5,skinIndex.x)*(1.-step(9.5,skinIndex.x));");
-    s.fragmentShader="uniform float contactFlash;uniform vec3 contactRay;varying vec3 posedSurface,bindSurface,bindNormal;varying float isArm,projectionSide,sectionMid;\n"+s.fragmentShader.replace("#include <map_fragment>",`
+    s.fragmentShader="uniform float contactFlash;uniform vec3 studySun,contactRay;varying vec3 posedSurface,bindSurface,bindNormal;varying float isArm,projectionSide,sectionMid;\n"+s.fragmentShader.replace("#include <map_fragment>",`
       vec3 nStudy=normalize(bindNormal);float facing=clamp(projectionSide*.93+nStudy.z*.07,-1.,1.);
       float edge=smoothstep(.17,.72,abs(facing)+.05*abs(nStudy.y));
       // A nose, an eyebrow or a cloth fold near the centre retains its frontal projection.
@@ -101,7 +101,7 @@ function studyMaterial(T,map){
       vec3 paintSide=texture2D(map,profileUV-vec2(0.,.5*(1.-isArm))).rgb;
       diffuseColor.rgb*=mix(paintSide,paintFront,mix(edge,1.,isArm));
     `).replace("#include <tonemapping_fragment>",`
-      vec3 faceN=normalize(posedSurface),sunN=normalize(vec3(-.39,.81,.43));
+      vec3 faceN=normalize(posedSurface),sunN=normalize(studySun);
       float sun=smoothstep(-.37,.79,dot(faceN,sunN));
       vec3 softLight=mix(vec3(.68,.72,.85),vec3(1.10,1.04,.95),sun);
       gl_FragColor.rgb=mix(gl_FragColor.rgb,diffuseColor.rgb*softLight,.61);

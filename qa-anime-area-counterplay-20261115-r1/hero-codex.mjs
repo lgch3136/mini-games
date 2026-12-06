@@ -6,6 +6,9 @@ export const heroDefinitions=[{id:"naruto",name:"漩涡鸣人",color:16753210,hp
 {id:"conan",name:"江户川柯南",color:0x8fcaef,hp:425,speed:5.5,range:5.8,damage:25,cds:[5,11,21],skills:["强力足球","滑板疾行","腕表麻醉针"]},
 {id:"ultraman",name:"奥特曼",color:0x9ed9ee,hp:535,speed:4.9,range:2.85,damage:34,cds:[5,10,23],skills:["八分光轮","奥特屏障","斯派修姆光线"]}];
 
+export const areaSpells=Object.freeze({"0:2":Object.freeze({radius:5.5,damage:170,stun:.6,fallback:"self"}),"2:0":Object.freeze({radius:3.6,damage:70,stun:.7,fallback:"self"}),"2:2":Object.freeze({radius:5.3,damage:210,stun:.3,fallback:"forward"})});
+export const kamehameha=Object.freeze({length:14,width:1.3,damage:205,stun:.35});
+
 export const heroActions=[{attack:{windup:.16,recover:.25},skills:[{windup:.22,recover:.32},{windup:.18,recover:.28},{windup:.5,recover:.5}]},
 {attack:{windup:.18,recover:.24},skills:[{windup:.29,recover:.28},{windup:.16,recover:.16},{windup:.34,recover:.23}]},
 {attack:{windup:.24,recover:.28},skills:[{windup:.32,recover:.35},{windup:.18,recover:.3},{windup:.65,recover:.55}]},

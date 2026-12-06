@@ -255,3 +255,21 @@ body:has(#menu:not(.hidden)) #field-support,body:has(#end:not(.hidden)) #field-s
 @media (max-width: 380px) {
   .foyer-heading span { display: none; }
 }
+
+.rehearsal-bar {display:flex;align-items:center;justify-content:space-between;gap:14px}
+.skill-preview .rehearsal-bar h4 {margin:0}
+#menu #open-skill-guide,#menu #try-guide-skill {pointer-events:auto;border:0;background:transparent;color:#f1d397;cursor:pointer;font:600 12px/1.35 system-ui;min-height:44px;padding:0 4px}
+#skill-caption {margin:8px 0 0;max-width:25em;color:#d3d9e3;font:13px/1.55 system-ui;text-wrap:pretty}
+#draft-plan.guide-only > :not(header):not(.guide-page) {display:none}
+#draft-plan.guide-only .guide-page h4 {margin-top:0}
+#guide-details {display:grid;gap:0;margin:12px 0 0}
+#guide-details dt {margin-top:9px;font:600 11px/1.5 system-ui;letter-spacing:.08em;color:#ebcea0}
+#guide-details dd {margin:2px 0 0;color:#e0e4ed;font:14px/1.65 system-ui}
+#draft-plan #plan-abilities button {min-height:44px}
+#menu #try-guide-skill {display:block;margin:12px 0 2px;width:100%;border:1px solid #b7a17588;border-radius:4px;background:#3d3e42}
+@media(max-width:720px) and (orientation:portrait){
+  .rehearsal-bar {flex-direction:column;gap:0;align-items:flex-start}
+  #menu #open-skill-guide {font-size:11px;margin:-3px 0 -5px;padding:0}
+  #skill-caption {display:none}
+}
+@media(max-height:500px) and (orientation:landscape){#skill-caption{display:none}.skill-preview{margin-top:3px}}

@@ -7,7 +7,7 @@ const ramp=x=>{x=Math.min(1,Math.max(0,x));return x*x*x*(10+x*(-15+6*x));};
 const beat=(t,a,b,c,d)=>ramp((t-a)/(b-a))*(1-ramp((t-c)/(d-c)));
 
 function stagePhase(t,hero){
-  return t<3.35?t:(t-3.35+periods[hero]-1.85)%periods[hero];
+  return t%periods[hero];
 }
 export function performing(t,hero){return stagePhase(t,hero)<3.35;}
 function studyControls(model,hero){
@@ -19,7 +19,7 @@ function studyControls(model,hero){
   const bind=skin.skeleton.boneInverses.map(inv=>v().setFromMatrixPosition(inv.clone().invert()));
   const floor=(rest[12].p.y+rest[15].p.y)*.5;
   skin.geometry.computeBoundingBox();const height=skin.geometry.boundingBox.max.y-floor;
-  const hands=[null,null],baked=[null,null];
+  const hands=[null,null],baked=[null,null],travel={phase:0};
   const axis=v(),pole=v(),mid=v(),end=v(),upper=v(),lower=v(),oldTop=v(),oldLower=v(),dir=v();
   const q1=q(),q2=q(),q3=q(),oldA=q(),oldB=q(),oldW=q(),delta=q(),current=q();
   const unitX=v().set(1,0,0),ax=v(),ay=v(),az=v(),basis=model.g.matrix.clone();
@@ -65,16 +65,32 @@ function studyControls(model,hero){
     const wrist=local(q(),ub,q2);
     return {shoulder:local(q(),rest[2].q,ua),elbow:local(q(),ua,ub),wrist};
   }
+  // Two in-between poses shape the reach around the outside of the ribcage.
+  // All knots are solved in the same bend plane as the contact pose, once per hand.
+  const strand=q(),jointTarget=q();
   function moveArm(j,h){
     if(!h||h[3]<=0)return;
-    const pose=baked[j]||(baked[j]=bakeArm(j,h)),weight=h[3];
-    const i=4+3*j,a=bones[i],b=bones[i+1],w=bones[i+2];
+    const sign=j?1:-1,i=4+3*j,a=bones[i],b=bones[i+1],w=bones[i+2];
+    if(!baked[j]){
+      const close=hero===2||hero===4||hero===5;
+      const approach=[h[0]+sign*(close?.041:.056),h[1]-.052,h[2]+.057];
+      const release=[h[0]+sign*(close?.024:.058),h[1]-(close?.015:.032),h[2]+.034];
+      baked[j]=[bakeArm(j,approach),bakeArm(j,h),bakeArm(j,release)];
+    }
+    const poses=baked[j],weight=h[3],phase=travel.phase,lead=j===Number(leads[hero]>0)?0:.072;
+    // A turn of the head precedes the shoulder; the forearm and then the palm
+    // complete the approach. The return follows a separate arc.
+    function sample(name,delay,out){
+      const t=phase-lead-delay;
+      const arrive=ramp((t-.66)/.90),leave=ramp((t-1.69)/.92);
+      return out.copy(poses[0][name]).slerp(poses[1][name],arrive).slerp(poses[2][name],leave);
+    }
     oldTop.subVectors(b.position,a.position);oldLower.subVectors(w.position,b.position);
     oldA.copy(a.quaternion);oldB.copy(b.quaternion);oldW.copy(w.quaternion);
-    a.quaternion.slerp(q1.copy(bones[2].quaternion).multiply(pose.shoulder),weight);
-    current.copy(local(q2,oldA,oldB)).slerp(pose.elbow,weight);
+    a.quaternion.slerp(jointTarget.copy(bones[2].quaternion).multiply(sample("shoulder",0,strand)),weight);
+    current.copy(local(q2,oldA,oldB)).slerp(sample("elbow",.072,strand),weight);
     b.quaternion.copy(a.quaternion).multiply(current);
-    current.copy(local(q2,oldB,oldW)).slerp(pose.wrist,weight);
+    current.copy(local(q2,oldB,oldW)).slerp(sample("wrist",.14,strand),weight);
     w.quaternion.copy(b.quaternion).multiply(current);
     oldTop.applyQuaternion(delta.copy(a.quaternion).multiply(q3.copy(oldA).invert()));
     oldLower.applyQuaternion(delta.copy(b.quaternion).multiply(q3.copy(oldB).invert()));
@@ -91,7 +107,7 @@ function studyControls(model,hero){
       moveArm(j,hands[j]);
     }
   }
-  return {hands,apply};
+  return {hands,travel,apply};
 }
 
 export function foyerIdle(model,hero){
@@ -110,12 +126,19 @@ export function foyerIdle(model,hero){
   return function idle(t,amplitude=1){
     for(const {n,p,r} of neutral){n.position.copy(p);n.rotation.copy(r);}
     const phase=stagePhase(t,hero);
+    if(study)study.travel.phase=phase;
     const g=amplitude,prep=beat(phase,0,.43,.48,.99)*g;
     const look=beat(phase,.06,.68,1.99,3.18)*g;
     const lift=beat(phase,.29,1.28,1.91,3.10)*g,contact=beat(phase,.41,1.45,1.90,3.00)*g;
     const follow=beat(phase,1.25,2.14,2.45,3.35)*g;
     const breathing=Math.sin(t*tau/(3.25+hero*.17))*g;
     const balance=Math.sin(t*tau/(5.2+hero*.18))*.36*g;
+    // Weight arrives at the pelvis first. Sternum, gaze and loose hands
+    // catch up at separate rates throughout the quiet part of each performance.
+    const breathAngle=t*tau/(3.25+hero*.17);
+    const inhale=(Math.sin(breathAngle-.35)+.16*Math.sin(2*breathAngle-.82))*g;
+    const settle=Math.sin(t*tau/(6.4+hero*.23)+.38*hero)*g;
+    const glance=beat(phase,3.50,4.67,4.76,6.15)*g;
     const shift=lead*(.052*prep-.096*lift+.046*balance);
     hip.position.x+=shift;hip.position.y-=.016+.039*prep+.042*lift-.010*breathing;
     hip.rotation.y+=lead*(.15*prep-.18*lift+.055*balance);hip.rotation.z-=shift*.75;
@@ -123,12 +146,24 @@ export function foyerIdle(model,hero){
     head.rotation.y+=lead*(.26*look-.16*follow-.10*balance);
     head.rotation.x+=.13*prep-.075*look+.020*breathing;
     head.rotation.z+=lead*(.065*look-.038*follow);
+    if(chest){
+      chest.rotation.y+=.043*settle-.055*lead*glance;
+      chest.rotation.x+=.022*inhale;
+      chest.rotation.z+=.020*Math.sin(breathAngle-.68)*g;
+    }
+    head.rotation.y+=lead*(.16*glance+.052*settle);
+    head.rotation.x-=.026*inhale+.041*glance;
+    head.rotation.z-=.031*settle;
+    hip.rotation.y-=.031*settle;
     const arm=model.arms;
     for(let j=0;j<2;j++){
       const sign=j?1:-1;
-      arm[j].rotation.x+=.055*breathing-.12*prep;
+      const trailing=Math.sin(breathAngle-.52-j*.31)*g;
+      arm[j].rotation.x+=.055*trailing-.12*prep+.057*sign*settle;
+      arm[j].rotation.y+=sign*(.046*inhale+.065*glance);
+      if(wrists[j]){wrists[j].rotation.y+=sign*(.082*trailing+.11*glance);wrists[j].rotation.z+=.028*settle;}
       arm[j].rotation.z+=sign*(.033*breathing+.075*lift);
-      if(elbows[j])elbows[j].rotation.x+=-.06*breathing-.12*lift;
+      if(elbows[j])elbows[j].rotation.x+=-.079*Math.sin(breathAngle-.82-j*.31)*g-.12*lift-.065*glance;
     }
     const hand=(j,x,y,z,w)=>{const h=handTargets[j];h[0]=x;h[1]=y;h[2]=z;h[3]=w;if(study)study.hands[j]=h;};
     if(hero===0){
@@ -152,8 +187,8 @@ export function foyerIdle(model,hero){
       hand(1,.02,.815,.187,contact*(1-.78*follow));hand(0,-.027,.574,.206,follow);
       head.rotation.x+=.32*follow;head.rotation.y-=.22*follow;
     }else{
-      model.exhibitReach(0,.087,.48,.34,-.74,-.6,.18,lift);
-      model.exhibitReach(1,-.035,.85,.32,.75,-.65,.13,contact);
+      model.exhibitReach(0,.087+.022*follow,.48-.032*prep,.34+.032*look,-.74,-.6,.18,lift);
+      model.exhibitReach(1,-.035+.024*prep,.85-.028*follow,.32+.031*lift,.75,-.65,.13,contact);
       head.rotation.x+=.09*contact;
     }
     if(study){
