@@ -6,7 +6,7 @@ const assets=[
   null,
   [new URL("./assets/study-gojo.webp",import.meta.url).href,new URL("./assets/field-gojo.mesh",import.meta.url).href,new URL("./assets/study-gojo.mesh",import.meta.url).href,new URL("./assets/exhibit-gojo.mesh",import.meta.url).href,new URL("./assets/exhibit-gojo.webp",import.meta.url).href],
   [new URL("./assets/study-goku.webp",import.meta.url).href,new URL("./assets/field-goku.mesh",import.meta.url).href,new URL("./assets/study-goku.mesh",import.meta.url).href,new URL("./assets/exhibit-goku.mesh",import.meta.url).href,new URL("./assets/exhibit-goku.webp",import.meta.url).href],
-  [new URL("./assets/study-luffy.webp",import.meta.url).href,new URL("./assets/field-luffy.mesh",import.meta.url).href,new URL("./assets/study-luffy.mesh",import.meta.url).href,new URL("./assets/exhibit-luffy.mesh",import.meta.url).href,new URL("./assets/exhibit-luffy.webp",import.meta.url).href],
+  [new URL("./assets/study-luffy.webp",import.meta.url).href,new URL("./assets/field-luffy.mesh",import.meta.url).href,new URL("./assets/study-luffy.mesh",import.meta.url).href,new URL("./assets/exhibit-luffy.mesh",import.meta.url).href,new URL("./assets/exhibit-luffy-cheek.webp",import.meta.url).href],
   [new URL("./assets/study-conan.webp",import.meta.url).href,new URL("./assets/field-conan.mesh",import.meta.url).href,new URL("./assets/study-conan.mesh",import.meta.url).href,new URL("./assets/exhibit-conan.mesh",import.meta.url).href,new URL("./assets/exhibit-conan.webp",import.meta.url).href],
   null
 ];
@@ -138,7 +138,7 @@ const galleryPaint=`
     float right=sign(bindSurface.x-sectionMid)*sqrt(max(0.,1.-facing*facing));
     float towardObserver=right*sign(eye.x);
     float sine=portraitFit.z,cosine=sqrt(1.-sine*sine);
-    float oblique=sign(eye.x)*bindSurface.x*cosine-bindSurface.z*sine+portraitFit.w;
+    float oblique=bindSurface.x*cosine-bindSurface.z*sine+portraitFit.w;
     vec3 quarter=headAtlas(3.,oblique,down);
     // Choose a coherent eye pair from a single source across the forward cheek.
     // Other sources only fill the part of the skull hidden in that camera.
@@ -150,8 +150,18 @@ const galleryPaint=`
     float quarterAngle=asin(sine);
     float intoQuarter=smoothstep(quarterAngle*.62,quarterAngle*.91,absAngle);
     float intoProfile=smoothstep(quarterAngle+(1.57-quarterAngle)*.43,quarterAngle+(1.57-quarterAngle)*.88,absAngle);
-    vec3 head=mix(mix(frontView,obliqueView,intoQuarter),sideView,intoProfile);
+    vec3 measured=mix(mix(frontView,obliqueView,intoQuarter),sideView,intoProfile);
+    vec3 reverse=mix(frontView,sideView,smoothstep(.43,1.24,absAngle));
+    vec3 head=mix(reverse,measured,smoothstep(-.05,.05,eye.x));
     head=mix(head,rearView,smoothstep(1.82,2.63,absAngle));
+    #ifdef LEFT_CHEEK
+      vec2 feature=vec2(125.+200.*bindSurface.x/portraitFit.x,200.*down/portraitFit.x)-vec2(136.,109.);
+      if(all(greaterThanEqual(feature,vec2(0.)))&&all(lessThan(feature,vec2(34.,21.)))){
+        vec2 uv=vec2((963.+feature.x)/1000.,1.-(31.+feature.y)/1744.);
+        float ink=texture2D(map,uv).r*smoothstep(.02,.24,facing);
+        head*=mix(vec3(1.),vec3(.22,.15,.11),ink);
+      }
+    #endif
     #ifdef SHINOBI_HAIR
       float blond=(1.-smoothstep(.077,.10,down))*smoothstep(.05,.23,head.g-head.b)*smoothstep(.05,.26,head.r-head.b);
       head*=mix(vec3(1.),vec3(1.055,1.025,.68),blond);
@@ -163,6 +173,7 @@ function studyMaterial(T,study){
   const {map,fourViews}=study;
   const m=new T.MeshStandardMaterial({map,roughness:.79,metalness:.015});
   m.userData.studyFigure=true;m.userData.studySun={value:new T.Vector3(-.39,.81,.43)};m.userData.impactUniform={value:0};m.userData.fieldContact={value:new T.Vector3(0,1,0)};
+  if(fourViews&&study.id===4)m.defines={...m.defines,LEFT_CHEEK:1};
   if(fourViews&&study.id===0)m.defines={...m.defines,SHINOBI_HAIR:1};
   m.customProgramCacheKey=()=>fourViews?"registered-gallery-four-1":"orthographic-costume-study-2";
   m.onBeforeCompile=s=>{
