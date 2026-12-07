@@ -1,4 +1,4 @@
-import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=battleline1";
+import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=battleline2";
 import {fittedSoles} from "./field-gait.mjs?v=passage1";
 import {bindLitSurface} from "./surface-impact.mjs?v=likeness1";
 

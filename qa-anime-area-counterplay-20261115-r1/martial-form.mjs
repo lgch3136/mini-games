@@ -1,3 +1,4 @@
+import {bindImpact} from "./surface-impact.mjs?v=likeness1";
 // A fixed-UV skull and bind-pose limbs for the martial artist. Both gallery
 // and field figures share the retargeted skeleton and keep the painted gi.
 const paintURL=new URL("./assets/fighter-paint.webp",import.meta.url).href;
@@ -245,6 +246,9 @@ export async function fighterSculpt(T,study,exhibit){
 }
 export function mountFighter(T,sculpt,rig){
   const m=new T.MeshStandardMaterial({map:sculpt.map,vertexColors:true,roughness:.83,metalness:0,side:T.DoubleSide});
+  m.userData.studyFigure=true;
+  m.userData.impactUniform={value:0};
+  m.userData.fieldContact={value:new T.Vector3(0,1,0)};
   m.onBeforeCompile=shader=>{
     shader.vertexShader="attribute float fighterSurface;varying float fighterFinish;varying vec3 fighterNormal;\n"+shader.vertexShader.replace("#include <project_vertex>",
       "#include <project_vertex>\nfighterFinish=fighterSurface;fighterNormal=inverseTransformDirection(normalize(transformedNormal),viewMatrix);");
@@ -255,7 +259,18 @@ export function mountFighter(T,sculpt,rig){
       float hair=1.-step(.45,abs(fighterFinish-2.));
       brushed+=hair*vec3(.014,.020,.037)*pow(max(0.,dot(n,normalize(vec3(.24,.70,-.65)))),4.);
       gl_FragColor.rgb=mix(gl_FragColor.rgb,brushed,.76);
+      vec3 dyeBeforeCast=gl_FragColor.rgb;
       #include <tonemapping_fragment>`);
+    bindImpact(shader,m);
+    // The core can burn white while black hair and facial ink stay readable.
+    // Retain the moving rim on a turning surface, including on the far hand.
+    shader.fragmentShader=shader.fragmentShader.replace("#include <tonemapping_fragment>",`
+      float rim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.);
+      float clothResponse=step(2.5,fighterFinish);
+      float response=mix(mix(.30,.52,clothResponse),.09,hair)+(.13+.09*hair)*rim;
+      gl_FragColor.rgb=mix(dyeBeforeCast,gl_FragColor.rgb,response);
+      #include <tonemapping_fragment>`);
+
   };
   const mesh=new T.SkinnedMesh(sculpt.geometry,m);mesh.name="悟空 · 固定五官与拳架";
   mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;
