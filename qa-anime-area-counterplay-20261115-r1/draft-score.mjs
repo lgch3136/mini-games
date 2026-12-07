@@ -2,7 +2,7 @@
 export function draftScore(menu,button) {
   const track=document.createElement("audio");
   track.id="draft-theme";track.preload="none";track.loop=true;track.playsInline=true;track.volume=.48;
-  track.src=new URL("./assets/astral-observatory.m4a",import.meta.url).href;
+  track.src=new URL("./assets/iron-muster.m4a",import.meta.url).href;
   menu.append(track);
   let enabled=true,unlocked=false,leaving=false,attempt=0;
   try{enabled=(localStorage.getItem("crossroads-draft-score")??localStorage.getItem("crossroads-score"))!=="off";}catch{}

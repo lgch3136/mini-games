@@ -1,5 +1,5 @@
 import {presentHero} from "./pose-playback.mjs?v=stagecraft1";
-import {foyerIdle} from "./foyer-idle.mjs?v=constellation7";
+import {foyerIdle} from "./foyer-idle.mjs?v=battleline1";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=constellation7";
 import {arcEmission} from "./arc-emission.mjs?v=likeness1";

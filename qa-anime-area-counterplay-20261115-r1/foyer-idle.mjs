@@ -178,7 +178,7 @@ export function foyerIdle(model,hero){
     }else if(hero===2){
       hand(1,.074,.843,.126,contact);hand(0,-.16,.47,.035,.56*lift);head.rotation.x+=.14*contact;
     }else if(hero===3){
-      hand(0,-.095,.71,.17,lift);hand(1,.12,.555,.235,contact);
+      hand(0,-.124,.605,.119,lift*.78);hand(1,.100,.731,.132,contact);
       chest.rotation.y-=.19*follow;head.rotation.x+=.063*lift;
     }else if(hero===4){
       hand(1,.11,.846,.14,contact);hand(0,-.15,.424,.045,.71*lift);

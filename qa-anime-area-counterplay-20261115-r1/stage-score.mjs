@@ -1,7 +1,7 @@
 // A shared melody and two independently orchestrated parts phase-lock to the media clock.
-const theme=new URL("./assets/astral-crossing.m4a",import.meta.url).href;
-const parts=new URL("./assets/astral-orchestras.m4a",import.meta.url).href;
-const loopSeconds=8*4*60/112;
+const theme=new URL("./assets/iron-crossing.m4a",import.meta.url).href;
+const parts=new URL("./assets/iron-batteries.m4a",import.meta.url).href;
+const loopSeconds=8*4*60/132;
 export function stageScore(){
   let ctx,player,source,bed,colour,drumLevel,buffer,loading,voice,controller;
   let wanted=false,disposed=false,failed=false,ending=false,pressure=0,fallen=false;
@@ -115,5 +115,5 @@ export function stageScore(){
     for(const n of [source,colour,bed,drumLevel,quietLevel,split,quietPan,fightPan])n?.disconnect();
     buffer=player=source=colour=bed=drumLevel=null;
   },stats(){return {parts:(player&&!player.paused?1:0)+(voice?1:0),decoded:player?.readyState>=2?1:0,
-    failed,phase:player?.currentTime??0,percussion:!!voice,percussionReady:!!buffer,percussionFailed:stemFailed,pressure,explorationGain:quietLevel?.gain.value??0,percussionGain:drumLevel?.gain.value??0,beatSeconds:60/112,melodyGain:bed?.gain.value??0};}};
+    failed,phase:player?.currentTime??0,percussion:!!voice,percussionReady:!!buffer,percussionFailed:stemFailed,pressure,explorationGain:quietLevel?.gain.value??0,percussionGain:drumLevel?.gain.value??0,beatSeconds:60/132,melodyGain:bed?.gain.value??0};}};
 }

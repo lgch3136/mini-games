@@ -1,3 +1,4 @@
+import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=battleline1";
 import {fittedSoles} from "./field-gait.mjs?v=passage1";
 import {bindLitSurface} from "./surface-impact.mjs?v=likeness1";
 
@@ -75,7 +76,7 @@ function trimGallery(protect){
   for(const [key,item] of previews){
     if(excess<=0)break;
     if(key===protect||item.users)continue;
-    item.geometry.dispose();item.map.dispose();ready.delete(key);shapes.delete(key);excess--;
+    item.geometry.dispose();item.map.dispose();item.fighter?.geometry.dispose();item.fighter?.map.dispose();ready.delete(key);shapes.delete(key);excess--;
   }
 }
 export function closeExhibitCache(){exhibitLimit=0;trimGallery(null);}
@@ -99,6 +100,10 @@ export function loadStudy(T,id,exhibit){
       try{result=await readStudy(T,id,exhibitMesh,exhibitMap);result.fourViews=true;}
       catch{result=await readStudy(T,id,detail,texture);}
     }else result=await readStudy(T,id,field,texture);
+    if(id===3){
+      try{result.fighter=await fighterSculpt(T,result,exhibit);}
+      catch(error){console.warn("角色雕塑暂不可用",error); }
+    }
     Object.assign(result,{exhibit,users:0,last:++recent});
     ready.set(key,result);if(exhibit)trimGallery(exhibitLimit?key:null);return result;
   });
@@ -332,6 +337,7 @@ export function fitStudy(T,model,study){
   old.name="动作骨架";old.visible=false;skin.name="骨架角色";skin.frustumCulled=false;skin.castShadow=true;skin.receiveShadow=true;
   // Its animated sockets still drive the hand-held gadgets and projectiles.
   const skeleton=connect(T,model.g,old,skin,study.anchors);model.g.add(skin);model.study=skin;
+  if(study.fighter)model.g.add(mountFighter(T,study.fighter,skeleton));
   skin.userData.walkSolve=fittedSoles(T,model,study,skin);
   if(study.id===0){
     const oldPose=model.exhibit;
@@ -355,8 +361,8 @@ export function fitStudy(T,model,study){
       guard?.(t);
       // One hand guards the ribs while the other stays free to lead. Elbows
       // sit below the shoulder line and the wrists follow the forearm.
-      model.arms[0].rotation.set(-.23,.12,-.29);model.arms[1].rotation.set(-.57,-.15,.32);
-      old.skeleton.bones[7].rotation.set(-.58,.02,.17);old.skeleton.bones[8].rotation.set(-1.04,-.10,-.24);
+      model.arms[0].rotation.set(-.11,.19,-.16);model.arms[1].rotation.set(-.24,-.20,.26);
+      old.skeleton.bones[7].rotation.set(-.69,.10,.26);old.skeleton.bones[8].rotation.set(-1.30,-.12,-.24);
     };
   }
   const animate=model.animate,restGrip=[.46,0,.22,.90,.42,.24,0][study.id];
