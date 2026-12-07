@@ -1,4 +1,4 @@
-import {articulate} from "./river-figure.mjs?v=stagecraft1";
+import {articulate} from "./river-figure.mjs?v=passage1";
 import {footballGeometry} from "./guest-props.mjs?v=overture3";
 
 export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
@@ -269,11 +269,11 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
   function animate(time,moving,attack,face,action,phase=0,w=0,actor={},clock=time){
     body.rotation.y=face||0;currentSlot=action?.kind==="skill"?action.skillIndex:-1;
     const ride=child&&!!actor&&!actor.dead&&actor.skateUntil>clock,weight=ride?0:settle(w||0),breath=Math.sin(time*1.85+id);
-    hip.position.set(-Math.sin(phase)*.027*weight,.825+.011*breath-weight*.05,0);
-    hip.rotation.set((child?.105:.045)+.16*weight,.07*Math.cos(phase)*weight,0);
+    hip.position.set(-Math.sin(phase)*.027*weight,.825+.008*breath-weight*(.048+.017*Math.cos(phase*2-.44)),0);
+    hip.rotation.set((child?.082:.035)+(child?.115:.078)*weight,.065*Math.cos(phase)*weight,-.030*Math.sin(phase)*weight);
     head.rotation.set(-hip.rotation.x*.62,.055*Math.sin(time*.72+id),-.013*breath);
     for(let j=0;j<2;j++){
-      const s=j?1:-1;arms[j].position.copy(anchors[j]);arms[j].rotation.set(-.17-s*.71*Math.cos(phase)*weight,0,s*.14);
+      const s=j?1:-1;arms[j].position.copy(anchors[j]);arms[j].rotation.set(-.19-s*(child?.47:.53)*Math.cos(phase-.13)*weight,0,s*.14);
       legs[j].position.copy(legRoots[j]);legs[j].rotation.set(s*Math.sin(phase)*.47*weight,0,s*.05);
     }
     rig.pose(phase,weight,action,time);rig.plant(phase,weight,action,ground,false);

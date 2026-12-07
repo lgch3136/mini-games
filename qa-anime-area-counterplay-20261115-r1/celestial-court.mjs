@@ -4,12 +4,14 @@ import {duskPanorama} from "./dusk-panorama.mjs?v=overture3";
 export function celestialCourt(T,scene,field){
   const accent={value:new T.Color()},panorama=duskPanorama(T),skyMap={value:null};
   const clock={value:0},arrival={value:0},aspect={value:1},hue={value:new T.Color()},rimInk={value:new T.Vector3()};
+  const stars={value:0},lastHue=new T.Color(),targetHue=new T.Color();
+  let lastId=-1,lastTime=0,colourMix=1;
   const performanceLight={value:0},rimDirection={value:new T.Vector3()},keyDirection=new T.Vector3();
   const palettes=[0x76b6db,0x78d2de,0xb99ee9,0xeeb575,0xe9a779,0x77c1dd,0x92c7f1];
   const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms:{skyMap,clock,arrival,aspect,hue,performanceLight},depthWrite:false,depthTest:false,toneMapped:false,
+    uniforms:{skyMap,clock,arrival,aspect,hue,performanceLight,stars},depthWrite:false,depthTest:false,toneMapped:false,
     vertexShader:"varying vec2 plane;void main(){plane=uv;gl_Position=vec4(position.xy,.999,1.);}",
-    fragmentShader:`varying vec2 plane;uniform sampler2D skyMap;uniform float clock,arrival,aspect,performanceLight;uniform vec3 hue;
+    fragmentShader:`varying vec2 plane;uniform sampler2D skyMap;uniform float clock,arrival,aspect,performanceLight,stars;uniform vec3 hue;
       void main(){
         vec3 base=texture2D(skyMap,plane).rgb;
         vec2 p=vec2((plane.x-.5)*aspect,plane.y);
@@ -25,6 +27,23 @@ export function celestialCourt(T,scene,field){
         float veil=exp(-19.*abs(v+.055*sin(p.y*4.8+clock*.24)));
         float lace=.5+.5*cos(38.*v+3.*sin(4.*p.y+clock*.20));
         light+=mix(vec3(.57,.72,.96),hue,.42)*veil*(.035+.13*lace)*smoothstep(.24,.91,p.y);
+        // Fine star dust lives in sky coordinates, so wide and portrait layouts share the same horizon.
+        vec2 sky=vec2(p.x,p.y-.50);
+        vec2 tile=sky*31.,cell=floor(tile);
+        float hash=fract(sin(dot(cell,vec2(41.31,73.87)))*2631.79);
+        vec2 seed=fract(vec2(hash*13.71,hash*31.19))*.74+.13;
+        vec2 grain=fract(tile)-seed;
+        float stellar=exp(-135.*dot(grain,grain))*smoothstep(.85,1.,hash);
+        float starBreath=.58+.42*sin(clock*(.55+.35*hash)+37.*hash);
+        light+=mix(vec3(.63,.72,.95),vec3(1.,.86,.62),hash)*stellar*starBreath*.54*smoothstep(.32,.67,p.y);
+        float silkY=.68+.083*sin(3.4*p.x+.14*clock+stars*.21)+.037*sin(7.*p.x-.17*clock);
+        float curtain=(p.y-silkY)*13.;
+        float fringe=.5+.5*sin(p.x*36.+sin(p.x*7.-.29*clock)*2.+curtain*1.7);
+        light+=mix(vec3(.42,.47,.75),hue,.44)*exp(-2.4*abs(curtain))*(.085+.12*fringe)*smoothstep(-.55,.03,p.x);
+        float transit=fract(clock*.065+.32);
+        vec2 streak=p-vec2((.83-1.18*transit)*aspect,.89-.22*transit);
+        float beam=exp(-abs(streak.y-streak.x*.19/max(.5,aspect))*360.)*exp(-abs(streak.x)*36.)*smoothstep(.03,.25,transit)*(1.-smoothstep(.61,.88,transit));
+        light+=vec3(.90,.83,.69)*beam*.48;
         light+=hue*.17*performanceLight*exp(-3.8*length(p-vec2(.19,.45)));
         gl_FragColor=vec4(base+light*(1.-base),1.);
       }`
@@ -158,7 +177,11 @@ export function celestialCourt(T,scene,field){
   return {set(id,ratio,feet,time=0,entrance=0,scale=1,daisScale=1,energy=0){
       dais.scale.set(daisScale,1,daisScale);
       const phase=time*.58,turn=Math.sin(phase);
-      clock.value=time;performanceLight.value=energy;arrival.value=entrance;aspect.value=ratio;hue.value.setHex(palettes[id]);dustInk.uniforms.scale.value=scale;
+      clock.value=time;performanceLight.value=energy;arrival.value=entrance;aspect.value=ratio;
+      if(id!==lastId){lastHue.copy(hue.value);targetHue.setHex(palettes[id]);colourMix=lastId<0?1:0;lastId=id;}
+      const elapsed=Math.min(.12,Math.max(0,time-lastTime));lastTime=time;colourMix=Math.min(1,colourMix+elapsed*2.1);
+      stars.value+=(id-stars.value)*(1-Math.exp(-elapsed*3));
+      hue.value.copy(lastHue).lerp(targetHue,colourMix*colourMix*(3-2*colourMix));dustInk.uniforms.scale.value=scale;
       key.position.set(-3.3+1.04*turn,4.0+.46*Math.sin(phase*.7),2.9+.40*Math.cos(phase));
       keyDirection.copy(key.position).sub(key.target.position).normalize();
       rimLight.position.set(2.6+.4*Math.cos(phase),2.1+.45*turn,-2.1);

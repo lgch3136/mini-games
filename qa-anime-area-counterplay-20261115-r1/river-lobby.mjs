@@ -1,6 +1,7 @@
+import {livingRoster} from "./living-roster.mjs?v=passage1";
 import {skillGuide} from "./skill-guide.mjs?v=constellation7";
 import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
-import {draftScore} from "./draft-score.mjs?v=overture3";
+import {draftScore} from "./draft-score.mjs?v=passage1";
 import {skillIcon} from "./skill-icon.mjs?v=overture3";
 import {paintDusk} from "./dusk-panorama.mjs?v=overture3";
 import {heroDefinitions} from "./hero-codex.mjs?v=constellation7";
@@ -8,7 +9,7 @@ import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=constellation7",import.meta.url);
+const runtime = new URL("./game.min.js?v=passage1",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -169,6 +170,7 @@ function showSkill(id,slot){
  for(const cell of document.querySelectorAll("[data-guide]"))cell.textContent=guide[cell.dataset.guide];
  for(const btn of document.querySelectorAll("#draft-kit button,#plan-abilities button"))btn.setAttribute("aria-pressed",String(Number(btn.dataset.slot)===slot));
 }
+const lightRoster=livingRoster(menu,choices);
 function openingLabels(button){
   if(!button)return;
   const id=Number(button.dataset.hero),labels=heroDefinitions[id].skills;
@@ -195,7 +197,7 @@ function openingLabels(button){
   for(const key of ["hp","damage","range"])document.getElementById("draft-"+key).textContent=String(hero[key]);
   document.getElementById("draft-play").textContent=tactics[id];
   document.getElementById("plan-play").textContent=tactics[id];
-  paintSeal(id);
+  paintSeal(id);lightRoster(id);
   if(stage.dataset.hero!==String(id)||!stage.classList.contains("studio-ready")){
     stage.dataset.hero=String(id);stage.tabIndex=-1;stage.setAttribute("aria-label","英雄预览");stage.classList.remove("studio-ready");stage.setAttribute("aria-busy","true");
     previewStatus.textContent="正在载入英雄模型…";sizePrelude();

@@ -312,19 +312,22 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     const floor=body.parent.matrixWorld.elements[13],velocity=bound(w),stride=actorStrides[hero]/bodyZ;
     const actionTime=action?bound(action.elapsed/action.windup):0;
     const pushing=action?ease(actionTime/.64)*(1-ease((action.elapsed-action.windup)/Math.max(.04,action.recover))):0;
-    const walk=velocity*(1-.81*pushing);
+    const walk=velocity*(1-.81*pushing),gait=exhibit?null:body.userData.fieldGait;
+    const lock=gait?.blend||0;
     for(let j=0;j<feet.length;j++){
       const f=feet[j],side=j?1:-1,leg=f.leg,scale=leg.scale;
       const track=footTrack(f.track,phase/(2*Math.PI)+j*.5,stride,hero===2?.57:.54,hero===0?.25:.225);
-      const pitch=track.roll*walk;
+      const step=gait?.feet[j],pitch=track.roll*walk*(1-lock)+(step?.roll||0)*lock;
+      const lift=track.lift*walk*bodyY*(1-lock)+(step?.lift||0)*lock;
       const toe=pitch>0?.208:.089;
       const z=-side*restDepth[hero]*(1-walk)*(exhibit?1.22:1)+track.z*walk;
       goal.set(side*(stanceWidth[hero]+.020*pushing+.014*(1-walk)),0,z).applyMatrix4(body.matrixWorld);
+      if(lock){goal.x+=(step.x-goal.x)*lock;goal.z+=(step.z-goal.z)*lock;}
       const gx=goal.x,gz=goal.z,y=ground?ground(gx,gz):floor;
       // Approximate slope along travel with a single extra height sample. The
       // ankle is lifted as the sole pivots from the heel onto the toe.
       const grade=ground?Math.atan2(ground(goal.x+Math.sin(heading)*.18,goal.z+Math.cos(heading)*.18)-y,.18):0;
-      goal.y=y+.012+bodyY*(soleDepth*scale.y*Math.cos(pitch)+toe*Math.abs(Math.sin(pitch))+track.lift*walk);
+      goal.y=y+.012+bodyY*(soleDepth*scale.y*Math.cos(pitch)+toe*Math.abs(Math.sin(pitch)) )+lift;
       goal.applyMatrix4(hipInverse);direction.subVectors(goal,leg.position);
       const dist=Math.max(.001,direction.length());direction.multiplyScalar(1/dist);
       const thigh=-kneeY*scale.y,lower=(kneeY-ankleY)*scale.y,lowerZ=(kneeY-ankleY)*scale.z;
@@ -350,7 +353,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
       soleWorld.copy(f.center).applyMatrix4(f.ankle.matrixWorld);
       const expectedX=gx+bodyZ*(Math.cos(heading)*f.center.x*scale.x+Math.sin(heading)*f.center.z*scale.z);
       const expectedZ=gz+bodyZ*(-Math.sin(heading)*f.center.x*scale.x+Math.cos(heading)*f.center.z*scale.z);
-      const dx=expectedX-soleWorld.x,dy=y+.010+bodyY*track.lift*walk-low,dz=expectedZ-soleWorld.z;
+      const dx=expectedX+(gx-expectedX)*lock-soleWorld.x,dy=y+.010+lift-low,dz=expectedZ+(gz-expectedZ)*lock-soleWorld.z;
       // A rotated boot inherits its trousers' non-uniform scale. Correct the
       // last few millimetres in hip space so heel strike uses the drawn sole.
       const m=hipInverse.elements;

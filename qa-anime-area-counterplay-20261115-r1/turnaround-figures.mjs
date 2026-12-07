@@ -1,3 +1,4 @@
+import {fittedSoles} from "./field-gait.mjs?v=passage1";
 import {bindLitSurface} from "./surface-impact.mjs?v=stagecraft1";
 
 const assets=[
@@ -148,6 +149,7 @@ function connect(T,root,old,skin,anchors){
       }
       b.quaternion.copy(delta[i]);
     }
+    skin.userData.walkSolve?.(bones);
     skin.userData.exhibitSolve?.();
     skin.userData.presentPose?.(bones);
     update(force);
@@ -163,6 +165,7 @@ export function fitStudy(T,model,study){
   old.name="动作骨架";old.visible=false;skin.name="骨架角色";skin.frustumCulled=false;skin.castShadow=true;skin.receiveShadow=true;
   // Its animated sockets still drive the hand-held gadgets and projectiles.
   const skeleton=connect(T,model.g,old,skin,study.anchors);model.g.add(skin);model.study=skin;
+  skin.userData.walkSolve=fittedSoles(T,model,study,skin);
   if(study.id===0){
     const oldPose=model.exhibit;
     const cuffs=["左手腕","右手腕"].map(name=>old.skeleton.bones.find(b=>b.name===name));

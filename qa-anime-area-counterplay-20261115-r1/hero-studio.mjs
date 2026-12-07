@@ -3,7 +3,7 @@ import {foyerIdle} from "./foyer-idle.mjs?v=constellation7";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=constellation7";
 import {arcEmission} from "./arc-emission.mjs?v=constellation7";
-import {celestialCourt} from "./celestial-court.mjs?v=constellation7";
+import {celestialCourt} from "./celestial-court.mjs?v=passage1";
 import {spellRibbons} from "./spell-ribbons.mjs?v=stagecraft1";
 import {battleLight} from "./surface-impact.mjs?v=stagecraft1";
 

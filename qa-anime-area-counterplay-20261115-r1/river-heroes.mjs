@@ -78,16 +78,16 @@ export function setHeroGait(hero,t,phase,amount,hip,head,arms,legs) {
   // The hips sink as the leading leg takes weight. The head travels on a much
   // quieter arc. Arm swing follows the opposite foot, with a lag at the wrist.
   const landing=.5+.5*Math.cos(2*phase-.55);
-  const lean=hero===0?.39:hero===2?.093:hero===3?.20:.245;
-  hip.position.y=(hero===2?.776:hero===3?.798:.826)+(hip.userData.legRise||0)-rest.drop*ready-(.073+.061*landing)*w+breath;
-  hip.position.x-=support*(hero===2?.031:.047)*w;
+  const lean=hero===0?.245:hero===2?.075:hero===3?.142:.155;
+  hip.position.y=(hero===2?.776:hero===3?.798:.826)+(hip.userData.legRise||0)-rest.drop*ready-(.063+.037*landing)*w+breath;
+  hip.position.x-=support*(hero===2?.018:.030)*w;
   hip.position.z+=.035*w;
-  hip.rotation.set(rest.lean*ready+lean*w+.035*landing*w,rest.twist*ready+.105*pass*w,-.069*support*w);
+  hip.rotation.set(rest.lean*ready+lean*w+.019*landing*w,rest.twist*ready+.076*pass*w,-.040*support*w);
   head.rotation.set(-.72*hip.rotation.x+.012*Math.sin(t*2.18+hero-.55)*(1-w),-.71*hip.rotation.y,.057*support*w);
   for(let j=0;j<2;j++){
     const sign=j?1:-1,base=j?rest.r:rest.l;
     const swing=-sign*Math.cos(phase-.18),height=.5+.5*swing;
-    const drive=hero===0?.85+swing*.27:hero===2?-.075+swing*.48:-.16+swing*(hero===3?.75:.84);
+    const drive=hero===0?.53+swing*.19:hero===2?-.11+swing*.34:-.22+swing*(hero===3?.49:.59);
     arms[j].rotation.set(base[0]*(1-w)+drive*w,base[1]*ready-sign*.12*height*w,
       base[2]*ready+sign*(hero===0?.21:.14)*w+sign*.07*height*w);
     legs[j].rotation.set(sign*support*.48*w-sign*.09*ready,sign*.05,sign*.06*ready);

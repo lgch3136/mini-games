@@ -21,7 +21,8 @@ function fighterShadows(T,scene,floor,modelFor){
   const marker=new T.Vector3();
   function drawUnit(u,time,index){
     const cat=u.hero===1,face=u.face||0,cs=Math.cos(face),sn=Math.sin(face);
-    const step=Math.sin(time*9+u.id*.6)*.085,casting=u.action?.phase==="windup"||u.attackT>.1;
+    const gait=modelFor?.(u.id)?.body?.userData.fieldGait;
+    const step=gait?Math.sin(gait.phase)*.15*gait.blend:0,casting=u.action?.phase==="windup"||u.attackT>.1;
     const lift=cat&&u.copterUntil>time?.45:0;
     function part(i,x,y,z,rx,ry,rz){
       const body=volumes[i];y+=lift;

@@ -349,7 +349,7 @@ export function laneCompany(T,scene,floor,markFighter){
       const angle=Math.atan2(Math.sin(yaw-s.yaw),Math.cos(yaw-s.yaw));
       const turn=step*(u.action?15:10.5);
       s.yaw+=Math.max(-turn,Math.min(turn,angle));s.stamp=serial;
-      const stride=role===1?1.02:1.08,distance=u.walkDistance||0,phase=(u.gaitDistance??distance)/stride+u.id*.371;
+      const stride=role===1?1.26:1.35,distance=u.walkDistance||0,phase=(u.gaitDistance??distance)/stride+u.id*.371;
       const impact=u.action?.kind==="attack"?u.action:null;
       let swing=0;
       if(impact){
@@ -363,7 +363,7 @@ export function laneCompany(T,scene,floor,markFighter){
       a.anchor.setXYZW(row,u.x,floorY,u.z,tint);
       a.bearing.setXYZW(row,Math.sin(s.yaw),Math.cos(s.yaw),swing,flash);
       if(role<2)for(let side=0;side<2;side++){
-        const leg=footTrack(scratch[side],phase+side*.5,stride,.54,.128);
+        const leg=footTrack(scratch[side],phase+side*.5,stride,.43,role===1?.102:.115);
         const pelvisDrop=(.056+.020*Math.cos(4*Math.PI*phase-.45))*s.weight;
         bendLeg(leg,.49-pelvisDrop-leg.lift*s.weight,leg.z*s.weight,.26,.23);
         const part=side?a.feetB:a.feetA;

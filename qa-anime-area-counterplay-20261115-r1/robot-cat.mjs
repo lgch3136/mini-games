@@ -1,5 +1,5 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=overture3";
-import {articulate} from "./river-figure.mjs?v=stagecraft1";
+import {articulate} from "./river-figure.mjs?v=passage1";
 
 const blue=0x079ed3,white=0xfffcf3,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -420,6 +420,13 @@ export function robotCat(T,team){
           soleAngles.set(foot.roll*ground+(j?.065*returned:0),side*(.09+.10*footPlant),side*.025);
           soleAim.setFromEuler(soleAngles).premultiply(hipInverse);
           legs[j].quaternion.slerp(soleAim,footPlant);
+        }
+        const gait=body.userData.fieldGait,lock=(gait?.blend||0)*(1-footPlant)*(1-lift);
+        if(lock>.002){
+          const sole=gait.feet[j];firingFoot.set(sole.x,gait.ground(sole.x,sole.z)+.17*g.scale.y+sole.lift,sole.z);
+          hip.worldToLocal(firingFoot);legs[j].position.lerp(firingFoot,lock);
+          soleAngles.set(sole.roll*.64,sole.yaw+side*.065,0,"YXZ");soleAim.setFromEuler(soleAngles);
+          hip.getWorldQuaternion(hipInverse).invert();legs[j].quaternion.slerp(soleAim.premultiply(hipInverse),lock);
         }
       }
       arms[0].rotation.set(-.19-.42*swing-.61*load+.16*reach-(door?.68:0),-.17-.19*load,-.28-.40*load-.35*lift);

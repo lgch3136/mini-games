@@ -1,8 +1,8 @@
 // 渡星河. The melody streams once. A short percussion loop shares its beat and
 // follows the media clock through pause, buffering and a return to the match.
-const theme=new URL("./assets/crossing-river-theme.m4a",import.meta.url).href;
-const drums=new URL("./assets/crossing-river-drums.m4a",import.meta.url).href;
-const loopSeconds=8;
+const theme=new URL("./assets/crossing-pursuit-theme.m4a",import.meta.url).href;
+const drums=new URL("./assets/crossing-pursuit-ensemble.m4a",import.meta.url).href;
+const loopSeconds=8*4*60/132;
 export function stageScore(){
   let ctx,player,source,bed,colour,drumLevel,buffer,loading,voice,controller;
   let wanted=false,disposed=false,failed=false,ending=false,pressure=0,fallen=false;
@@ -18,7 +18,8 @@ export function stageScore(){
     // Follow the AAC element, including an actual stall, device change or seek.
     const now=ctx.currentTime,phase=player.currentTime%loopSeconds;
     if(voice){
-      const delta=((stemOffset+now-stemStart-phase+4)%8+8)%8-4;
+      const half=loopSeconds/2;
+      const delta=((stemOffset+now-stemStart-phase+half)%loopSeconds+loopSeconds)%loopSeconds-half;
       if(Math.abs(delta)<.095)return;
       stopStem();
     }
@@ -47,7 +48,7 @@ export function stageScore(){
     // holds its level through a fight and retains its own spectral space.
     bed.gain.setTargetAtTime(fallen?.48:.78,now,fallen?.95:.58);
     colour.frequency.setTargetAtTime(fallen?3400:14500,now,.62);
-    drumLevel.gain.setTargetAtTime(.59*g*g*(3-2*g),now,g>.1?.40:.80);
+    drumLevel.gain.setTargetAtTime(.70*g*g*(3-2*g),now,g>.1?.40:.80);
     syncStem();
   }
   function mount(context,bus){
@@ -111,5 +112,5 @@ export function stageScore(){
     for(const n of [source,colour,bed,drumLevel])n?.disconnect();
     buffer=player=source=colour=bed=drumLevel=null;
   },stats(){return {parts:(player&&!player.paused?1:0)+(voice?1:0),decoded:player?.readyState>=2?1:0,
-    failed,phase:player?.currentTime??0,percussion:!!voice,percussionReady:!!buffer,percussionFailed:stemFailed,pressure,melodyGain:bed?.gain.value??0};}};
+    failed,phase:player?.currentTime??0,percussion:!!voice,percussionReady:!!buffer,percussionFailed:stemFailed,pressure,percussionGain:drumLevel?.gain.value??0,beatSeconds:60/132,melodyGain:bed?.gain.value??0};}};
 }
