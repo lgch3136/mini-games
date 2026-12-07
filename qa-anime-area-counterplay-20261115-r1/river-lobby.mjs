@@ -116,7 +116,7 @@ async function enter() {
   music.leave();opening = true; start.disabled = true; start.setAttribute("aria-busy","true");
   const label = start.textContent;
   start.textContent = "正在进入战场…";
-  const audio = pendingAudio = unlockAudio();
+  const audio = pendingAudio = boot.audio||unlockAudio();boot.audio=null;
   try {
     const battle = await getEngine();
     await battle.prepareFromLobby(selected);
@@ -202,7 +202,11 @@ function openingLabels(button){
   }
 }
 choices.addEventListener("click",event=>{if(!opening)openingLabels(event.target.closest("[data-hero]"));});
-openingLabels(choices.querySelector("[aria-pressed=true]"));
+const boot={};
+document.dispatchEvent(new CustomEvent("crossroads-foyer-ready",{detail:boot}));
+const firstChoice=choices.querySelector("[aria-pressed=true]");
+selected=Number(firstChoice.dataset.hero);
+openingLabels(firstChoice);
 choices.addEventListener("click",choose);
 for(const [button,step] of [["draft-prev",-1],["draft-next",1]])document.getElementById(button).addEventListener("click",()=>{
  const roster=choices.querySelectorAll("[data-hero]");roster[(selected+step+roster.length)%roster.length].click();
@@ -247,4 +251,4 @@ start.addEventListener("focus",warm,{once:true});
 
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)showHero();});
 window.addEventListener("pageshow",showHero);
-if(!document.hidden)showHero();
+if(boot.enter)enter();else if(!document.hidden)showHero();
