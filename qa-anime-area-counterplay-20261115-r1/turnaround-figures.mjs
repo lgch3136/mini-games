@@ -1,16 +1,9 @@
+import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=tidefall1";
+import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=tidefall1";
 import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=battleline2";
 import {fittedSoles} from "./field-gait.mjs?v=passage1";
 import {bindLitSurface} from "./surface-impact.mjs?v=likeness1";
 
-const assets=[
-  [new URL("./assets/study-naruto.webp",import.meta.url).href,new URL("./assets/field-naruto.mesh",import.meta.url).href,new URL("./assets/study-naruto.mesh",import.meta.url).href,new URL("./assets/exhibit-naruto.mesh",import.meta.url).href,new URL("./assets/exhibit-naruto.webp",import.meta.url).href],
-  null,
-  [new URL("./assets/study-gojo.webp",import.meta.url).href,new URL("./assets/field-gojo.mesh",import.meta.url).href,new URL("./assets/study-gojo.mesh",import.meta.url).href,new URL("./assets/exhibit-gojo.mesh",import.meta.url).href,new URL("./assets/exhibit-gojo.webp",import.meta.url).href],
-  [new URL("./assets/study-goku.webp",import.meta.url).href,new URL("./assets/field-goku.mesh",import.meta.url).href,new URL("./assets/study-goku.mesh",import.meta.url).href,new URL("./assets/exhibit-goku.mesh",import.meta.url).href,new URL("./assets/exhibit-goku.webp",import.meta.url).href],
-  [new URL("./assets/study-luffy.webp",import.meta.url).href,new URL("./assets/field-luffy.mesh",import.meta.url).href,new URL("./assets/study-luffy.mesh",import.meta.url).href,new URL("./assets/exhibit-luffy.mesh",import.meta.url).href,new URL("./assets/exhibit-luffy-cheek.webp",import.meta.url).href],
-  [new URL("./assets/study-conan.webp",import.meta.url).href,new URL("./assets/field-conan.mesh",import.meta.url).href,new URL("./assets/study-conan.mesh",import.meta.url).href,new URL("./assets/exhibit-conan.mesh",import.meta.url).href,new URL("./assets/exhibit-conan.webp",import.meta.url).href],
-  null
-];
 const shapes=new Map(), ready=new Map();
 let recent=0, exhibitLimit=2;
 const parents=[-1,0,1,2,2,4,5,2,7,8,1,10,11,1,13,14];
@@ -19,11 +12,12 @@ function once(cache,key,start){
   if(!cache.has(key))cache.set(key,start().catch(error=>{cache.delete(key);throw error;}));
   return cache.get(key);
 }
-async function readShape(T,url){
-  const response=await fetch(url);
+async function readShape(T,url,primed){
+  const response=primed?new Response(await primed):await fetch(url);
   if(!response.ok)throw Error("角色几何下载失败 "+response.status);
   const stream=response.body.pipeThrough(new DecompressionStream("gzip"));
   const data=await new Response(stream).arrayBuffer(),d=new DataView(data);
+  if(d.getUint32(0)===0x43505431)return readCaptain(T,data);
   if(d.getUint32(0)!==0x53545634)throw Error("角色几何版本不兼容");
   const height=d.getFloat32(4,true),anchors=[];
   for(let i=0;i<16;i++)anchors.push(new T.Vector3().fromArray(new Float32Array(data,8+i*12,3)).multiplyScalar(height));
@@ -76,36 +70,46 @@ function trimGallery(protect){
   for(const [key,item] of previews){
     if(excess<=0)break;
     if(key===protect||item.users)continue;
-    item.geometry.dispose();item.map.dispose();item.fighter?.geometry.dispose();item.fighter?.map.dispose();ready.delete(key);shapes.delete(key);excess--;
+    galleryResident(item.id,false);item.geometry.dispose();item.map.dispose();item.fighter?.geometry.dispose();item.fighter?.map.dispose();ready.delete(key);shapes.delete(key);excess--;
   }
 }
-export function closeExhibitCache(){exhibitLimit=0;trimGallery(null);}
-async function readStudy(T,id,meshUrl,textureUrl){
-  const img=new Image();img.src=textureUrl;
-  const [mesh,image]=await Promise.allSettled([readShape(T,meshUrl),img.decode()]);
+let wantedGallery=null,galleryQueue=Promise.resolve();
+export function closeExhibitCache(){wantedGallery=null;exhibitLimit=0;trimGallery(null);}
+async function readStudy(T,id,meshUrl,textureUrl,primed=null){
+  const picture=async()=>{const image=new Image();image.src=textureUrl;await image.decode();return image;};
+  const [mesh,image]=await Promise.allSettled([readShape(T,meshUrl,primed?.bytes),primed?.painted??picture()]);
   if(mesh.status==="rejected")throw mesh.reason;
   if(image.status==="rejected"){mesh.value.geometry.dispose();throw image.reason;}
-  const map=new T.Texture(img);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;map.needsUpdate=true;
+  const map=new T.Texture(image.value);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;map.needsUpdate=true;
   return {id,map,...mesh.value};
 }
 export function loadStudy(T,id,exhibit){
+  if(!exhibit)return getStudy(T,id,false);
+  wantedGallery=id;
+  // A rapid swipe can select several cards before the first decoder returns.
+  // Complete one figure at a time, skipping queued selections already replaced.
+  const job=galleryQueue.then(()=>wantedGallery===id?getStudy(T,id,true):null);
+  galleryQueue=job.catch(()=>{});return job;
+}
+function getStudy(T,id,exhibit){
   if(exhibit)exhibitLimit=2;
   if(!assets[id])return Promise.resolve(null);
   const [texture,field,detail,exhibitMesh,exhibitMap]=assets[id],key=id+":"+Number(exhibit);
   const cached=ready.get(key);
+  const primed=exhibit?takeGallery(id):null;
   if(cached){cached.last=++recent;return Promise.resolve(cached);}
   return once(shapes,key,async()=>{
     let result;
     if(exhibit){
-      try{result=await readStudy(T,id,exhibitMesh,exhibitMap);result.fourViews=true;}
-      catch{result=await readStudy(T,id,detail,texture);}
+      try{result=await readStudy(T,id,exhibitMesh,exhibitMap,primed);result.fourViews=true;}
+      catch{result=await readStudy(T,id,detail||field,texture);}
     }else result=await readStudy(T,id,field,texture);
     if(id===3){
       try{result.fighter=await fighterSculpt(T,result,exhibit);}
       catch(error){console.warn("角色雕塑暂不可用",error); }
     }
     Object.assign(result,{exhibit,users:0,last:++recent});
-    ready.set(key,result);if(exhibit)trimGallery(exhibitLimit?key:null);return result;
+    if(exhibit)galleryResident(id,true);ready.set(key,result);if(exhibit)trimGallery(exhibitLimit?key:null);return result;
   });
 }
 export function availableStudy(id,detail){return ready.get(id+":"+Number(detail));}
@@ -175,6 +179,7 @@ const galleryPaint=`
   }
   diffuseColor.rgb*=paint;`;
 function studyMaterial(T,study){
+  if(study.captain)return captainMaterial(T,study);
   const {map,fourViews}=study;
   const m=new T.MeshStandardMaterial({map,roughness:.79,metalness:.015});
   m.userData.studyFigure=true;m.userData.studySun={value:new T.Vector3(-.39,.81,.43)};m.userData.impactUniform={value:0};m.userData.fieldContact={value:new T.Vector3(0,1,0)};
@@ -370,7 +375,7 @@ export function fitStudy(T,model,study){
     animate.call(this,time,moving,attack,face,action,...args);
     const strike=action?.kind==="attack"||action?.kind==="skill"&&[0,3,4].includes(study.id);
     const wind=strike?Math.min(1,action.elapsed/Math.max(.01,action.windup)):0;
-    skin.morphTargetInfluences[0]=Math.min(.98,restGrip+(1-restGrip)*Math.max(wind,attack>0?.67:0));
+    if(skin.morphTargetInfluences)skin.morphTargetInfluences[0]=Math.min(.98,restGrip+(1-restGrip)*Math.max(wind,attack>0?.67:0));
   };
   study.users++;
   const retire=model.disposeSkin;model.disposeSkin=()=>{

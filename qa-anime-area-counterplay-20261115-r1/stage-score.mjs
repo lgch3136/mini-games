@@ -1,6 +1,6 @@
 // A shared melody and two independently orchestrated parts phase-lock to the media clock.
-const theme=new URL("./assets/iron-crossing.m4a",import.meta.url).href;
-const parts=new URL("./assets/iron-batteries.m4a",import.meta.url).href;
+const theme=new URL("./assets/tide-call.m4a",import.meta.url).href;
+const parts=new URL("./assets/tide-drums.m4a",import.meta.url).href;
 const loopSeconds=8*4*60/132;
 export function stageScore(){
   let ctx,player,source,bed,colour,drumLevel,buffer,loading,voice,controller;

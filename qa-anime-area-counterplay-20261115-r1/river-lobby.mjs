@@ -1,15 +1,16 @@
+import {primeGallery} from "./gallery-catalog.mjs?v=tidefall1";
 import {livingRoster} from "./living-roster.mjs?v=passage1";
-import {skillGuide} from "./skill-guide.mjs?v=constellation7";
+import {skillGuide} from "./skill-guide.mjs?v=tidefall1";
 import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
-import {draftScore} from "./draft-score.mjs?v=battleline1";
+import {draftScore} from "./draft-score.mjs?v=tidefall1";
 import {skillIcon} from "./skill-icon.mjs?v=overture3";
-import {observatorySky} from "./observatory-sky.mjs?v=solstice1";
-import {heroDefinitions} from "./hero-codex.mjs?v=constellation7";
+import {observatorySky} from "./observatory-sky.mjs?v=tidefall1";
+import {heroDefinitions} from "./hero-codex.mjs?v=tidefall1";
 import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=battleline2",import.meta.url);
+const runtime = new URL("./game.min.js?v=tidefall1",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -87,6 +88,7 @@ async function getEngine(){return engine??=await import(runtime.href);}
 async function showHero(){
   if(document.hidden||opening||document.getElementById("menu").classList.contains("hidden"))return;
   const serial=++openingHero;
+  if(!stage.classList.contains("studio-ready"))primeGallery(selected);
   try{const battle=await getEngine();if(serial===openingHero&&!opening)await battle.showLobbyHero(selected);}
   catch{if(serial===openingHero&&!opening)previewFailed();}
 }
@@ -138,14 +140,13 @@ async function enter() {
 }
 const openingSkill=document.getElementById("opening-skill");
 const tactics=[
-  "近身用螺旋丸换血，把影分身留给追击或脱身。",
-  "用空气炮压住兵线，留竹蜻蜓拉开距离，四级后用任意门支援。",
-  "用术式消耗，遇到敌方弹道时开无下限掩护兵线。",
-  "轻点气弹自动瞄准，拖动可预判走位。敌兵会挡弹，从侧面出手。",
-  "手枪碰到前排就收拳。用火箭绕开兵线，机关枪左右连打四拳。"
-,
- "从侧翼踢球，敌人靠近时用滑板换位，腕表麻醉针留给追击者。",
- "光轮消耗前排，开盾承伤，抓住敌方沿直线聚集的时机发射光线。"
+ "影分身进场接螺旋丸，2.8 秒内可以归影，也可以继续追击。",
+ "任意门留下入口。绕到侧翼，让两端的空气炮形成交叉火力。",
+ "用苍把兵线拢到一处，苍核保留四秒。把虚式落在核旁可双重引爆。",
+ "命中气弹或定身蓄气普攻积气。用气刷新气弹追击，或留给龟派气功。",
+ "手枪先抓住前排，再用火箭贴身。目标退入草中能切断牵引。",
+ "滑板走出五格给球鞋蓄力。强踢能穿过首名小兵，腕表针可留作自保。",
+ "开盾接住火力。六秒内交出光线，把计时器储存的能量还给敌人。"
 ];
 function updateGear(id){
  const list=document.getElementById("draft-gear"),hunts=document.getElementById("opening-role").value==="hunt";

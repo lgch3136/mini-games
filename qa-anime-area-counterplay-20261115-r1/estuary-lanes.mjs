@@ -4,14 +4,14 @@ import {routes,homes,keeps,along,measure,nearestLane} from "./estuary-map.mjs?v=
 import {visibleTo,groundSeen} from "./river-reeds.mjs?v=stagecraft1";
 const alive=u=>u&&!u.dead&&u.hp>0;
 const far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const labels=["上路","中路","下路"],names=["外塔","二塔","高地塔"],lanes=[-1,1,0,0,1];
+const labels=["上路","中路","下路"],names=["外塔","二塔","高地塔"],lanes=[-1,1,0,0,1,1,-1];
 const lockedUnits=new WeakMap();
 export function placeKeeps(match,spawn){
   match.fieldKeeps=[Array.from({length:3},()=>[]),Array.from({length:3},()=>[])];
   for(const p of keeps){
     const tower=spawn(match,p.team,"tower",p.x,p.z);
-    Object.assign(tower,{lane:p.lane,tier:p.tier,range:5.8,lockedTargetId:null,guardTargetId:null,
-      damage:[48,55,62][p.tier],maxHp:[790,990,1220][p.tier]});
+    Object.assign(tower,{lane:p.lane,tier:p.tier,range:7.9,interval:1.12,lockedTargetId:null,guardTargetId:null,
+      damage:[68,78,92][p.tier],maxHp:[790,990,1220][p.tier]});
     tower.hp=tower.maxHp;match.fieldKeeps[p.team][p.lane+1][p.tier]=tower;
   }
 }
@@ -80,6 +80,7 @@ function towerCanSee(match,tower,unit){
 function rememberTarget(tower,unit){
   const id=unit?.id??null;
   if(tower.lockedTargetId===id)return unit;
+  tower.lastHeroHit=null;tower.guardHits=0;
   if(unit)lockedUnits.set(tower,unit);else lockedUnits.delete(tower);
   tower.lockNotified=false;tower.lockedTargetId=id;
   tower.guardTargetId=unit?.kind==="hero"?unit.id:null;
@@ -89,6 +90,7 @@ export function towerTarget(match, tower) {
   let kept=lockedUnits.get(tower);
   if(kept===undefined&&tower.lockedTargetId!=null)kept=match.units.find(u=>u.id===tower.lockedTargetId);
   if(kept&&!towerCanSee(match,tower,kept)){
+    tower.threats?.delete(kept.id);
     if(tower.action?.target===kept.id&&!tower.action.resolved)tower.action=null;
     kept=rememberTarget(tower,null);
   }
@@ -119,14 +121,14 @@ export function towerImpactScale(tower, target, now) {
     return 1;
   }
   const repeated = tower.lastHeroHit === target.id && now - tower.lastHeroHitAt < 3;
-  tower.guardHits = repeated ? Math.min(2, tower.guardHits + 1) : 0;
+  tower.guardHits = repeated ? Math.min(3, (tower.guardHits||0) + 1) : 0;
   tower.lastHeroHit = target.id;
   tower.lastHeroHitAt = now;
-  return 1 + .25 * tower.guardHits;
+  return 1 + .35 * tower.guardHits;
 }
 
 export function hasEscort(match,target){
-  return match.units.some(u=>u.kind==="minion"&&u.team!==target.team&&alive(u)&&far(u,target)<6.9);
+  return match.units.some(u=>u.kind==="minion"&&u.team!==target.team&&alive(u)&&inTowerRange(target,u));
 }
 function rally(unit,position){
   const r=unit.rally||(unit.rally={kind:"rally",radius:0});r.x=position.x;r.z=position.z;return r;
@@ -374,8 +376,8 @@ export function crossingCall(match,me,objective){
   const lane=nearestLane(me.x,me.z),tower=match.fieldKeeps[1-me.team][lane+1].find(alive);
   if(!tower)return labels[lane+1]+"高地已破 · "+(objective.mode==="breached"?"可进攻核心":"带下一波兵进核心");
   if(tower.lockedTargetId===me.id)
-    return labels[lane+1]+" · "+names[tower.tier]+"瞄准你 · 撤出红线";
-  const nearby=far(me,tower)<7.8,escort=nearby&&hasEscort(match,tower);
+    return labels[lane+1]+" · "+names[tower.tier]+(tower.guardHits>0?" 已升温 "+(tower.guardHits+1)+" 段":" 瞄准你")+" · 撤出红线";
+  const nearby=far(me,tower)<tower.range+2,escort=nearby&&hasEscort(match,tower);
   const health=groundSeen(match,me.team,tower.x,tower.z)?" "+Math.ceil(tower.hp)+"/"+tower.maxHp:"";
   const bearing=nearby&&tower.lockedTargetId!=null&&match.units.find(u=>u.id===tower.lockedTargetId);
   return labels[lane+1]+" · "+names[tower.tier]+health+(nearby?(bearing?.kind==="minion"?" · 小兵承伤":bearing?.kind==="hero"?" · 队友承伤":escort?" · 兵线进塔":" · 等兵入塔"):" · 下波兵 "+Math.ceil(Math.max(0,match.waveTimer))+" 秒");

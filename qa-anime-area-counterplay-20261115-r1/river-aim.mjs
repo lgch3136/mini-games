@@ -1,4 +1,4 @@
-import {projectedStrips} from "./field-warning.mjs?v=canyon-tower-lock1";
+import {projectedStrips} from "./field-warning.mjs?v=tidefall1";
 const slots = {q: 0, e: 1, r: 2};
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 
@@ -7,6 +7,11 @@ export function pickShape(actor, key, areaFor, lineFor) {
   if (!actor || actor.dead || !(key in slots)) return null;
   const slot = slots[key];
   if(actor.hero===1&&slot===2)return {kind:"area",range:7.6,radius:.9};
+  if(slot===1&&(actor.hero===0||actor.hero===3||actor.hero===4)){
+    if(actor.hero===0&&actor.shadowStep)return null;
+    return {kind:"line",range:actor.hero===3?6:5,width:.45};
+  }
+  if(slot===0&&actor.hero===0)return {kind:"line",range:2,width:.45};
   const area = areaFor(actor.hero, slot), line = lineFor(actor.hero, slot);
   if (area) return {kind: "area", range: 12, radius: area.radius};
   if (line) return {kind: "line", range: line.length, width: line.width};

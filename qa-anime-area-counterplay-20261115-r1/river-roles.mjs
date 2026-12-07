@@ -1,3 +1,4 @@
+import {signatureRead} from "./signature-play.mjs?v=tidefall1";
 export const actorStrides=[1.92,1.36,1.78,1.90,1.82,1.38,1.85];
 const limitStride=(v,a,b)=>Math.max(a,Math.min(b,v));
 // During support the shoe travels backwards in model space at exactly the body's ground speed.
@@ -42,6 +43,7 @@ export function combatAccent(match,attacker,target,skill) {
 }
 export function roleRead(match,player) {
   if(player.dead)return "";
+  const signature=signatureRead(match,player);if(signature)return signature;
   const hit=player.accentResult;
   if(hit?.until>match.time)return hit.label;
   if(player.hero===5)return player.skating?"滑板疾行 · 加速中":"足球会被前排挡住，绕侧面寻找出脚角度";

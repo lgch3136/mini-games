@@ -1,5 +1,5 @@
 import {wardEntry,shieldTaken} from "./river-ward.mjs?v=canyon-palm1";
-import {canTarget} from "./estuary-lanes.mjs?v=stagecraft1";
+import {canTarget} from "./estuary-lanes.mjs?v=tidefall1";
 
 import {incomingControl} from "./summoner-spells.mjs?v=stagecraft1";
 export const kiBolt=Object.freeze({length:10,width:.30,speed:22,damage:85});
@@ -20,7 +20,7 @@ export function advanceKi(match,shot,step,guards,hit,emit){
   const travel=Math.min(shot.remaining,shot.speed*step);
   let first=null,protectedAlly=null,at=travel;
   for(const unit of match.units){
-    if(unit.team===shot.team||unit.dead||unit.hp<=0||!canTarget(match,unit))continue;
+    if(unit.id===shot.piercedId||unit.team===shot.team||unit.dead||unit.hp<=0||!canTarget(match,unit))continue;
     if(shot.skin==="dart"&&unit.kind!=="hero"&&unit.kind!=="minion")continue;
     const x=unit.x-shot.x,z=unit.z-shot.z,along=x*shot.dx+z*shot.dz;
     const radius=unit.radius+(shot.width??kiBolt.width),side=x*shot.dz-z*shot.dx;
@@ -47,7 +47,11 @@ export function advanceKi(match,shot,step,guards,hit,emit){
       contactX:shot.x,contactZ:shot.z,...(protectedAlly?{protected:protectedAlly.id}:{})});
     if(shot.stun>0&&!protectedAlly&&first.hp>0&&["hero","minion"].includes(first.kind)){incomingControl(match,first,shot.stun);}
     if(protectedAlly)emit(match,"intercept",first,shieldTaken(match,first,protectedAlly,shot.source,shield,hp));
-    shot.ttl=0;
+    if(shot.visual?.powerKick&&!shot.piercedId&&first.kind==="minion"&&!protectedAlly){
+      shot.piercedId=first.id;
+      const remainingStep=(travel-at)/shot.speed;
+      if(remainingStep>.00001)advanceKi(match,shot,remainingStep,guards,hit,emit);
+    }else shot.ttl=0;
   }else if(shot.remaining<=1e-7){
     const caster=match.units.find(u=>u.id===shot.source);
     if(caster)emit(match,"miss",caster,{...shot.visual,shotKind:shot.skin||"ki",target:null,

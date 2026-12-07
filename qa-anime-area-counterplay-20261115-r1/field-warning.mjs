@@ -177,13 +177,15 @@ export function towerBoundaries(T,scene,visit){
         float turn=atan(field.y,field.x)*3.183099;
         float phase=abs(fract(turn+.5)-.5);
         bool idle=zone.y<.5,danger=zone.y>1.5;
+        float heat=clamp(floor(zone.w*.25)*.3333,0.,1.),wind=mod(zone.w,4.);
         float broken=idle?mix(.28,1.,smoothstep(.085,.16,phase)):1.;
         float tooth=danger?(1.-smoothstep(.010,.027+aa,abs(inward-(.215-1.4*phase))))*
           smoothstep(.035,.065,inward)*(1.-smoothstep(.13,.16,phase)):0.;
         float alpha=zone.z*(line*broken*(danger?.87:.72)+.16*skirt+tooth*.70);
         if(alpha<.018)discard;
         vec3 col=idle?vec3(.92,.70,.38):danger?vec3(1.,.25,.24):vec3(.34,.86,.63);
-        ink=vec4(mix(col,vec3(1.,.85,.61),tooth*(.19+.41*zone.w)),min(.96,alpha));
+        col=mix(col,vec3(1.,.61,.20),heat*(.18+.59*step(.22,phase)));
+        ink=vec4(mix(col,vec3(1.,.85,.61),tooth*(.19+.41*wind)),min(.96,alpha));
       }`});
   const ink=projectedStrips(T,scene,material,visit,"敌塔射界",1);
   const towers=[null,null],scores=[0,0],bounds=new T.Sphere(new T.Vector3());
@@ -208,7 +210,7 @@ export function towerBoundaries(T,scene,visit){
       const mode=tower.lockedTargetId===hero.id?2:tower.lockedTargetId==null?0:1;
       const fade=Math.min(1,Math.max(0,(r+2.8-Math.hypot(hero.x-tower.x,hero.z-tower.z))/1.45));
       const a=tower.action,charge=a?.phase==="windup"?Math.min(1,a.elapsed/a.windup):0;
-      states[k].set(r,mode,fade,charge);
+      states[k].set(r,mode,fade,charge+4*(mode===2?(tower.guardHits||0):0));
     }
     ink.show(shapes,count);
   }

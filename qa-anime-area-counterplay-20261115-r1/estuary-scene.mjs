@@ -146,7 +146,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       // Projected stone shadow shares the ordinary ground fetch. Alpha is
       // transmittance for the red channel; unshadowed terrain is exactly opaque.
       vec4 bed=ready>.5?texture(field,coord):vec4(base,1.);
-      vec3 colour=bed.rgb;
+      vec3 colour=bed.rgb;vec2 paverSlope=vec2(0.);float polish=0.;
       // Nine repeats across 72 world units. Derivatives outside the branch keep
       // the same mip level across road edges, also when the whole map is visible.
       highp vec2 slabUV=vec2(coord.x,1.-coord.y)*9.;
@@ -163,6 +163,18 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
         float key=clamp((slab.a*255.-192.)/63.,0.,1.);
         float cut=mix(.22,.67,key);
         float cover=smoothstep(cut-vergeAA,cut+vergeAA,laneCover);
+        // Height of the neighbouring stone samples gives the joint a lip
+        // facing the sun on one side and a contact shadow on the other.
+        if(cover>.02){
+          vec2 texel=1./vec2(textureSize(flags,0));
+          vec4 east=textureGrad(flags,slabUV+vec2(texel.x*2.,0.),dx,dz);
+          vec4 north=textureGrad(flags,slabUV+vec2(0.,texel.y*2.),dx,dz);
+          vec3 luma=vec3(.26,.56,.18);
+          paverSlope=clamp(vec2(dot(east.rgb-slab.rgb,luma),dot(north.rgb-slab.rgb,luma))*3.8,vec2(-.56),vec2(.56))*cover;
+          float bevel=dot(paverSlope,vec2(-.81,.55));
+          stone*=1.+.26*bevel;
+          polish=smoothstep(.46,.83,dot(stone,luma))*(.3+.7*damp)*cover;
+        }
         colour=mix(colour,stone,cover);
         // Shore and bed share the same stone coordinates as the road. The
         // pigment of the submerged stone recedes as the water column deepens.
@@ -218,7 +230,9 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       float waterMask=1.-smoothstep(1.58,2.72,flowInk.z);
       float ripA=sin(groundXZ.x*3.23+groundXZ.y*1.18+time*.92*motion);
       float ripB=sin(groundXZ.y*4.12-groundXZ.x*.88-time*1.17*motion);
-      vec3 waterN=normalize(vec3(.19*ripA+.09*ripB,1.,.13*ripB-.06*ripA));
+      float riffle=sin(groundXZ.x*7.13+groundXZ.y*5.64-time*1.47*motion+.65*ripA);
+      float lobes=sin(groundXZ.y*5.07-groundXZ.x*2.42+time*.76*motion+.9*ripB);
+      vec3 waterN=normalize(vec3(.16*ripA+.095*ripB+.039*riffle,1.,.14*ripB-.07*ripA+.040*lobes));
       vec3 skyRay=reflect(-normalize(vec3(.04,.85,.53)),waterN);
       float sunPath=smoothstep(.66,.92,dot(skyRay,normalize(vec3(-.27,.79,-.48))));
       float focus=0.;
@@ -228,6 +242,18 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       }
       float sparkle=focus*sunPath*(.46+.54*shoreInk.z);
       daylight=mix(daylight,daylight*vec3(.92,.966,1.025)+vec3(.021,.038,.056)*sunPath+vec3(.102,.121,.089)*sparkle,waterMask*(.31+.69*bed.a));
+      if(waterMask>.015){
+        // Low banks break the sky reflection. A narrow sun lobe travels with
+        // the water normal while the bright bed below moves in the opposite direction.
+        float mirror=.5+.5*sin(flowInk.x*12.1+2.3*sin(flowInk.y*6.4)+waterN.x*3.);
+        vec3 banks=mix(vec3(.069,.136,.161),vec3(.49,.65,.73),smoothstep(.16,.76,mirror+.33*waterN.z));
+        float fres=.12+.32*pow(1.-max(0.,dot(waterN,normalize(vec3(.04,.64,.76)))),2.);
+        daylight=mix(daylight,banks,waterMask*fres);
+        float flake=smoothstep(.945,.994,dot(skyRay,normalize(vec3(-.20,.78,-.57))));
+        daylight+=waterMask*vec3(.23,.182,.102)*flake*(.33+.67*max(0.,riffle));
+      }
+      float bankFoam=(1.-smoothstep(.04,.22,abs(flowInk.z-(2.20+.17*ripA))))*smoothstep(.23,.82,.54+.40*lobes);
+      daylight+=vec3(.099,.107,.093)*bankFoam;
       #ifdef RIVER_CROSS_LIGHT
       highp vec2 flowDx=dFdx(flowInk.xy),flowDy=dFdy(flowInk.xy);
       if(flowInk.z<2.75){
@@ -240,11 +266,13 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       float shelter=1.-bed.a;
       daylight*=vec3(bed.a,1.-.73*shelter,1.-.49*shelter);
       highp vec3 world=vec3(groundXZ.x,receiverY,groundXZ.y);
-      vec3 stoneN=normalize(vec3(-.10*shoreInk.z,1.,.08*shoreInk.y));
+      vec3 stoneN=normalize(vec3(-.10*shoreInk.z-paverSlope.x,1.,.08*shoreInk.y-paverSlope.y));
       vec3 castLight=spellAt(world,normalize(mix(stoneN,waterN,waterMask)));
       float wet=(1.-smoothstep(1.7,2.9,flowInk.z));
       float glint=.35+.65*smoothstep(-.28,.69,shoreInk.y);
       vec3 reflectedCast=castLight*(.27+.56*colour+wet*glint*vec3(.33,.42,.51));
+      if(polish>.01&&(spellPointA.w>0.||spellPointB.w>0.))
+        reflectedCast+=polish*.58*spellSheen(world,stoneN,normalize(vec3(.02,.81,.59)),.66);
       if(wet>.01&&(spellPointA.w>0.||spellPointB.w>0.)){
         vec3 rippleNormal=normalize(vec3(.23*shoreInk.y+.10*sin(flowInk.x*56.),1.,.17*sin(flowInk.y*72.+shoreInk.y)));
         reflectedCast+=wet*spellSheen(world,rippleNormal,normalize(vec3(0.,.84,.54)),.91)*(.35+.65*glint);

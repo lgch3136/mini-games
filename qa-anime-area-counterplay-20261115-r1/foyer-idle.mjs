@@ -181,7 +181,7 @@ export function foyerIdle(model,hero){
       hand(0,-.124,.605,.119,lift*.78);hand(1,.100,.731,.132,contact);
       chest.rotation.y-=.19*follow;head.rotation.x+=.063*lift;
     }else if(hero===4){
-      hand(1,.11,.846,.14,contact);hand(0,-.15,.424,.045,.71*lift);
+      hand(1,.071,.936,.064,contact);hand(0,-.135,.466,.054,.49*lift);
       head.rotation.x-=.13*follow;head.rotation.y+=.21*follow;
     }else if(hero===5){
       hand(1,.02,.815,.187,contact*(1-.78*follow));hand(0,-.027,.574,.206,follow);
@@ -194,7 +194,7 @@ export function foyerIdle(model,hero){
     if(study){
       model.study.userData.exhibitSolve=study.apply;
       const grip=hero===3?.97:hero===0?.13:.08;
-      model.study.morphTargetInfluences[0]=restGrip+(grip-restGrip)*contact;
+      if(model.study.morphTargetInfluences)model.study.morphTargetInfluences[0]=restGrip+(grip-restGrip)*contact;
     }
     else model.plantExhibit?.();
   };
