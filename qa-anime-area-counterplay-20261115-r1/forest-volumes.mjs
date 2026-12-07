@@ -2,7 +2,7 @@
 // vertex buffers, but stone establishes real depth before the fighters are drawn.
 import {garden,groundContact,riverbedHeight,stoneLandmarks} from "./estuary-map.mjs?v=riverlight2";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
-import {spellVertex} from "./surface-impact.mjs?v=solstice1";
+import {spellVertex} from "./surface-impact.mjs?v=likeness1";
 import {sceneryOcclusion} from "./scenery-occlusion.mjs?v=canyon-eave-batch1";
 
 // The two halves are a pine spray and a willow spray. Alpha cuts out the actual

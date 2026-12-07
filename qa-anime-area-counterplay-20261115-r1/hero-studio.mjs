@@ -2,10 +2,10 @@ import {presentHero} from "./pose-playback.mjs?v=stagecraft1";
 import {foyerIdle} from "./foyer-idle.mjs?v=constellation7";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=constellation7";
-import {arcEmission} from "./arc-emission.mjs?v=solstice1";
-import {celestialCourt} from "./celestial-court.mjs?v=solstice1";
+import {arcEmission} from "./arc-emission.mjs?v=likeness1";
+import {celestialCourt} from "./celestial-court.mjs?v=likeness1";
 import {spellRibbons} from "./spell-ribbons.mjs?v=stagecraft1";
-import {battleLight} from "./surface-impact.mjs?v=solstice1";
+import {battleLight} from "./surface-impact.mjs?v=likeness1";
 
 // Only the single exhibition figure gets an external ink contour. Its hull
 // borrows the posed geometry and skeleton, and never enters the shadow map.
@@ -156,6 +156,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         else if(playing){const b=(seconds+1.31+hero*.37)%4.12;model.setBlink(b<.19?Math.sin(b*Math.PI/.19)**2:0);}
         else model.setBlink(0);
       }
+      model.studyCloth?.(seconds);
       presentHero(T,model,seconds,move);
       model.g.rotation.y=angle+entrance*.30;model.g.updateMatrixWorld(true);
       if(model.plantsFeet&&!model.study)soleOffset=0;
@@ -176,7 +177,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       if(model.study)model.study.userData.headPivot.getWorldPosition(eyeAt);
       const blend=zoom*zoom*(3-2*zoom);
       target.set(0,level,0).lerp(eyeAt,blend);target.y+=entrance*.13;
-      const closeSize=[.64,.89,.65,.75,.63,.51,.60][hero];
+      const closeSize=[.64,.89,.65,.75,.66,.60,.68][hero];
       const lens=T.MathUtils.lerp(half*(1.-.12*entrance),Math.max(closeSize,closeSize*.90/aspect),blend);
       camera.top=lens;camera.bottom=-lens;const offset=(pivot-.5)*2*lens*aspect;
       camera.left=-lens*aspect-offset;camera.right=lens*aspect-offset;

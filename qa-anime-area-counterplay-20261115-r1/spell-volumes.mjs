@@ -1,4 +1,4 @@
-import {spellTint} from "./surface-impact.mjs?v=solstice1";
+import {spellTint} from "./surface-impact.mjs?v=likeness1";
 import {punchPose} from "./rubber-strike.mjs?v=stagecraft1";
 
 const shape={palm:0,wind:1,blue:2,purple:3,air:4,beam:5,shield:6,door:7,step:8,rotor:9,wake:10,contact:11,skate:12,disc:13};

@@ -300,3 +300,4 @@ body:has(#menu:not(.hidden)) #field-support,body:has(#end:not(.hidden)) #field-s
 @keyframes sky-mist-travel {from{transform:translate(-4%,.5%);}to{transform:translate(5%,-1.4%);}}
 @media(prefers-reduced-motion:reduce){.observatory .sky-silk,.observatory .sky-mist{animation-duration:39s;}}
 #draft-stage #world,#draft-prelude {background:transparent;}
+#draft-stage:not(.studio-ready) #world {visibility:hidden;}

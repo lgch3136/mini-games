@@ -58,6 +58,17 @@ export function bindFigureFinish(shader,material){
       finalPaint+=enamel*vec3(.11,.13,.14)*smoothstep(.86,.94,reflected);
       float rim=(1.-lightSide)*smoothstep(.05,.25,1.-facing)*(1.-smoothstep(.18,.40,facing));
       finalPaint+=rim*(dye*.17+vec3(.014,.018,.027))*(1.-.78*linework);
+      #ifdef CLASSIC_ULTRA
+        // Painted rubber and the silver mask carry broad reflections around the
+        // curvature; the eye diffuser and timer keep their distinct finishes.
+        vec3 reflection=reflect(-eyeFig,nFig);
+        float softBox=pow(max(0.,dot(reflection,normalize(vec3(-.43,.57,.70)))),7.);
+        float softFill=pow(max(0.,dot(reflection,normalize(vec3(.72,.24,.65)))),11.);
+        vec3 suit=dye*mix(vec3(.44,.49,.56),vec3(1.06,1.035,.99),smoothstep(-.81,.88,incidence));
+        suit*=mix(1.,shadow,.47);
+        suit+=metal*(vec3(.25,.265,.27)*softBox+vec3(.10,.12,.14)*softFill);
+        finalPaint=mix(finalPaint,suit,.78*metal+.49*(1.-step(1.5,finishKind)));
+      #endif
       vec2 footprint=fwidth(clothThread);
       float detail=1.-smoothstep(.23,.58,max(footprint.x,footprint.y));
       if(straw>.5){
