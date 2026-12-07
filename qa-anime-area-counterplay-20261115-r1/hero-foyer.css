@@ -290,3 +290,13 @@ body:has(#menu:not(.hidden)) #field-support,body:has(#end:not(.hidden)) #field-s
   #menu #choices button { flex:1 1 0; min-width:47px; max-width:84px; }
   #menu #choices b { font-size:10px; }
 }
+
+#draft-stage .observatory {position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate;background:linear-gradient(167deg,#182538 2%,transparent 65%),linear-gradient(180deg,#253650 0%,#495778 34%,#9b91a5 54%,var(--sky-horizon,#e1a58a) 68%,#5e7185 86%,#38485d);}
+.observatory canvas,.observatory i {position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
+.observatory .sky-silk {inset:-11% -9%;width:118%;height:103%;opacity:.73;transform-origin:65% 62%;background:radial-gradient(ellipse 58% 9% at 62% 37%,#bca8dc4d 0%,#a19dcc24 46%,transparent 79%),radial-gradient(ellipse 39% 5% at 81% 43%,#efd3bd59,transparent 77%);animation:sky-silk-travel 14s ease-in-out infinite alternate;}
+.observatory .sky-mist {inset:-3% -8%;width:116%;height:105%;opacity:.86;background:radial-gradient(ellipse 23% 2.6% at 60% 48%,#e8bbc75c,transparent 89%),radial-gradient(ellipse 36% 3% at 77% 53%,#ffe4ca6b,transparent 86%),radial-gradient(ellipse 29% 2.1% at 35% 57%,#e5bac84d,transparent 84%);animation:sky-mist-travel 22s ease-in-out infinite alternate;}
+.observatory[data-running="false"] i {animation-play-state:paused;}
+@keyframes sky-silk-travel {from{transform:translate(-4%,1%) rotate(-7deg) scaleY(.93);}to{transform:translate(6%,-3%) rotate(-3deg) scaleY(1.09);}}
+@keyframes sky-mist-travel {from{transform:translate(-4%,.5%);}to{transform:translate(5%,-1.4%);}}
+@media(prefers-reduced-motion:reduce){.observatory .sky-silk,.observatory .sky-mist{animation-duration:39s;}}
+#draft-stage #world,#draft-prelude {background:transparent;}

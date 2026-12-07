@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=stagecraft1";
+import {bindImpact} from "./surface-impact.mjs?v=solstice1";
 // Low-power opaque geometry shares vertex lighting. The ordinary texture, fog and colour pipeline stays intact.
 export function riverLight(T) {
   const saved=new WeakMap();
@@ -48,8 +48,15 @@ export function riverLight(T) {
     const original=saved.get(mat);
     if(active&&!original){
       saved.set(mat,{compile:mat.onBeforeCompile,key:mat.customProgramCacheKey});
-      mat.onBeforeCompile=shader=>{shader.vertexShader=mat.userData.riverFigure?skinVertex:vertex;shader.fragmentShader=(mat.userData.riverFigure?"#define FIGURE_VERTEX_LIGHT\n":"")+(mat.userData.riverFigure&&!mat.userData.robotFaceSheet?skinFragment:fragment);bindImpact(shader,mat)};
-      mat.customProgramCacheKey=()=>mat.userData.robotFaceSheet?"river-glazed-face-v1":mat.userData.riverFigure?"river-painted-model-v3":"river-vertex-lit-v1";mat.needsUpdate=true;
+      if(mat.userData.studyFigure){
+        const sculpt=mat.onBeforeCompile;
+        mat.onBeforeCompile=shader=>{shader.vertexShader=skinVertex;shader.fragmentShader=fragment;sculpt.call(mat,shader);};
+        mat.customProgramCacheKey=()=>"river-atelier-skin-v1";
+      }else{
+        mat.onBeforeCompile=shader=>{shader.vertexShader=mat.userData.riverFigure?skinVertex:vertex;shader.fragmentShader=(mat.userData.riverFigure?"#define FIGURE_VERTEX_LIGHT\n":"")+(mat.userData.riverFigure&&!mat.userData.robotFaceSheet?skinFragment:fragment);bindImpact(shader,mat);};
+        mat.customProgramCacheKey=()=>mat.userData.robotFaceSheet?"river-glazed-face-v1":mat.userData.riverFigure?"river-painted-model-v3":mat.userData.spellField?"river-wild-hide-v2":"river-vertex-lit-v1";
+      }
+      mat.needsUpdate=true;
     }else if(!active&&original){
       mat.onBeforeCompile=original.compile;mat.customProgramCacheKey=original.key;saved.delete(mat);mat.needsUpdate=true;
     }

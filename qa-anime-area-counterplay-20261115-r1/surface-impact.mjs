@@ -73,7 +73,7 @@ export function bindFigureFinish(shader,material){
 }
 export function bindImpact(shader,material){
   bindFigureFinish(shader,material);
-  if(material.userData.spellField) bindLitSurface(shader,material.userData.spellField,true);
+  if(material.userData.spellField) bindLitSurface(shader,material.userData.spellField,material.userData.riverFigure?true:"skin");
   const strength=material.userData.impactUniform;if(!strength)return;
   shader.uniforms.fieldImpact=strength;
   shader.uniforms.fieldContact=material.userData.fieldContact;

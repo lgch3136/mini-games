@@ -1,15 +1,15 @@
 import {livingRoster} from "./living-roster.mjs?v=passage1";
 import {skillGuide} from "./skill-guide.mjs?v=constellation7";
 import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
-import {draftScore} from "./draft-score.mjs?v=passage1";
+import {draftScore} from "./draft-score.mjs?v=solstice1";
 import {skillIcon} from "./skill-icon.mjs?v=overture3";
-import {paintDusk} from "./dusk-panorama.mjs?v=overture3";
+import {observatorySky} from "./observatory-sky.mjs?v=solstice1";
 import {heroDefinitions} from "./hero-codex.mjs?v=constellation7";
 import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=passage1",import.meta.url);
+const runtime = new URL("./game.min.js?v=solstice1",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -54,7 +54,8 @@ function updateDraftFocus(){
 new MutationObserver(updateDraftFocus).observe(menu,{attributes:true,attributeFilter:["class"]});
 updateDraftFocus();
 const stage=document.getElementById("draft-stage");
-const sky=document.getElementById("draft-sky"),seal=document.getElementById("draft-sigil");
+const atmosphere=observatorySky(menu,stage);
+const seal=document.getElementById("draft-sigil");
 const previewStatus=document.getElementById("draft-status");
 // Hero signatures use the same five inks as the rest of the draft. These paths
 // are drawn once at selection time and need neither an image fetch nor WebGL.
@@ -77,14 +78,9 @@ function paintSeal(id){
     ctx.lineWidth=i?2.2:3.8;ctx.stroke(new Path2D(path));
   }
 }
-function sizePrelude(){
-  if(stage.clientHeight>1&&!stage.classList.contains("studio-ready")&&!document.hidden)
-    paintDusk(sky,stage.clientWidth/stage.clientHeight);
-}
-new ResizeObserver(sizePrelude).observe(stage);
 function previewFailed(){
   stage.classList.remove("studio-ready");stage.setAttribute("aria-busy","false");
-  previewStatus.textContent="模型预览暂不可用";sizePrelude();
+  previewStatus.textContent="模型预览暂不可用";
 }
 let engine,openingHero=0;
 async function getEngine(){return engine??=await import(runtime.href);}
@@ -197,10 +193,10 @@ function openingLabels(button){
   for(const key of ["hp","damage","range"])document.getElementById("draft-"+key).textContent=String(hero[key]);
   document.getElementById("draft-play").textContent=tactics[id];
   document.getElementById("plan-play").textContent=tactics[id];
-  paintSeal(id);lightRoster(id);
+  paintSeal(id);lightRoster(id);atmosphere.select(id);
   if(stage.dataset.hero!==String(id)||!stage.classList.contains("studio-ready")){
     stage.dataset.hero=String(id);stage.tabIndex=-1;stage.setAttribute("aria-label","英雄预览");stage.classList.remove("studio-ready");stage.setAttribute("aria-busy","true");
-    previewStatus.textContent="正在载入英雄模型…";sizePrelude();
+    previewStatus.textContent="正在载入英雄模型…";
   }
 }
 choices.addEventListener("click",event=>{if(!opening)openingLabels(event.target.closest("[data-hero]"));});

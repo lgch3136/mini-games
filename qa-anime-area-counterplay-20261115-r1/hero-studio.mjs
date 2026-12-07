@@ -2,10 +2,10 @@ import {presentHero} from "./pose-playback.mjs?v=stagecraft1";
 import {foyerIdle} from "./foyer-idle.mjs?v=constellation7";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=constellation7";
-import {arcEmission} from "./arc-emission.mjs?v=constellation7";
-import {celestialCourt} from "./celestial-court.mjs?v=passage1";
+import {arcEmission} from "./arc-emission.mjs?v=solstice1";
+import {celestialCourt} from "./celestial-court.mjs?v=solstice1";
 import {spellRibbons} from "./spell-ribbons.mjs?v=stagecraft1";
-import {battleLight} from "./surface-impact.mjs?v=stagecraft1";
+import {battleLight} from "./surface-impact.mjs?v=solstice1";
 
 // Only the single exhibition figure gets an external ink contour. Its hull
 // borrows the posed geometry and skeleton, and never enters the shadow map.
@@ -63,7 +63,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       const v=entry[key],n=entry.n;n.position.lerp(v.p,amount);n.quaternion.slerp(v.q,amount);n.scale.lerp(v.s,amount);
     }
   }
-  let savedExposure=1,savedShadow=true,sent=false,eventId=0,soleOffset=null;
+  let savedClear=1,savedExposure=1,savedShadow=true,sent=false,eventId=0,soleOffset=null;
   const palm=new T.Vector3(),events=[],centre={x:0,z:0};
   const target=new T.Vector3();
   const actor={id:1,kind:"hero",x:0,z:0,face:0},view={time:0,rehearsal:true,units:[actor],projectiles,events},hand=()=>model?.muzzle||model?.castPalm||model?.effectPalm||model?.arms?.[1];
@@ -233,7 +233,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   // Present on a refresh boundary. Only visible movement requests another frame.
   function wake(duration=0){if(!active||document.hidden||plan?.open)return;until=Math.max(until,performance.now()+duration);if(!frame){nextDraw=0;last=0;frame=requestAnimationFrame(draw);}}
   function select(id){
-    if(!active){active=true;savedExposure=renderer.toneMappingExposure;savedShadow=renderer.shadowMap.enabled;renderer.shadowMap.enabled=true;renderer.toneMappingExposure=1.01;slot.prepend(canvas);}
+    if(!active){active=true;savedClear=renderer.getClearAlpha();renderer.setClearAlpha(0);savedExposure=renderer.toneMappingExposure;savedShadow=renderer.shadowMap.enabled;renderer.shadowMap.enabled=true;renderer.toneMappingExposure=1.01;slot.prepend(canvas);}
     if(id!==hero||!model){
       dropModel();hero=id;model=makeHero(id);model.teamRing.visible=false;
       poseNodes=[];hasRest=false;idle=null;resting=false;sceneClock=0;lightingClock=0;actingClock=0;
@@ -255,7 +255,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   function pose(index,release){if(!active)return;if(resting)storePose("rest");storePose("from");flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();sent=false;onRelease=release;skill=index;start=sceneClock;const timing=heroActions[hero].skills[index];wake((timing.windup+timing.recover+1.08)*1000/.83);}
   function hide(){
     if(!active)return;active=false;nextDraw=0;lastClock=0;if(zoomButton)zoomButton.hidden=true;cancelAnimationFrame(frame);frame=0;until=0;skill=-1;onRelease=null;
-    slot.classList.remove("studio-ready");slot.setAttribute("aria-busy","true");original.insertBefore(canvas,next);dropModel();poseNodes=[];studyNodes=[];hasRest=false;idle=null;resting=false;flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();court.sleep();court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();
+    slot.classList.remove("studio-ready");slot.setAttribute("aria-busy","true");original.insertBefore(canvas,next);dropModel();poseNodes=[];studyNodes=[];hasRest=false;idle=null;resting=false;flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();renderer.setClearAlpha(savedClear);court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();
   }
   zoomButton?.addEventListener("click",()=>{if(!active)return;near=!near;zoomButton.textContent=near?"看全身":"看近景";zoomButton.setAttribute("aria-pressed",String(near));wake(reduced?0:850);});
   slot.addEventListener("pointerdown",e=>{if(!active||e.button!==0)return;drag={id:e.pointerId,x:e.clientX};slot.setPointerCapture(e.pointerId);});

@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=stagecraft1";
+import {bindImpact} from "./surface-impact.mjs?v=solstice1";
 import {footTrack} from "./river-roles.mjs?v=overture3";
 
 function animalSculptor(T,material){

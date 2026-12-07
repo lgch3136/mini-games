@@ -1,5 +1,5 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=overture3";
-import {articulate} from "./river-figure.mjs?v=passage1";
+import {articulate} from "./river-figure.mjs?v=solstice1";
 
 const blue=0x079ed3,white=0xfffcf3,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -19,10 +19,6 @@ function robotFace(T) {
   function oval(x,y,w,h,colour) {
     ctx.fillStyle=colour;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
   }
-  function whisker(side,root,tip) {
-    ctx.strokeStyle='#384049';ctx.lineWidth=.019;ctx.beginPath();
-    ctx.moveTo(side*.32,root);ctx.bezierCurveTo(side*.58,root+.017,side*.91,tip+.018,side*1.22,tip);ctx.stroke();
-  }
   for(const centre of [128,640]){
     ctx.save();ctx.translate(centre,120);ctx.scale(512/(2*Math.PI),-240/Math.PI);
     ctx.lineJoin='round';ctx.lineCap='round';
@@ -41,9 +37,6 @@ function robotFace(T) {
     oval(.036,-.674,.419,.197,tongue);
     ctx.strokeStyle='#cc726d';ctx.lineWidth=.014;ctx.beginPath();ctx.moveTo(.076,-.483);ctx.quadraticCurveTo(.087,-.502,.079,-.524);ctx.stroke();ctx.restore();
     ctx.strokeStyle='#4a3c41';ctx.lineWidth=.032;ctx.beginPath();ctx.moveTo(0,.092);ctx.quadraticCurveTo(-.012,-.078,0,-.244);ctx.stroke();
-    for(const side of [-1,1]){
-      whisker(side,.006,.168);whisker(side,-.086,-.064);whisker(side,-.152,-.241);
-    }
     ctx.restore();
   }
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;
@@ -161,23 +154,46 @@ export function robotCat(T,team){
     geom.setAttribute("color",new T.Float32BufferAttribute(c,3));geom.computeVertexNormals();geom.userData.fieldGloss=.29;
     add(leg,geom,white);
   }
-  const shell=ball(head,0,0,0,rx,ry,rz,0xffffff,44);
+  // The cheek line widens below the eyes and the muzzle protrudes in profile.
+  // Retain the spherical material coordinates so the mouth follows the new shell exactly.
+  function cheeks(x,y,z){
+    const front=Math.max(0,z),pad=Math.exp(-((Math.abs(x)-.55)**2/.12+(y+.16)**2/.14));
+    return [x*(1+.044*Math.exp(-((y+.14)**2)/.14)),y,z+front*(.061*pad+.012*Math.exp(-((y+.18)**2)/.11))];
+  }
+  const shell=ball(head,0,0,0,rx,ry,rz,0xffffff,48),shellP=shell.geometry.attributes.position;
+  for(let i=0;i<shellP.count;i++)shellP.setXYZ(i,...cheeks(shellP.getX(i),shellP.getY(i),shellP.getZ(i)));
+  shell.geometry.computeVertexNormals();
+  const surface=(angle,latitude,lift)=>{
+    const a=Math.cos(latitude),p=cheeks(a*Math.sin(angle),Math.sin(latitude),a*Math.cos(angle));
+    return [p[0]*rx,p[1]*ry,p[2]*rz+lift];
+  };
+  for(const side of [-1,1])for(const [root,tip] of [[.006,.168],[-.086,-.064],[-.152,-.241]]){
+    const stroke=[];for(let j=0;j<=12;j++){const f=j/12;stroke.push(surface(side*(.32+.90*f),root+(tip-root)*f+.010*Math.sin(Math.PI*f),.004));}
+    path(head,stroke,0x34333c,.0065);
+  }
   shell.geometry.userData.robotFaceUV=true;shell.geometry.userData.fieldGloss=.46;
   // Convex eye whites and pupils sit in each socket's tangent frame. A turn now
   // changes the silhouette and moves the highlights across the eye and nose.
   for(const side of [-1,1]){
-    const eye=group(head,side*.107,.258,.588);
+    const eye=group(head,side*.111,.263,.590);
     eye.rotation.order="YXZ";eye.rotation.y=side*.12;eye.rotation.x=-.295;eye.rotateZ(-side*.072);
-    ball(eye,0,0,.013,.122,.198,.040,0x384450,24);
-    const whiteEye=ball(eye,0,.002,.023,.117,.193,.042,0xfffcf1,26);
+    ball(eye,0,0,.013,.130,.192,.043,0x384450,24);
+    const whiteEye=ball(eye,0,.002,.023,.126,.187,.047,0xfffcf1,26);
     whiteEye.geometry.userData.fieldGloss=.30;
-    const pupil=ball(eye,-side*.028,-.032,.062,.030,.054,.008,0x192938,18);
+    const pupil=ball(eye,-side*.028,-.026,.067,.032,.049,.010,0x192938,18);
     pupil.geometry.userData.fieldGloss=.19;
-    ball(eye,-side*.028-.009,-.016,.070,.008,.012,.003,0xf7f9ef,12);
+    ball(eye,-side*.028-.009,.008,.076,.008,.012,.003,0xf7f9ef,12);
   }
-  ball(head,0,.078,.666,.106,.103,.085,0xe4383a,26);
+  ball(head,0,.080,.669,.101,.097,.088,0xe4383a,26);
   ball(head,-.034,.118,.741,.023,.017,.005,0xffd9c6,12);
-  ball(hip,0,.67,-.023,.508,.554,.425,blue,24);
+  const bodyShell=ball(hip,0,.67,-.023,.508,.554,.425,blue,40);
+  const hull=bodyShell.geometry.attributes.position;
+  for(let j=0;j<hull.count;j++){
+    const x=hull.getX(j),y=hull.getY(j),z=hull.getZ(j);
+    const bellyBand=1+.069*Math.exp(-((y+.38)**2)/.21)-.046*Math.max(0,y);
+    hull.setXYZ(j,x*bellyBand,y,z*(.99+.042*Math.exp(-((y+.26)**2)/.18)));
+  }
+  bodyShell.geometry.computeVertexNormals();
   ball(hip,0,.644,.275,.373,.377,.151,white,24);
   const belly=(x,y)=>.275+.151*Math.sqrt(Math.max(.018,1-(x/.373)**2-((y-.644)/.377)**2));
   const stitch=(x,y)=>[x,y,belly(x,y)+.011];

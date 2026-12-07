@@ -1,54 +1,13 @@
-import {bindLitSurface} from "./surface-impact.mjs?v=stagecraft1";
-import {duskPanorama} from "./dusk-panorama.mjs?v=overture3";
+import {bindLitSurface} from "./surface-impact.mjs?v=solstice1";
+
 // An evening sky, layered mountain silhouettes and an engraved brass astrolabe.
 export function celestialCourt(T,scene,field){
-  const accent={value:new T.Color()},panorama=duskPanorama(T),skyMap={value:null};
+  const accent={value:new T.Color()};
   const clock={value:0},arrival={value:0},aspect={value:1},hue={value:new T.Color()},rimInk={value:new T.Vector3()};
   const stars={value:0},lastHue=new T.Color(),targetHue=new T.Color();
   let lastId=-1,lastTime=0,colourMix=1;
   const performanceLight={value:0},rimDirection={value:new T.Vector3()},keyDirection=new T.Vector3();
   const palettes=[0x76b6db,0x78d2de,0xb99ee9,0xeeb575,0xe9a779,0x77c1dd,0x92c7f1];
-  const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms:{skyMap,clock,arrival,aspect,hue,performanceLight,stars},depthWrite:false,depthTest:false,toneMapped:false,
-    vertexShader:"varying vec2 plane;void main(){plane=uv;gl_Position=vec4(position.xy,.999,1.);}",
-    fragmentShader:`varying vec2 plane;uniform sampler2D skyMap;uniform float clock,arrival,aspect,performanceLight,stars;uniform vec3 hue;
-      void main(){
-        vec3 base=texture2D(skyMap,plane).rgb;
-        vec2 p=vec2((plane.x-.5)*aspect,plane.y);
-        float path=p.x+.55*(1.-p.y)+.072*sin(p.y*4.1+clock*.21)+.13*sin(clock*.31);
-        float shafts=.37*exp(-13.*(path+.45)*(path+.45))+.22*exp(-52.*(path+.10)*(path+.10));
-        float wave=p.y-.48-.120*sin(p.x*3.0-clock*.18)-.062*cos(p.x*4.1+clock*.25);
-        float fold=exp(-34.*abs(wave))+.42*exp(-12.*abs(wave+.058));
-        float horizon=smoothstep(.23,.62,p.y);
-        vec2 moon=p-vec2(.372*aspect,.752);
-        vec3 light=hue*(shafts*horizon*(.32+.24*arrival)+fold*.100)
-                  +vec3(.92,.62,.40)*exp(-4.3*length(moon))*.095;
-        float v=p.x+.48*p.y+.090*sin(clock*.29)-.25;
-        float veil=exp(-19.*abs(v+.055*sin(p.y*4.8+clock*.24)));
-        float lace=.5+.5*cos(38.*v+3.*sin(4.*p.y+clock*.20));
-        light+=mix(vec3(.57,.72,.96),hue,.42)*veil*(.035+.13*lace)*smoothstep(.24,.91,p.y);
-        // Fine star dust lives in sky coordinates, so wide and portrait layouts share the same horizon.
-        vec2 sky=vec2(p.x,p.y-.50);
-        vec2 tile=sky*31.,cell=floor(tile);
-        float hash=fract(sin(dot(cell,vec2(41.31,73.87)))*2631.79);
-        vec2 seed=fract(vec2(hash*13.71,hash*31.19))*.74+.13;
-        vec2 grain=fract(tile)-seed;
-        float stellar=exp(-135.*dot(grain,grain))*smoothstep(.85,1.,hash);
-        float starBreath=.58+.42*sin(clock*(.55+.35*hash)+37.*hash);
-        light+=mix(vec3(.63,.72,.95),vec3(1.,.86,.62),hash)*stellar*starBreath*.54*smoothstep(.32,.67,p.y);
-        float silkY=.68+.083*sin(3.4*p.x+.14*clock+stars*.21)+.037*sin(7.*p.x-.17*clock);
-        float curtain=(p.y-silkY)*13.;
-        float fringe=.5+.5*sin(p.x*36.+sin(p.x*7.-.29*clock)*2.+curtain*1.7);
-        light+=mix(vec3(.42,.47,.75),hue,.44)*exp(-2.4*abs(curtain))*(.085+.12*fringe)*smoothstep(-.55,.03,p.x);
-        float transit=fract(clock*.065+.32);
-        vec2 streak=p-vec2((.83-1.18*transit)*aspect,.89-.22*transit);
-        float beam=exp(-abs(streak.y-streak.x*.19/max(.5,aspect))*360.)*exp(-abs(streak.x)*36.)*smoothstep(.03,.25,transit)*(1.-smoothstep(.61,.88,transit));
-        light+=vec3(.90,.83,.69)*beam*.48;
-        light+=hue*.17*performanceLight*exp(-3.8*length(p-vec2(.19,.45)));
-        gl_FragColor=vec4(base+light*(1.-base),1.);
-      }`
-  }));
-  backdrop.frustumCulled=false;backdrop.renderOrder=-100;scene.add(backdrop);
   const metal=new T.MeshStandardMaterial({color:0xc7985b,metalness:.48,roughness:.42});
   const edge=new T.MeshStandardMaterial({color:0x796846,metalness:.35,roughness:.55});
   const basalt=new T.MeshStandardMaterial({color:0x182d3a,metalness:.24,roughness:.60});
@@ -166,8 +125,8 @@ export function celestialCourt(T,scene,field){
         vec3 shade=mix(vec3(.82,.86,.99),vec3(1.075,1.025,.96),keySide);
         vec3 returnLight=vec3(.13,.068,.049)*(1.-keySide)*faces*smoothstep(-.20,.68,-cn.y);
         gl_FragColor.rgb=body*shade+pigment*returnLight;
-        gl_FragColor.rgb+=mix(vec3(.61,.78,1.),courtDye,.53)*edge*(.20+.46*value+.18*courtPulse);
-        gl_FragColor.rgb+=vec3(1.,.76,.46)*silk*(.032+.10*value)*(.35+.65*faces);
+        gl_FragColor.rgb+=mix(vec3(.61,.78,1.),courtDye,.53)*edge*(.056+.25*value+.13*courtPulse);
+        gl_FragColor.rgb+=vec3(1.,.76,.46)*silk*(.008+.074*value)*(.35+.65*faces);
         }
         #include <tonemapping_fragment>`);
     };
@@ -190,7 +149,7 @@ export function celestialCourt(T,scene,field){
       rimInk.value.set(hue.value.r,hue.value.g,hue.value.b).multiplyScalar(.65+.19*turn+.65*entrance);
       chart.rotation.z=.022*Math.sin(time*.24);
       for(let j=0;j<2;j++){if(feet?.[j])feet[j].getWorldPosition(soles[j]);else soles[j].set(0,1,0);}
-      skyMap.value=panorama.paint(ratio);accent.value.setHex(metals[id]);},
-    sleep(){skyMap.value=null;panorama.sleep();},
+      accent.value.setHex(metals[id]);},
+    
     keyDirection,rimInk,key,dress};
 }
