@@ -3,7 +3,7 @@ export const assets=[
   null,
   [new URL("./assets/study-gojo.webp",import.meta.url).href,new URL("./assets/field-gojo.mesh",import.meta.url).href,new URL("./assets/study-gojo.mesh",import.meta.url).href,new URL("./assets/exhibit-gojo.mesh",import.meta.url).href,new URL("./assets/exhibit-gojo.webp",import.meta.url).href],
   [new URL("./assets/study-goku.webp",import.meta.url).href,new URL("./assets/field-goku.mesh",import.meta.url).href,new URL("./assets/study-goku.mesh",import.meta.url).href,new URL("./assets/exhibit-goku.mesh",import.meta.url).href,new URL("./assets/exhibit-goku.webp",import.meta.url).href],
-  [new URL("./assets/captain-field-dyes.webp",import.meta.url).href,new URL("./assets/captain-field.mesh",import.meta.url).href,null,new URL("./assets/captain-gallery.mesh",import.meta.url).href,new URL("./assets/captain-dyes.webp",import.meta.url).href],
+  [new URL("./assets/captain-field-dyes.webp",import.meta.url).href,new URL("./assets/captain-lane.mesh",import.meta.url).href,null,new URL("./assets/captain-gallery.mesh",import.meta.url).href,new URL("./assets/captain-dyes.webp",import.meta.url).href],
   [new URL("./assets/study-conan.webp",import.meta.url).href,new URL("./assets/field-conan.mesh",import.meta.url).href,new URL("./assets/study-conan.mesh",import.meta.url).href,new URL("./assets/exhibit-conan.mesh",import.meta.url).href,new URL("./assets/exhibit-conan.webp",import.meta.url).href],
   null
 ];

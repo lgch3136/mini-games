@@ -1,4 +1,4 @@
-import {primeGallery} from "./gallery-catalog.mjs?v=tidefall1";
+import {primeGallery} from "./gallery-catalog.mjs?v=tidefield2";
 import {livingRoster} from "./living-roster.mjs?v=passage1";
 import {skillGuide} from "./skill-guide.mjs?v=tidefall1";
 import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
@@ -10,7 +10,7 @@ import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=tidefall1",import.meta.url);
+const runtime = new URL("./game.min.js?v=tidefield2",import.meta.url);
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.

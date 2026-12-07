@@ -1,4 +1,4 @@
-import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=tidefall1";
+import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=tidefield2";
 import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=tidefall1";
 import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=battleline2";
 import {fittedSoles} from "./field-gait.mjs?v=passage1";
