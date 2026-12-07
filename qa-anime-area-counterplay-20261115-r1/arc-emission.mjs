@@ -1,7 +1,7 @@
-import {spellVolumes} from "./spell-volumes.mjs?v=tidefall1";
+import {spellVolumes} from "./spell-volumes.mjs?v=prismcourt1";
 import {spellWake} from "./spell-wake.mjs?v=stagecraft1";
-import {basicInks} from "./combat-strokes.mjs?v=likeness1";
-import {spellTint} from "./surface-impact.mjs?v=likeness1";
+import {basicInks} from "./combat-strokes.mjs?v=prismcourt1";
+import {spellTint} from "./surface-impact.mjs?v=prismcourt1";
 
 // Only revealed units and confirmed contacts reach this view. One pool supplies
 // the field and the studio with the same hand-scale energy and contact accents.

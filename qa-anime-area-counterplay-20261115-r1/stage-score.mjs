@@ -1,7 +1,7 @@
 // A shared melody and two independently orchestrated parts phase-lock to the media clock.
-const theme=new URL("./assets/tide-call.m4a",import.meta.url).href;
-const parts=new URL("./assets/tide-drums.m4a",import.meta.url).href;
-const loopSeconds=8*4*60/132;
+const theme=new URL("./assets/night-circuit.m4a",import.meta.url).href;
+const parts=new URL("./assets/night-drive.m4a",import.meta.url).href;
+const loopSeconds=8*4*60/144;
 export function stageScore(){
   let ctx,player,source,bed,colour,drumLevel,buffer,loading,voice,controller;
   let wanted=false,disposed=false,failed=false,ending=false,pressure=0,fallen=false;
@@ -115,5 +115,5 @@ export function stageScore(){
     for(const n of [source,colour,bed,drumLevel,quietLevel,split,quietPan,fightPan])n?.disconnect();
     buffer=player=source=colour=bed=drumLevel=null;
   },stats(){return {parts:(player&&!player.paused?1:0)+(voice?1:0),decoded:player?.readyState>=2?1:0,
-    failed,phase:player?.currentTime??0,percussion:!!voice,percussionReady:!!buffer,percussionFailed:stemFailed,pressure,explorationGain:quietLevel?.gain.value??0,percussionGain:drumLevel?.gain.value??0,beatSeconds:60/132,melodyGain:bed?.gain.value??0};}};
+    failed,phase:player?.currentTime??0,percussion:!!voice,percussionReady:!!buffer,percussionFailed:stemFailed,pressure,explorationGain:quietLevel?.gain.value??0,percussionGain:drumLevel?.gain.value??0,beatSeconds:60/144,melodyGain:bed?.gain.value??0};}};
 }

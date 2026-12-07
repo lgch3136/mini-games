@@ -1,11 +1,11 @@
-import {bindImpact} from "./surface-impact.mjs?v=likeness1";
+import {bindImpact} from "./surface-impact.mjs?v=prismcourt1";
 
 // The authoring mesh is already unwrapped and smoothed. No camera-relative
 // portrait blending, normal generation or three-view registration at runtime.
 export function readCaptain(T,data) {
   const d=new DataView(data),height=d.getFloat32(4,true),anchors=[];
   const count=d.getUint32(200,true),faces=d.getUint32(204,true);
-  if(count<8||count>65535||data.byteLength!==208+16*count+6*faces)throw Error("草帽船长网格不完整");
+  if(count<8||count>65535||data.byteLength!==208+16*count+6*faces)throw Error("角色蒙皮网格不完整");
   for(let i=0;i<16;i++)anchors.push(new T.Vector3().fromArray(new Float32Array(data,8+i*12,3)).multiplyScalar(height));
   let offset=208;
   function unpack(rows,cols,scale) {
@@ -32,12 +32,28 @@ export function readCaptain(T,data) {
 export function captainMaterial(T,study) {
   const mat=new T.MeshStandardMaterial({map:study.map,roughness:.82,metalness:.015,side:T.DoubleSide});
   mat.userData.studyFigure=true;mat.userData.impactUniform={value:0};mat.userData.fieldContact={value:new T.Vector3(0,1,0)};
+  const portraitAtlas=study.id!==4;
+  mat.customProgramCacheKey=()=>portraitAtlas?"fitted-portrait-finish-v2":"captain-woven-finish-v2";
   mat.onBeforeCompile=shader=>{
+    // The three fitted heads have separate UV islands for skin, hair and hardware.
+    // Keep the ship captain's independently unwrapped texture in its own material family.
+    const islands=portraitAtlas?`float sheet=(1.-vMapUv.y)*2304.;
+      float hair=max(step(511.,sheet)*(1.-step(724.,sheet)),step(.751,vMapUv.x)*(1.-step(246.,sheet)));
+      float skin=(1.-step(320.,sheet))*(1.-step(.75,vMapUv.x));
+      float steel=step(325.,sheet)*(1.-step(432.,sheet))*(1.-step(.375,vMapUv.x));
+      steel=max(steel,step(447.,sheet)*(1.-step(473.,sheet))*step(.10,vMapUv.x)*(1.-step(.22,vMapUv.x)));
+      `:`float hair=.0;float steel=.0;float skin=.0;`;
+    shader.fragmentShader=shader.fragmentShader.replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\n"+islands+
+      "roughnessFactor=clamp(.84-.32*hair-.48*steel-.13*skin,.28,.89);");
     shader.vertexShader="varying vec3 dyeNormal;\n"+shader.vertexShader.replace("#include <project_vertex>","#include <project_vertex>\ndyeNormal=inverseTransformDirection(normalize(transformedNormal),viewMatrix);");
     shader.fragmentShader="varying vec3 dyeNormal;\n"+shader.fragmentShader.replace("#include <tonemapping_fragment>",`
       vec3 n=normalize(dyeNormal);float key=smoothstep(-.45,.8,dot(n,normalize(vec3(-.42,.72,.52))));
       vec3 dyed=diffuseColor.rgb*mix(vec3(.65,.71,.82),vec3(1.10,1.045,.98),key);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,dyed,.65);
+      vec3 cameraRay=normalize(vViewPosition),viewN=normalize(normal);
+      float grazing=pow(1.-abs(dot(viewN,cameraRay)),2.8);
+      float back=smoothstep(-.08,.69,dot(n,normalize(vec3(.55,.39,-.65))));
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,dyed,.37);
+      gl_FragColor.rgb+=grazing*back*(vec3(.058,.089,.125)*(.34+hair+steel)+vec3(.080,.033,.022)*skin);
       #include <tonemapping_fragment>`);
     bindImpact(shader,mat);
   };

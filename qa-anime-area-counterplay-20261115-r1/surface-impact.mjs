@@ -116,8 +116,10 @@ vec3 lightSheen(vec3 p,vec3 n,vec3 eye,vec4 source,vec4 span,vec3 tint,float glo
   float d2=dot(delta,delta),r=d2*source.w;if(r>=1.)return vec3(0.);
   vec3 l=delta*inversesqrt(max(.018,d2)),h=normalize(l+eye+vec3(.00001));
   float ndh=clamp(dot(n,h),0.,1.),fall=(1.-r)*(1.-r);
-  float spec=pow(ndh,mix(9.,46.,gloss));
-  return tint*fall*spec*(.18+2.65*gloss)*smoothstep(-.12,.35,dot(n,l));
+  float spec=pow(ndh,mix(9.,63.,gloss));
+  float fresnel=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+  float coat=pow(ndh,8.)*(.09+.35*fresnel)*gloss;
+  return tint*fall*(spec*(.23+3.10*gloss)+coat)*smoothstep(-.12,.35,dot(n,l));
 }
 vec3 spellSheen(vec3 p,vec3 n,vec3 eye,float gloss){
   return lightSheen(p,n,eye,spellPointA,spellSpanA,spellTintA,gloss)+lightSheen(p,n,eye,spellPointB,spellSpanB,spellTintB,gloss);
@@ -142,7 +144,8 @@ export function bindLitSurface(shader,field,skinned=false){
     vec3 lightNormal=normalize(spellNormal);
     vec3 toEye=normalize(cameraPosition-spellWorld);
     float gloss=${skinned===true?"clamp(figureSurface.w,0.,1.)":".43"};
-    vec3 incoming=localCast*reflectance+spellSheen(spellWorld,lightNormal,toEye,gloss);
+    float castGrazing=pow(1.-clamp(dot(lightNormal,toEye),0.,1.),2.);
+    vec3 incoming=localCast*(reflectance+vec3(.055,.09,.14)*castGrazing)+spellSheen(spellWorld,lightNormal,toEye,gloss);
     gl_FragColor.rgb+=(1.-clamp(albedo,0.,.93))*(1.-exp(-incoming*1.16));
     ${skinned?"":"gl_FragColor.rgb=mix(gl_FragColor.rgb,surfaceWaves(gl_FragColor.rgb,spellWorld.xz,.14),smoothstep(.25,.78,lightNormal.y));"}
     #include <tonemapping_fragment>`);

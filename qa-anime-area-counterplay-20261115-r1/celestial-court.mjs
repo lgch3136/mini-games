@@ -1,4 +1,4 @@
-import {bindLitSurface} from "./surface-impact.mjs?v=likeness1";
+import {bindLitSurface} from "./surface-impact.mjs?v=prismcourt1";
 
 // An evening sky, layered mountain silhouettes and an engraved brass astrolabe.
 export function celestialCourt(T,scene,field){
@@ -44,6 +44,10 @@ export function celestialCourt(T,scene,field){
       totalEmissiveRadiance+=dialAccent*(arcGlow+.060*lance*smoothstep(.42,1.,r)+reflection*(.15+.24*ink)+courtPulse*ink*.64);`);
     shader.uniforms.dialAccent=accent;bindLitSurface(shader,field);
   };
+  for(const mat of [metal,edge,basalt]){
+    mat.onBeforeCompile=shader=>bindLitSurface(shader,field);
+    mat.customProgramCacheKey=()=>"court-light-receiver";
+  }
   const surface=mesh(new T.CircleGeometry(1.068,85),stone,0,.009,0);surface.rotation.x=-Math.PI/2;surface.receiveShadow=true;
   const soles=[new T.Vector3(),new T.Vector3()];
   const shadow=new T.ShaderMaterial({transparent:true,depthWrite:false,
@@ -111,21 +115,23 @@ export function celestialCourt(T,scene,field){
       shader.uniforms.courtKey={value:keyDirection};shader.uniforms.courtRim=rimDirection;
       shader.uniforms.courtDye=hue;shader.uniforms.courtPulse=performanceLight;shader.uniforms.courtClock=clock;
       shader.vertexShader="varying vec3 courtNormal,courtPoint;\n"+shader.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
-        courtNormal=normalMatrix*objectNormal;courtPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
+        courtNormal=transformedNormal;courtPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
       shader.fragmentShader="varying vec3 courtNormal,courtPoint;uniform vec3 courtKey,courtRim,courtDye;uniform float courtClock,courtPulse;\n"+shader.fragmentShader.replace("#include <tonemapping_fragment>",`
         {
         vec3 cn=normalize(courtNormal),ck=normalize(mat3(viewMatrix)*courtKey),cr=normalize(mat3(viewMatrix)*courtRim);
         vec3 ev=vec3(0.,0.,1.);
         float keySide=smoothstep(-.30,.58,dot(cn,ck)),faces=smoothstep(.04,.64,dot(cn,ev));
-        float edge=pow(1.-clamp(dot(cn,ev),0.,1.),1.45)*smoothstep(-.30,.72,dot(cn,cr));
+        float edge=pow(1.-clamp(dot(cn,ev),0.,1.),1.8)*smoothstep(-.30,.72,dot(cn,cr));
         float moving=dot(courtPoint,vec3(.63,.51,.24))-.77-.43*sin(courtClock*.48);
         float silk=exp(-7.8*abs(moving))*smoothstep(-.14,.75,dot(cn,ck));
         vec3 body=max(gl_FragColor.rgb,vec3(0.)),pigment=sqrt(clamp(diffuseColor.rgb,0.,1.));
         float value=dot(pigment,vec3(.23,.64,.13));
-        vec3 shade=mix(vec3(.82,.86,.99),vec3(1.075,1.025,.96),keySide);
+        vec3 shade=mix(vec3(.73,.79,.94),vec3(1.095,1.04,.97),keySide);
+        float nap=pow(max(0.,dot(cn,normalize(ck+ev))),mix(14.,56.,1.-roughnessFactor));
+        float bounce=smoothstep(.12,.85,-cn.y)*smoothstep(-.08,.32,courtPoint.y);
         vec3 returnLight=vec3(.13,.068,.049)*(1.-keySide)*faces*smoothstep(-.20,.68,-cn.y);
-        gl_FragColor.rgb=body*shade+pigment*returnLight;
-        gl_FragColor.rgb+=mix(vec3(.61,.78,1.),courtDye,.53)*edge*(.056+.25*value+.13*courtPulse);
+        gl_FragColor.rgb=body*shade+pigment*(returnLight+vec3(.070,.041,.020)*bounce)+vec3(1.,.84,.68)*nap*(.018+.076*(1.-roughnessFactor));
+        gl_FragColor.rgb+=mix(vec3(.61,.78,1.),courtDye,.53)*edge*(.081+.37*value+.28*courtPulse);
         gl_FragColor.rgb+=vec3(1.,.76,.46)*silk*(.008+.074*value)*(.35+.65*faces);
         }
         #include <tonemapping_fragment>`);

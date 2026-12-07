@@ -1,10 +1,10 @@
 export const assets=[
-  [new URL("./assets/study-naruto.webp",import.meta.url).href,new URL("./assets/field-naruto.mesh",import.meta.url).href,new URL("./assets/study-naruto.mesh",import.meta.url).href,new URL("./assets/exhibit-naruto.mesh",import.meta.url).href,new URL("./assets/exhibit-naruto.webp",import.meta.url).href],
+  [new URL("./assets/rig-naruto-field.webp",import.meta.url).href,new URL("./assets/rig-naruto-lane.mesh",import.meta.url).href,null,new URL("./assets/rig-naruto-court.mesh",import.meta.url).href,new URL("./assets/rig-naruto-dyes.webp",import.meta.url).href],
   null,
-  [new URL("./assets/study-gojo.webp",import.meta.url).href,new URL("./assets/field-gojo.mesh",import.meta.url).href,new URL("./assets/study-gojo.mesh",import.meta.url).href,new URL("./assets/exhibit-gojo.mesh",import.meta.url).href,new URL("./assets/exhibit-gojo.webp",import.meta.url).href],
+  [new URL("./assets/rig-gojo-field.webp",import.meta.url).href,new URL("./assets/rig-gojo-lane.mesh",import.meta.url).href,null,new URL("./assets/rig-gojo-court.mesh",import.meta.url).href,new URL("./assets/rig-gojo-dyes.webp",import.meta.url).href],
   [new URL("./assets/study-goku.webp",import.meta.url).href,new URL("./assets/field-goku.mesh",import.meta.url).href,new URL("./assets/study-goku.mesh",import.meta.url).href,new URL("./assets/exhibit-goku.mesh",import.meta.url).href,new URL("./assets/exhibit-goku.webp",import.meta.url).href],
   [new URL("./assets/captain-field-dyes.webp",import.meta.url).href,new URL("./assets/captain-lane.mesh",import.meta.url).href,null,new URL("./assets/captain-gallery.mesh",import.meta.url).href,new URL("./assets/captain-dyes.webp",import.meta.url).href],
-  [new URL("./assets/study-conan.webp",import.meta.url).href,new URL("./assets/field-conan.mesh",import.meta.url).href,new URL("./assets/study-conan.mesh",import.meta.url).href,new URL("./assets/exhibit-conan.mesh",import.meta.url).href,new URL("./assets/exhibit-conan.webp",import.meta.url).href],
+  [new URL("./assets/rig-conan-field.webp",import.meta.url).href,new URL("./assets/rig-conan-lane.mesh",import.meta.url).href,null,new URL("./assets/rig-conan-court.mesh",import.meta.url).href,new URL("./assets/rig-conan-dyes.webp",import.meta.url).href],
   null
 ];
 // Start the selected transfer alongside the ES module graph. Keep one pending

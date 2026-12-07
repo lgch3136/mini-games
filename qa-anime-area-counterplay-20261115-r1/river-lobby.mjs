@@ -1,8 +1,8 @@
-import {primeGallery} from "./gallery-catalog.mjs?v=tidefield2";
+import {primeGallery} from "./gallery-catalog.mjs?v=prismcourt1";
 import {livingRoster} from "./living-roster.mjs?v=passage1";
 import {skillGuide} from "./skill-guide.mjs?v=tidefall1";
 import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
-import {draftScore} from "./draft-score.mjs?v=tidefall1";
+import {draftScore} from "./draft-score.mjs?v=prismcourt1";
 import {skillIcon} from "./skill-icon.mjs?v=overture3";
 import {observatorySky} from "./observatory-sky.mjs?v=tidefall1";
 import {heroDefinitions} from "./hero-codex.mjs?v=tidefall1";
@@ -10,7 +10,8 @@ import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=tidefield2",import.meta.url);
+const runtime = new URL("./game.min.js?v=prismcourt1",import.meta.url);
+let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 
 // Download on a deliberate hero choice. No WebGL context is needed to browse these cards.
@@ -184,7 +185,7 @@ function openingLabels(button){
     const icon=document.createElement("i");icon.className="skill-seal";icon.setAttribute("aria-hidden","true");
     skillIcon(icon,id,slot);
     icon.append(key);control.append(icon,document.createTextNode(label.trim()));control.setAttribute("aria-label","预览"+label.trim()+"动作");
-    control.addEventListener("click",async()=>{if(opening)return;showSkill(id,slot);try{const battle=await getEngine();if(selected===id&&!opening){battle.showLobbyHero(id);battle.rehearseHero(slot);}}catch{if(selected===id&&!opening)previewFailed();}});
+    control.addEventListener("click",async()=>{if(opening)return;const ticket=++gestureTicket;showSkill(id,slot);try{const battle=await getEngine();if(selected===id&&!opening){await battle.showLobbyHero(id);if(ticket===gestureTicket&&selected===id&&!opening&&activeSkill===slot)battle.rehearseHero(slot);}}catch{if(selected===id&&!opening)previewFailed();}});
     kitBox.append(control);
     const note=document.createElement("button");note.type="button";note.dataset.slot=slot;note.textContent=label.trim();
     note.addEventListener("click",()=>showSkill(id,slot));planSkills.append(note);

@@ -1,6 +1,6 @@
 import {castMesh,clamp,mix,sections} from "./cast-mesh.mjs?v=solstice1";
 import {sculptFace} from "./cast-faces.mjs?v=solstice1";
-import {bindLitSurface} from "./surface-impact.mjs?v=likeness1";
+import {bindLitSurface} from "./surface-impact.mjs?v=prismcourt1";
 
 const cuts={
   0:{h:2.43,waist:.505,shoulder:.757,jaw:.797,head:.15,r:.069,d:.067,width:.107,leg:.066,skin:0xf5bc90,coat:0xe07a32,trouser:0xd87b35,trim:0x303443,boot:0x30374a},

@@ -1,4 +1,4 @@
-import {spellTint} from "./surface-impact.mjs?v=likeness1";
+import {spellTint} from "./surface-impact.mjs?v=prismcourt1";
 export const basicInks=[[.98,.72,.32],[.39,.83,1.],[.57,.65,1.],[1.,.79,.29],[1.,.57,.33],[.60,.85,.99],[.71,.93,1.]];
 const melee=new Set([0,4,6]);
 

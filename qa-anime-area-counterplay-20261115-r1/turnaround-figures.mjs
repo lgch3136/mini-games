@@ -1,8 +1,8 @@
-import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=tidefield2";
-import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=tidefall1";
-import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=battleline2";
+import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=prismcourt1";
+import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=prismcourt1";
+import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=prismcourt1";
 import {fittedSoles} from "./field-gait.mjs?v=passage1";
-import {bindLitSurface} from "./surface-impact.mjs?v=likeness1";
+import {bindLitSurface} from "./surface-impact.mjs?v=prismcourt1";
 
 const shapes=new Map(), ready=new Map();
 let recent=0, exhibitLimit=2;
@@ -140,29 +140,9 @@ const galleryPaint=`
   float useHead=1.-smoothstep(portraitFit.y-.006,portraitFit.y+.01,down);
   if(useHead>.001){
     vec3 front=headAtlas(0.,bindSurface.x,down);
-    vec3 side=headAtlas(1.,-bindSurface.z,down);
     vec3 rear=headAtlas(2.,-bindSurface.x,down);
-    vec2 eye=normalize(galleryEye+vec2(0.,.0001));
-    float absAngle=acos(clamp(eye.y,-1.,1.));
-    float right=sign(bindSurface.x-sectionMid)*sqrt(max(0.,1.-facing*facing));
-    float towardObserver=right*sign(eye.x);
-    float sine=portraitFit.z,cosine=sqrt(1.-sine*sine);
-    float oblique=bindSurface.x*cosine-bindSurface.z*sine+portraitFit.w;
-    vec3 quarter=headAtlas(3.,oblique,down);
-    // Choose a coherent eye pair from a single source across the forward cheek.
-    // Other sources only fill the part of the skull hidden in that camera.
-    vec3 surface=mix(side,mix(rear,front,step(0.,facing)),smoothstep(.10,.45,abs(facing)));
-    vec3 frontView=mix(surface,front,smoothstep(-.08,.19,facing));
-    vec3 obliqueView=mix(surface,quarter,smoothstep(.06,.34,cosine*facing+sine*towardObserver));
-    vec3 sideView=mix(surface,side,smoothstep(-.03,.29,towardObserver));
-    vec3 rearView=mix(surface,rear,smoothstep(-.12,.26,-facing));
-    float quarterAngle=asin(sine);
-    float intoQuarter=smoothstep(quarterAngle*.62,quarterAngle*.91,absAngle);
-    float intoProfile=smoothstep(quarterAngle+(1.57-quarterAngle)*.43,quarterAngle+(1.57-quarterAngle)*.88,absAngle);
-    vec3 measured=mix(mix(frontView,obliqueView,intoQuarter),sideView,intoProfile);
-    vec3 reverse=mix(frontView,sideView,smoothstep(.43,1.24,absAngle));
-    vec3 head=mix(reverse,measured,smoothstep(-.05,.05,eye.x));
-    head=mix(head,rearView,smoothstep(1.82,2.63,absAngle));
+    // Fallback head colour remains attached to bind-space anatomy at every camera angle.
+    vec3 head=mix(rear,front,smoothstep(-.30,.10,facing));
     #ifdef LEFT_CHEEK
       vec2 feature=vec2(125.+200.*bindSurface.x/portraitFit.x,200.*down/portraitFit.x)-vec2(136.,109.);
       if(all(greaterThanEqual(feature,vec2(0.)))&&all(lessThan(feature,vec2(34.,21.)))){
@@ -212,8 +192,6 @@ function studyMaterial(T,study){
       gl_FragColor.rgb+=contactFlash*smoothstep(-.23,.78,dot(faceN,normalize(contactRay)))*(vec3(.09,.061,.033)+sqrt(diffuseColor.rgb)*vec3(.45,.31,.17));
       #include <tonemapping_fragment>`);
     if(fourViews){
-      s.vertexShader="varying vec2 galleryEye;\n"+s.vertexShader.replace("posedSurface=normalize",`galleryEye=vec2((modelViewMatrix*vec4(mat3(skinMatrix)*vec3(1.,0.,0.),0.)).z,(modelViewMatrix*vec4(mat3(skinMatrix)*vec3(0.,0.,1.),0.)).z);posedSurface=normalize`);
-      s.fragmentShader="varying vec2 galleryEye;\n"+s.fragmentShader;
       s.uniforms.portraitFit={value:new T.Vector4(...portraitFit[study.id])};
       // map is declared by the standard shader in maps_pars_fragment.
       s.fragmentShader=s.fragmentShader.replace("#include <map_pars_fragment>","#include <map_pars_fragment>\n"+atlasGLSL);
@@ -347,7 +325,7 @@ export function fitStudy(T,model,study){
   if(study.id===0){
     const oldPose=model.exhibit;
     const cloth=study.exhibit?foreheadTies(T,skin.userData.headPivot,study.height):null;
-    if(cloth){model.studyCloth=cloth;shinobiCrown(T,skin.userData.headPivot,study.height);}
+    if(cloth){model.studyCloth=cloth;if(!study.captain)shinobiCrown(T,skin.userData.headPivot,study.height);}
     const cuffs=["左手腕","右手腕"].map(name=>old.skeleton.bones.find(b=>b.name===name));
     model.exhibit=t=>{
       oldPose?.(t);const breathe=Math.sin(t*1.73)*.015;

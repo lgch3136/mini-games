@@ -1,6 +1,6 @@
 export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=overture3";
 import {actorStrides,footTrack} from "./river-roles.mjs?v=tidefall1";
-import {bindImpact} from "./surface-impact.mjs?v=likeness1";
+import {bindImpact} from "./surface-impact.mjs?v=prismcourt1";
 import {elasticHands} from "./elastic-arm.mjs?v=tidefall1";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };

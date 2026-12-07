@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=likeness1";
+import {bindImpact} from "./surface-impact.mjs?v=prismcourt1";
 // A fixed-UV skull and bind-pose limbs for the martial artist. Both gallery
 // and field figures share the retargeted skeleton and keep the painted gi.
 const paintURL=new URL("./assets/fighter-paint.webp",import.meta.url).href;

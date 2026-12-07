@@ -315,3 +315,6 @@ body:has(#menu:not(.hidden)) #field-support,body:has(#end:not(.hidden)) #field-s
 @media(prefers-reduced-motion:reduce){.observatory .sky-silk,.observatory .sky-mist{animation-duration:39s;}}
 #draft-stage #world,#draft-prelude {background:transparent;}
 #draft-stage:not(.studio-ready) #world {visibility:hidden;}
+
+.rehearsal-result {position:absolute;bottom:9%;left:var(--pivot,65%);transform:translateX(-50%);z-index:4;pointer-events:none;color:#fff5de;background:linear-gradient(90deg,transparent,#152238ed 22%,#152238ed 78%,transparent);padding:.22em 1.45em;font:600 clamp(10px,1vw,14px)/1.4 system-ui;letter-spacing:.15em;text-shadow:0 1px 2px #0b1325}
+.rehearsal-result[hidden]{display:none}
