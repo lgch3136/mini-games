@@ -1,15 +1,15 @@
 import {heroActions,heroDefinitions,areaSpells,kamehameha} from "./hero-codex.mjs?v=tidefall1";
 import {cannon,doorReach} from "./robot-gadgets.mjs?v=canyon-armory2";
-import {kiBolt} from "./ki-bolt.mjs?v=tidefall1";
+import {kiBolt} from "./ki-bolt.mjs?v=eavespass1";
 import {football,watchDart,ultraDisc,spacium} from "./guest-skills.mjs?v=overture3";
-import {pistol,barrage} from "./rubber-strike.mjs?v=tidefall1";
+import {pistol,barrage} from "./rubber-strike.mjs?v=eavespass1";
 
 const wind=areaSpells["0:2"],blue=areaSpells["2:0"],purple=areaSpells["2:2"];
 // Damage and shield values below refer to skill rank one, before equipment or defence.
 // Distances use the same ground coordinates as the drag indicator.
 const entries=[
  [
-  ["位移 · 近身范围","朝敌人突进 2 格，在掌前引爆螺旋丸。","方向对准敌人的退路。伤害以突进后的鸣人为圆心。","半径 3.1 格，基础伤害 80，眩晕 0.25 秒。","先接近再出掌。对手贴着侧面绕走时，预判他下一步的位置。"],
+  ["突进 · 掌前爆发","向前踏出最多 2 格，贴到第一个敌人时收步、出掌。","掌前判定再向前 1.48 格，半宽 0.79 格。掌心击中才会引爆。","命中点向周围 1.22 格溅射，基础伤害 80，眩晕 0.25 秒。","用 E 切到侧面，朝退路出掌。敌人能绕到身后或借塔基挡住这一击。"],
   ["位移 · 护盾","留下分身后突进。2.8 秒内再按 E 可返回分身。","沿箭头方向移动，近身的敌人会吃到落点伤害。","落点半径 2.8 格，基础伤害 45。获得 60 点护盾，最长维持 2 秒。","先突进接 Q，再决定追击或归影。返回只位移，沿用首次冷却，没有第二次伤害或护盾。"],
   ["选点 · 范围控制","在落点竖起风柱，打断聚集的敌人。","把圆心放在目标将要经过的位置。风柱在落点结算一次。",`半径 ${wind.radius} 格，基础伤害 ${wind.damage}，眩晕 ${wind.stun} 秒。`,"等前排交手再封路。敌人能在起手时走出范围，瞄在脚后容易落空。"]
  ],[

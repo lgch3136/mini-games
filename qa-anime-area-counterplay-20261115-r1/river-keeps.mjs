@@ -1,7 +1,7 @@
 import {joinStandingKeep} from "./standing-keep.mjs?v=canyon-lane-read1";
-import {bindKeepFinish} from "./keep-light.mjs?v=atelier4";
+import {bindKeepFinish} from "./keep-light.mjs?v=eavespass1";
 import {pavilionRoof} from "./pavilion-roof.mjs?v=canyon-lane-read1";
-import {addUv,stone,jadeTile,timber,plain,clayTile,indexStoneFaces} from "./field-architecture.mjs?v=atelier4";
+import {addUv,stone,jadeTile,timber,plain,clayTile,indexStoneFaces} from "./field-architecture.mjs?v=eavespass1";
 import {towerSight} from "./tower-sight.mjs?v=canyon-lane-read1";
 
 // Local heights of the socket, widest facet, shoulder and tip; followed by radius and model scale.
@@ -44,7 +44,7 @@ function mountKeepPart(T,parent,geometry,art,slot,lamp,team,roof=false){
   const material=art?art.bind(new T.MeshPhongMaterial({vertexColors:true,shininess:20,side:T.DoubleSide})):
     roof?new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,side:T.DoubleSide}):
     new T.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:.035,side:T.DoubleSide});
-  if(art?.keepRelief)bindKeepFinish(T,material,art.keepRelief,slot,lamp,team);
+  if(art?.keepRelief)bindKeepFinish(T,material,art.keepRelief,slot,lamp,team,art.lighting);
   const mesh=new T.Mesh(geometry,material);
   mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
@@ -76,7 +76,7 @@ function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
     const cell=isRoof?(team?clayTile:jadeTile):wooden.has(color)?timber:carved.has(color)?stone:plain;
     const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-    let finish=wooden.has(color)?2:brass.has(color)?3:color===colors.cloth?4:cell===stone?5:glass.includes(color)?7:0;
+    let finish=color==="#ffcd82"||color==="#f1a85d"?8:wooden.has(color)?2:brass.has(color)?3:color===colors.cloth?4:cell===stone?5:glass.includes(color)?7:0;
     if(isRoof){
       const x=a[0]+b[0]+c[0],z=a[2]+b[2]+c[2];
       const side=Math.abs(x)>Math.abs(z)?(x>0?1:3):(z>0?2:0);
@@ -302,6 +302,18 @@ function buildKeepModel(T,parent,team,core,tier,art,span,slot,lamp){
       const k=(i+1)%8,a=gem[j],b=gem[j+1];quad(a[k],a[i],b[i],b[k],glass[(i+2*j)%4]);
     }
     cap(gem[3],glass[3]);surface=masonry;
+    // Four caged lights hang outside the dark bay. The bronze caps, lit silk and
+    // tassel share the masonry batch and disappear with the standing building.
+    if(tier>0)for(const sx of [-1,1])for(const sz of [-1,1]){
+      const x=sx*.91,z=sz*1.02,base=1.33;
+      cylinder(x,z,base-.13,base-.016,.023,.033,"#945735",5);
+      cylinder(x,z,base-.02,base+.035,.071,.124,"#d4ac77",8);
+      connect(ring(x,base+.035,z,.112,.112),ring(x,base+.105,z,.159,.159),"#f1a85d");
+      connect(ring(x,base+.105,z,.159,.159),ring(x,base+.257,z,.153,.153),"#ffcd82");
+      connect(ring(x,base+.257,z,.153,.153),ring(x,base+.309,z,.11,.11),"#ffcd82");
+      cylinder(x,z,base+.302,base+.348,.162,.074,"#d4ac77",8);
+      cylinder(x,z,base+.344,1.92,.019,.019,"#856848",5);
+    }
     const front=postSpan+.168,y=lintel-.196,half=.157;
     for(const sign of [-1,1]){
       const x=sign*postSpan*.53,length=.40;

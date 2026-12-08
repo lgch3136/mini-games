@@ -1,6 +1,6 @@
-import {laneCompany} from "./lane-company.mjs?v=prismcourt1";
-export function makeWaveBatches(T,scene,heightAt,markFighter) {
-  const company=laneCompany(T,scene,heightAt,markFighter);
+import {laneCompany} from "./lane-company.mjs?v=eavespass1";
+export function makeWaveBatches(T,scene,heightAt,markFighter,relief) {
+  const company=laneCompany(T,scene,heightAt,markFighter,relief);
   return {start:company.start,draw:company.draw,reset:company.reset,dispose:company.dispose,setTier:company.setTier,
     protect(box,canvas){company.protect(box,canvas.clientWidth,canvas.clientHeight);}};
 }

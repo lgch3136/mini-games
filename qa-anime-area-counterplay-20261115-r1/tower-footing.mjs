@@ -199,7 +199,7 @@ export function walkField(match,actor,dx,dz,dt,move,seek=false){
     let obstacle=null,closest=Infinity,pass=0;
     for(const base of near(match,actor.x,actor.z)){
       const u=base.unit;if(!standing(u))continue;
-      if(ordered&&u.kind==="parapet")continue;
+      if(ordered&&u.kind==="parapet" || actor.kind==="minion"&&actor.corridorTower===u.id)continue;
       const rx=u.x-actor.x,rz=u.z-actor.z,feet=footRadius(actor)+.16;
       let r=base.radius+feet,reach=r;
       if(u.kind==="parapet"){

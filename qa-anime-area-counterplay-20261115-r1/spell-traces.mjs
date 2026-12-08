@@ -1,4 +1,6 @@
-import {spellTint} from "./surface-impact.mjs?v=prismcourt1";
+import {spellContacts} from "./spell-contacts.mjs?v=eavespass1";
+import {spellChoreography,strokeSurface} from "./spell-handwriting.mjs?v=eavespass1";
+import {spellTint} from "./surface-impact.mjs?v=eavespass1";
 
 // Each recipe describes a different path in space. Launches and actual contacts
 // are separate instances so a missed shot cannot flash at an imaginary victim.
@@ -23,8 +25,9 @@ export function spellTraces(T,scene,ground){
   const paint=new T.RawShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,forceSinglePass:true,toneMapped:false,
     vertexShader:`precision highp float;uniform mat4 projectionMatrix,modelViewMatrix;
       in vec3 position;in vec4 origin,destination,ink,control;
-      out vec3 hue;out vec3 film;
+      out vec3 hue;out vec3 film;out vec4 flow;flat out vec2 profile;
       const float TAU=6.2831853;
+      ${spellChoreography}
       vec3 path(float u,float k,float t,int mode,int phase,float r){
         vec3 a=origin.xyz,b=destination.xyz,dir=normalize(b-a+vec3(.0002,0.,0.));
         vec3 w=normalize(cross(dir,abs(dir.y)>.95?vec3(0.,0.,1.):vec3(0.,1.,0.))),v=normalize(cross(w,dir));
@@ -35,11 +38,8 @@ export function spellTraces(T,scene,ground){
           float wake=r*(mode==17?.10:mode==18?.42:.34)*(.14+.86*u);
           return mix(a,b,u)+(w*cos(ang)+v*sin(ang))*wake*pulse;
         }
-        if(phase==0){float q=ph+u*3.9+2.5*t;
-          return a+r*(.93-.62*t)*(.64+.36*u)*(cos(q)*w+sin(q)*v)+dir*r*(u-.55)*(.4+.09*k);}
-        if(phase==2){float petal=ph+.15*sin(k*5.);vec3 ray=cos(petal)*w+sin(petal)*v;
-          return a+ray*r*(.12+(1.-pow(1.-t,2.))*(.43+.73*u))+
-            dir*r*(.04+.32*t)*pulse+.10*r*w*sin(u*6.+k)*t;}
+        if(phase==0)return gather(a,dir,w,v,u,k,t,mode,r);
+        if(phase==2)return touch(a,dir,w,v,u,k,t,mode,r);
         float f=smoothstep(0.,.55,t),tail=smoothstep(.29,1.,t),s=mix(tail,f,u);
         vec3 track=mix(a,b,s);
         if(mode==0||mode==9||mode==15||mode==18){
@@ -80,19 +80,22 @@ export function spellTraces(T,scene,ground){
         side=length(side)<.00003?vec3(1.,0.,0.):normalize(side);
         float taper=.32+.68*sin(3.14159*u),width=(phase==2?.096:phase==0?.075:.083)*r;
         if(mode==11||mode==20)width*=1.22;
+        if(phase==2)width*=mode==17?.72:(1.40-.58*t);
+        if(phase==3)taper*=.22+.78*u;
+        flow=vec4(u,k,t,0.);profile=vec2(float(mode),float(phase));
         p+=side*position.y*width*taper;
         float fade=phase==3?.83:phase==0?.32+.60*t:(1.-smoothstep(.57,1.,t))*(.66+.34*smoothstep(0.,.07,t));
         hue=mix(ink.rgb,mode==8?vec3(1.,.27,.49):vec3(.94,.97,1.),.29*k/5.);
         film=vec3(position.y,fade,taper);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      }`,fragmentShader:`precision highp float;in vec3 hue,film;out vec4 frag;
-      void main(){float d=abs(film.x),aa=clamp(fwidth(d),.03,.40);
-        float soft=1.-smoothstep(.43,1.+aa,d),core=1.-smoothstep(.12,.37+aa,d);
-        vec3 col=mix(hue*.49,hue,soft);col=mix(col,vec3(1.,.985,.94),core*.84);
-        frag=vec4(col,film.y*film.z*soft*(.60+.40*core));}`});
+      }`,fragmentShader:`precision highp float;in vec3 hue,film;in vec4 flow;flat in vec2 profile;out vec4 frag;
+      ${strokeSurface}
+      void main(){frag=strokeInk(hue,film,flow,profile);}
+`});
   const mesh=new T.Mesh(geo,paint);mesh.frustumCulled=false;mesh.renderOrder=6;scene.add(mesh);
   const pool=Array.from({length:limit},()=>({end:-1})),socket=new T.Vector3(),sphere=new T.Sphere();
+  const contacts=spellContacts(T,scene);
   const flights=new Map();let serial=0,cursor=0,last=0,clock=-1;
-  function reset(){flights.clear();for(const e of pool)e.end=-1;last=cursor=0;clock=-1;mesh.visible=false;geo.instanceCount=0;}
+  function reset(){contacts.reset();flights.clear();for(const e of pool)e.end=-1;last=cursor=0;clock=-1;mesh.visible=false;geo.instanceCount=0;}
   reset();
   return {draw(view,handOf,frustum=null,flightPoint){
     const now=view.poseTime??view.time;if(now<clock)reset();clock=now;
@@ -109,13 +112,13 @@ export function spellTraces(T,scene,ground){
       if(!Number.isFinite(x+z+endX+endZ))continue;
       let y=ground(x,z)+(e.hero===5?.70:1.05);
       const toY=e.targetY??(ground(endX,endZ)+(e.targetKind==="minion"?.57:.96));
-      if(phase===2){x=endX;z=endZ;y=e.contactHeight??toY;}
+      if(phase===2){x=e.contactX??endX;z=e.contactZ??endZ;y=e.contactHeight??toY;}
       else if(Number.isFinite(e.fromY)){y=e.fromY;}
       else {const node=handOf?.(e.source);if(node){node.getWorldPosition(socket);x=socket.x;y=socket.y;z=socket.z;}}
       let bx=endX,bz=endZ,by=toY;
       if(phase===2){bx=x+Math.sin(e.face??0);bz=z+Math.cos(e.face??0);by=y+.16;}
       if(mode===16&&phase===1){y=ground(x,z)+.08;by=ground(bx,bz)+.08;}
-      const start=e.time??now,life=phase===0?(e.windup??.26):phase===2?.39:duration;
+      const start=e.time??now,life=phase===0?(e.windup??.26):phase===2?(mode===17?.23:mode===8||mode===20?.50:.34):duration;
       if(start+life<=now)continue;
       const f=pool[cursor++%limit];
       Object.assign(f,{start,end:start+life,x,y,z,bx,by,bz,mode,phase,r:radius*(view.rehearsal?.93:1.28),inkColor});
@@ -145,7 +148,8 @@ export function spellTraces(T,scene,ground){
       inks.setXYZW(n,...inkColor,radius);control.setXYZW(n++,3,0,0,0);
     }
     for(const [id,tail] of flights)if(tail.serial!==serial)flights.delete(id);
+    contacts.draw(pool,now,frustum,sphere);
     geo.instanceCount=n;mesh.visible=n>0;
     if(n)for(const a of [origins,ends,inks,control]){a.clearUpdateRanges();a.addUpdateRange(0,n*4);a.needsUpdate=true;}
-  },reset,dispose(){geo.dispose();paint.dispose();mesh.removeFromParent();}};
+  },reset,dispose(){contacts.dispose();geo.dispose();paint.dispose();mesh.removeFromParent();}};
 }

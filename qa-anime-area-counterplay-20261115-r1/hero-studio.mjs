@@ -1,15 +1,15 @@
-import {pistol,barrage} from "./rubber-strike.mjs?v=tidefall1";
-import {spellTraces} from "./spell-traces.mjs?v=prismcourt1";
+import {pistol,barrage} from "./rubber-strike.mjs?v=eavespass1";
+import {spellTraces} from "./spell-traces.mjs?v=eavespass1";
 import {gadgetEffects} from "./robot-gadgets.mjs?v=canyon-armory2";
 import {rehearsalTarget} from "./rehearsal-target.mjs?v=prismcourt1";
 import {presentHero} from "./pose-playback.mjs?v=stagecraft1";
 import {foyerIdle} from "./foyer-idle.mjs?v=tidefall1";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=tidefall1";
-import {arcEmission} from "./arc-emission.mjs?v=prismcourt1";
-import {celestialCourt} from "./celestial-court.mjs?v=prismcourt1";
+import {arcEmission} from "./arc-emission.mjs?v=eavespass1";
+import {celestialCourt} from "./celestial-court.mjs?v=eavespass1";
 import {spellRibbons} from "./spell-ribbons.mjs?v=stagecraft1";
-import {battleLight} from "./surface-impact.mjs?v=prismcourt1";
+import {battleLight} from "./surface-impact.mjs?v=eavespass1";
 
 // Only the single exhibition figure gets an external ink contour. Its hull
 // borrows the posed geometry and skeleton, and never enters the shadow map.
@@ -29,6 +29,9 @@ function portraitContour(T,skin,pixels){
 
 // Offset the posed vertices in world space: the clone can keep its place while
 // the shinobi springs forward. Its rig and vertex buffers are shared with the hero.
+function projectilePose(hero,slot){
+  return (hero===3||hero===6)&&slot===0||hero===5&&(slot===0||slot===2);
+}
 function rehearsalClone(T,skin){
   if(!skin?.isSkinnedMesh)return null;
   const offset={value:new T.Vector3()},material=new T.MeshBasicMaterial({color:0x90bfda,map:skin.material.map||null,
@@ -151,7 +154,8 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       const dash=skill===1&&[0,3,4,5].includes(hero)||hero===1&&skill===2||hero===0&&skill===0;
       const advance=timing?T.MathUtils.smoothstep(dt,wind,wind+.21)*(1-T.MathUtils.smoothstep(dt,wind+.63,wind+1.27)):0;
       const side=-.48*framing,drift=dash?advance*reach*(hero===0&&skill===0?.95:.84):0;
-      aim.set(reach*.86,hero===5?.83:hero===1?.97:1.22,.02);
+      const contactScale=hero===0&&skill===0?.67:hero===4&&skill===1?.71:projectilePose(hero,skill)?1.11:.86;
+      aim.set(reach*contactScale,hero===5?.83:hero===1?.97:1.22,.02);
       model.g.position.x=side+drift;
       const angleDelta=Math.atan2(Math.sin(.96-angle),Math.cos(.96-angle));
       const facing=angle+angleDelta*framing;
@@ -256,7 +260,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
           onRelease?.();onRelease=null;
         }
         const age=seconds-releasedAt;
-        const projected=(hero===5&&skill!==1)||(hero===6&&skill===0)||(hero===3&&skill===0);
+        const projected=projectilePose(hero,skill);
         const first=projected?.43:defensive?.35:.18;
         const combo=hero===4&&(skill===0?pistol:skill===2?barrage:null);
         const count=combo?combo.hits.length:1;

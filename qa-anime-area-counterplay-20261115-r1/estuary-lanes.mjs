@@ -1,3 +1,4 @@
+import {keepPassage} from "./keep-passage.mjs?v=eavespass1";
 import {basicDamage} from "./river-supplies.mjs?v=stagecraft1";
 import {commissionRam} from "./river-keeper.mjs?v=stagecraft1";
 import {routes,homes,keeps,along,measure,nearestLane} from "./estuary-map.mjs?v=riverlight2";
@@ -350,19 +351,29 @@ function marchTarget(match,actor) {
 export function laneEnemy(match,actor,windup) {
   return actor.kind==="hero"?heroLaneEnemy(match,actor,windup):marchTarget(match,actor);
 }
-export function steerLane(actor,target,dt,move) {
+export function steerLane(actor,target,dt,move,match) {
   if(!(dt>0))return;
   const route=routes[(actor.lane??0)+1],dx=target.x-actor.x,dz=target.z-actor.z,gap=Math.hypot(dx,dz);
   const rallying=target.kind==="rally",tracking=target.kind==="hero"||target.kind==="minion"||target.kind==="keeper"||target.kind==="camp";
   let x=dx,z=dz;
-  if(!target.riverScout && !tracking && gap>3.25){
+  actor.corridorTower=null;
+  if(match && actor.kind==="minion" && gap>1.2){
+    const tower=match.fieldKeeps[actor.team][actor.lane+1][1];
+    const other=match.fieldKeeps[1-actor.team][actor.lane+1][1];
+    if(Math.abs(actor.x-tower.x)+Math.abs(actor.z-tower.z)<11 || Math.abs(actor.x-other.x)+Math.abs(actor.z-other.z)<11){
+      const pos=measure(route,actor.x,actor.z),end=measure(route,target.x,target.z).at;
+      const pass=keepPassage(match,actor,target,route,pos,end);
+      if(pass){actor.corridorTower=pass.tower.id;x=pass.point.x-actor.x;z=pass.point.z-actor.z;}
+    }
+  }
+  if(actor.corridorTower==null && !target.riverScout && !tracking && gap>3.25){
     const pos=measure(route,actor.x,actor.z),end=measure(route,target.x,target.z).at;
     const lead=Math.max(-3.25,Math.min(3.25,end-pos.at));
     if(Math.abs(lead)>1.2){
       const dest=along(route,pos.at+lead,actor.pathOffset||0);
       x=dest.x-actor.x;z=dest.z-actor.z;
     }
-  }else if(tracking && actor.formation==="melee" && gap>1){
+  }else if(actor.corridorTower==null && tracking && actor.formation==="melee" && gap>1){
     const side=(actor.pathOffset||0)*Math.min(.72,Math.max(0,gap-actor.range)*.36)/gap;
     x=dx-dz*side;z=dz+dx*side;
   }

@@ -1,6 +1,6 @@
 import {primeGallery} from "./gallery-catalog.mjs?v=prismcourt1";
 import {livingRoster} from "./living-roster.mjs?v=passage1";
-import {skillGuide} from "./skill-guide.mjs?v=tidefall1";
+import {skillGuide} from "./skill-guide.mjs?v=eavespass1";
 import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
 import {draftScore} from "./draft-score.mjs?v=prismcourt1";
 import {skillIcon} from "./skill-icon.mjs?v=overture3";
@@ -10,7 +10,7 @@ import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=prismcourt1",import.meta.url);
+const runtime = new URL("./game.min.js?v=eavespass1",import.meta.url);
 let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 
@@ -141,12 +141,12 @@ async function enter() {
 }
 const openingSkill=document.getElementById("opening-skill");
 const tactics=[
- "影分身进场接螺旋丸，2.8 秒内可以归影，也可以继续追击。",
+ "影分身切入侧面，用掌前螺旋丸截住退路。2.8 秒内可归影。",
  "任意门留下入口。绕到侧翼，让两端的空气炮形成交叉火力。",
  "用苍把兵线拢到一处，苍核保留四秒。把虚式落在核旁可双重引爆。",
  "命中气弹或定身蓄气普攻积气。用气刷新气弹追击，或留给龟派气功。",
  "手枪先抓住前排，再用火箭贴身。目标退入草中能切断牵引。",
- "滑板走出五格给球鞋蓄力。强踢能穿过首名小兵，腕表针可留作自保。",
+ "出脚后横移，等兵线让出射角。滑行五格后的强踢可穿过首名小兵，麻醉针留给追兵。",
  "开盾接住火力。六秒内交出光线，把计时器储存的能量还给敌人。"
 ];
 function updateGear(id){

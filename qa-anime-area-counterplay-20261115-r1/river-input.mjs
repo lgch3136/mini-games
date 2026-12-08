@@ -1,5 +1,5 @@
 import {basicDamage} from "./river-supplies.mjs?v=stagecraft1";
-import {basicImpactWindow} from "./estuary-lanes.mjs?v=tidefall1";
+import {basicImpactWindow} from "./estuary-lanes.mjs?v=eavespass1";
 const skillSlots = { q: 0, e: 1, r: 2 };
 export const attackKeys = { KeyJ: "attack", KeyK: "farm", KeyL: "siege" };
 export const isAttack = key => key === "attack" || key === "farm" || key === "siege";

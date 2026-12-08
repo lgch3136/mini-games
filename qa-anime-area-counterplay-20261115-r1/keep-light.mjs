@@ -1,3 +1,4 @@
+import {spellVertex} from "./surface-impact.mjs?v=eavespass1";
 // Each building has one projected sun-depth tile and one rubble tile. Both factions
 // share the same geometry. The camera, characters and quality switches never rebake it.
 const side=80,columns=4,rows=2,span=7,left=-2.75,back=-4.05,ceiling=5.1;
@@ -205,10 +206,10 @@ vec2 keepTile(vec2 ground,float slot){
   vec2 local=clamp((ground-vec2(-2.75,-4.05))/7.,0.,1.);
   return (vec2(mod(slot,4.),floor(slot*.25))*80.+.5+79.*local)/vec2(320.,160.);
 }`;
-export function bindKeepFinish(T,material,relief,slot,lamp={value:0},team=0){
+export function bindKeepFinish(T,material,relief,slot,lamp={value:0},team=0,field=null){
   const uniforms={keepDepth:{value:relief.texture},keepTileFinish:{value:relief.tile},keepSlot:{value:slot},
     keepCharge:lamp,keepLampTint:{value:new T.Color(team?"#ff9873":"#85e4e0")}};
-  const vary='varying float keepKind,keepLampReach;varying vec3 keepLocal,keepFace,keepAcross,keepTileData;\n';
+  const vary='varying vec3 keepWorld;varying float keepKind,keepLampReach;varying vec3 keepLocal,keepFace,keepAcross,keepTileData;\n';
   const getSun='getDirectionalLightInfo( directionalLight, directLight );';
   const lights=T.ShaderChunk.lights_fragment_begin.replace(getSun,`${getSun}
     #if UNROLLED_LOOP_INDEX == 0 && (!defined(USE_SHADOWMAP) || NUM_DIR_LIGHT_SHADOWS == 0)
@@ -218,21 +219,35 @@ export function bindKeepFinish(T,material,relief,slot,lamp={value:0},team=0){
       directLight.color*=1.-keepTileData.z;
     #endif`);
   material.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,uniforms);
+    Object.assign(s.uniforms,uniforms,field?.uniforms);
     s.vertexShader='attribute float keepMaterial;'+vary+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       float finish=mod(floor(keepMaterial),16.);keepKind=finish>=10.?1.:finish;
       float packedLight=floor(fract(keepMaterial)*131072.+.5);
       keepLampReach=floor(packedLight/256.)/255.;
       keepTileData=vec3(uv,mod(packedLight,256.)/255.);
-      keepLocal=position;keepFace=normal;
+      keepLocal=position;keepFace=normal;keepWorld=(modelMatrix*vec4(position,1.)).xyz;
       float panel=finish-10.;
       vec3 transverse=panel<.5?vec3(1.,0.,0.):panel<1.5?vec3(0.,0.,1.):panel<2.5?vec3(-1.,0.,0.):vec3(0.,0.,-1.);
       keepAcross=mat3(modelViewMatrix)*transverse;`);
-    s.fragmentShader='uniform sampler2D keepDepth,keepTileFinish;uniform float keepSlot,keepCharge;uniform vec3 keepLampTint;'+vary+mapping+'\n'+s.fragmentShader;
+    s.fragmentShader=(field?spellVertex:'')+'uniform sampler2D keepDepth,keepTileFinish;uniform float keepSlot,keepCharge;uniform vec3 keepLampTint;'+vary+mapping+'\n'+s.fragmentShader;
     s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      if(abs(keepKind-8.)<.25){
+        vec2 lamp=abs(keepLocal.xz)-vec2(.91,1.02);
+        float face=atan(lamp.y,lamp.x),h=keepLocal.y-1.33;
+        float wire=smoothstep(.92,.997,cos(8.*face+3.14159));
+        float rib=.5+.5*cos(h*88.);
+        vec3 paper=mix(vec3(.86,.33,.095),vec3(1.,.74,.30),.61+.24*rib);
+        totalEmissiveRadiance+=paper*(.70+.50*(1.-smoothstep(.03,.19,abs(h-.15))))*(1.-.76*wire);
+      }
       if(abs(keepKind-7.)<.25){
         float hot=keepCharge*keepCharge;
         totalEmissiveRadiance+=diffuseColor.rgb*(.10+1.85*hot)+vec3(.42,.31,.20)*hot*hot;
+        if(keepSlot<2.5){
+          float az=dot(keepLocal,vec3(1.55,.78,-1.10));
+          float cut=1.-smoothstep(.028,.19,abs(fract(az*1.75)-.5));
+          vec3 faceN=normalize(keepFace);float bevel=smoothstep(.08,.74,dot(faceN,normalize(vec3(-.53,.7,.49))));
+          totalEmissiveRadiance+=keepLampTint*(.10+.30*bevel+.24*cut*(.3+.7*bevel))*(.81+.7*hot);
+        }
         if(abs(keepSlot-3.)<.25){
           // Bands visible through the polished facets. Two inclined cuts taper
           // into the crystal instead of drawing an outline around its silhouette.
@@ -316,13 +331,25 @@ export function bindKeepFinish(T,material,relief,slot,lamp={value:0},team=0){
         reflectedLight.indirectSpecular+=vec3(.49,.75,.93)*sky*(.008+.078*rim*rim*rim)
           *(.55+.45*tileSample.b)*(1.-shelter);
       }
+      ${field?`vec3 receiverNormal=inverseTransformDirection(normal,viewMatrix);
+      vec3 toViewer=normalize(cameraPosition-keepWorld);
+      float gloss=glaze?mix(.42,.86,tileSample.b):brass?.79:wood?.23:.12;
+      vec3 spill=spellAt(keepWorld,receiverNormal)*(diffuseColor.rgb*.83+vec3(.045));
+      vec3 glint=spellSheen(keepWorld,receiverNormal,toViewer,gloss)*(.22+.66*gloss);
+      reflectedLight.directDiffuse+=spill/(1.+.54*max(spill.r,max(spill.g,spill.b)));
+      reflectedLight.directSpecular+=glint/(1.+.89*max(glint.r,max(glint.g,glint.b)));`:""}
+      if(keepSlot>.5&&keepSlot<2.5&&keepKind<6.5&&keepLocal.y<2.42){
+        vec3 delta=vec3(abs(keepLocal.x)-.91,keepLocal.y-1.49,abs(keepLocal.z)-1.02);
+        float lampFall=max(0.,1.-dot(delta,delta)/1.78);
+        reflectedLight.indirectDiffuse+=lampFall*lampFall*(.22+1.05*shelter)*vec3(.62,.29,.095)*(diffuseColor.rgb+.034);
+      }
       float glow=keepCharge*keepCharge*keepLampReach;
       vec3 response=diffuseColor.rgb*(brass?.62:1.08);
       if(glaze)response+=vec3(.23,.25,.26)*(.6+.4*tileSample.b);
       if(brass)response+=vec3(.49,.37,.21);
       reflectedLight.directDiffuse+=glow*keepLampTint*response*2.65;`);
   };
-  material.customProgramCacheKey=()=>'keep-observatory-crystal-v1';
+  material.customProgramCacheKey=()=>field?'keep-field-light-v2':'keep-observatory-crystal-v1';
 }
 
 // The ground uses the same footprint as the surface shadow test. Static vertices follow
@@ -335,17 +362,25 @@ export function keepFloorShadows(T,scene,floor,relief){
   const geo=new T.BufferGeometry();geo.setAttribute("position",pos);geo.setAttribute("uv",uv);geo.setIndex(index);geo.setDrawRange(0,0);
   const uniforms={depthSheet:{value:relief.texture},shadowAmount:{value:1}};
   const mat=new T.ShaderMaterial({uniforms,transparent:true,forceSinglePass:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
-    blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.DstColorFactor,blendDst:T.ZeroFactor,
+    blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.DstColorFactor,blendDst:T.OneMinusSrcAlphaFactor,
     blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
     vertexShader:"varying vec2 vShadowUv;void main(){vShadowUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader:`uniform sampler2D depthSheet;uniform float shadowAmount;varying vec2 vShadowUv;
     void main(){vec3 shape=texture2D(depthSheet,vShadowUv).rgb;
       float sunCover=shadowAmount*shape.g,contact=shape.b;
-      if(max(sunCover,contact)<.009)discard;
+      vec2 grid=vShadowUv*vec2(4.,2.),tile=floor(grid);
+      vec2 local=(fract(grid)*80.-.5)/79.*7.+vec2(-2.75,-4.05);
+      float lit=0.;
+      if(tile.y<.5 && tile.x>.5 && tile.x<2.5){
+        vec2 delta=abs(local)-vec2(.91,1.02);
+        float w=max(0.,1.-dot(delta,delta)/1.66);
+        lit=w*w*smoothstep(.85,1.42,max(abs(local.x),abs(local.y)));
+      }
+      if(max(max(sunCover,contact),lit)<.009)discard;
       // Transmittance in framebuffer space. The receiver keeps its stone
       // pattern and a dark paving joint can never turn lighter in shade.
-      vec3 through=mix(vec3(1.),vec3(.67,.73,.81),sunCover)*mix(vec3(1.),vec3(.75,.79,.84),contact);
-      gl_FragColor=vec4(through,1.);
+      vec3 through=mix(vec3(1.),vec3(.54,.63,.75),sunCover)*mix(vec3(1.),vec3(.72,.77,.82),contact);
+      gl_FragColor=vec4(through-.27+vec3(.188,.074,.016)*lit,.73);
     }`});
   const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=-1;scene.add(mesh);
   let entries=[],mask=-1;

@@ -120,7 +120,7 @@ export function contactShadows(T, scene, floor, modelFor) {
       mesh.visible=true;
       let count=0;
       for(const unit of match.units){
-        if(unit.dead||unit.hp<=0||count>=82||!visibleTo(match,0,unit)||withinView&&!withinView(unit))continue;
+        if(unit.kind==="minion"||unit.dead||unit.hp<=0||count>=82||!visibleTo(match,0,unit)||withinView&&!withinView(unit))continue;
         const rig=unit.hero===1||unit.kind==="camp"?modelFor?.(unit.id):null;
         if(rig?.hooves){
           for(const hoof of rig.hooves){

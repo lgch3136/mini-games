@@ -1,6 +1,6 @@
 import {bridgePlan,bridgeCrown,bridgeX,bridgeZ,bridgeRails,rampHeight,shoulderHeight} from "./estuary-map.mjs?v=riverlight2";
-import {addUv,stone,flagFace,paving,plain,slate,indexStoneFaces} from "./field-architecture.mjs?v=atelier4";
-import {bindLitSurface} from "./surface-impact.mjs?v=prismcourt1";
+import {addUv,stone,flagFace,paving,plain,slate,indexStoneFaces} from "./field-architecture.mjs?v=eavespass1";
+import {bindLitSurface} from "./surface-impact.mjs?v=eavespass1";
 
 // Rasterize along the field sun (-13,30,10) once. Stone vertices and the river
 // colour map share these depths. The high tier also receives moving fighters.

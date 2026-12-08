@@ -1,5 +1,6 @@
+import {lightShelter,roofReceiver,companyShadowVertex,companyShadowFragment} from "./eaves-light.mjs?v=eavespass1";
 import {footTrack,bendLeg} from "./river-roles.mjs?v=tidefall1";
-import {spellVertex} from "./surface-impact.mjs?v=prismcourt1";
+import {spellVertex} from "./surface-impact.mjs?v=eavespass1";
 const barVertex=`precision highp float;
 in vec3 position;in vec4 anchor;in vec3 life;uniform vec4 playerRect;
 uniform mat4 modelViewMatrix,projectionMatrix;out vec2 uv;flat out vec3 status;
@@ -217,10 +218,11 @@ export function weaponPose(action,role,out=weaponState){
   return out;
 }
 const soldierVertex=`precision highp float;
-  ${spellVertex}
   in vec3 position,normal;in vec4 dye,anchor,bearing,feetA,feetB,weapon;in vec2 binding;
   uniform mat4 modelViewMatrix,projectionMatrix;
-  out vec3 cloth;out float finish;
+  in vec4 roof;
+  out vec3 cloth,worldPoint,worldNormal;out float finish,hitFlash;
+  flat out vec4 caster;
   vec3 pitch(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);}
   vec3 yaw(vec3 p,float s,float c){return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
   void hinge(inout vec3 p,inout vec3 n,vec3 pivot,float a){p=pivot+pitch(p-pivot,a);n=pitch(n,a);}
@@ -263,31 +265,35 @@ const soldierVertex=`precision highp float;
     float scale=anchor.w>=2.?1.27:1.;
     vec3 world=anchor.xyz+yaw(p*scale,bearing.x,bearing.y);
     vec3 normalW=normalize(yaw(n,bearing.x,bearing.y));
-    vec3 sun=normalize(vec3(-.55,.85,.47)),halfVec=normalize(sun+vec3(.04,.76,.64));
-    float lit=max(0.,dot(normalW,sun)),sky=clamp(normalW.y*.5+.5,0.,1.);
     float value=dot(dye.rgb,vec3(.24,.61,.15));
     vec3 enemy=vec3(value*1.26+.12,value*.60+.017,value*.55+.041);
-    vec3 base=mix(dye.rgb,enemy,dye.a*mod(anchor.w,2.));
-    if(anchor.w>=2.)base=mix(base,vec3(value*1.25+.10,value*.93+.04,value*.5),.38*(1.-dye.a));
-    vec3 indirect=mix(vec3(.41,.45,.50),vec3(.71,.76,.78),sky);
-    cloth=base*(indirect+lit*vec3(.47,.40,.30))+vec3(.46,.38,.26)*pow(max(dot(normalW,halfVec),0.),20.)*binding.y;
-    cloth+=spellAt(world,normalW)*(.10+.43*base)*(1.+.24*binding.y);
-    cloth=mix(cloth,vec3(1.,.86,.67),bearing.w*.33);finish=binding.y;
+    cloth=mix(dye.rgb,enemy,dye.a*mod(anchor.w,2.));
+    if(anchor.w>=2.)cloth=mix(cloth,vec3(value*1.25+.10,value*.93+.04,value*.5),.38*(1.-dye.a));
+    worldPoint=world;worldNormal=normalW;finish=binding.y;hitFlash=bearing.w;caster=roof;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);
   }`;
-const soldierFragment=`precision mediump float;in vec3 cloth;in float finish;out vec4 ink;
-  void main(){ink=vec4(clamp(cloth,0.,1.),1.);}`;
-const shadowVertex=`precision highp float;
-  in vec3 position;in vec4 anchor;in vec3 life;uniform mat4 projectionMatrix,modelViewMatrix;out vec2 ground;
-  void main(){ground=vec2(position.x*2.,position.y*2.-1.);
-    float r=life.y<1.46?.69:.48;if(anchor.w>=2.)r=.84;
-    vec3 p=anchor.xyz+vec3(ground.x*r+.06,.012,ground.y*r*.69-.023);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}
-`;
-const shadowFragment=`precision mediump float;in vec2 ground;out vec4 ink;
-  void main(){float a=.29*(1.-smoothstep(.16,1.,dot(ground,ground)));if(a<.014)discard;ink=vec4(.105,.14,.145,a);}`;
+const soldierFragment=`precision highp float;
+  in vec3 cloth,worldPoint,worldNormal;in float finish,hitFlash;flat in vec4 caster;
+  uniform vec3 cameraPosition;out vec4 ink;
+  ${roofReceiver}
+  ${spellVertex}
+  void main(){
+    vec3 n=normalize(worldNormal),eye=normalize(cameraPosition-worldPoint);
+    vec3 sun=normalize(vec3(-13.,30.,10.)),halfV=normalize(sun+eye);
+    float visibility=roofSun(worldPoint,caster),metal=smoothstep(.21,.73,finish);
+    float sky=clamp(.5+.5*n.y,0.,1.),ndl=max(0.,dot(n,sun));
+    vec3 indirect=mix(vec3(.44,.375,.33),vec3(.58,.69,.82),sky);
+    vec3 body=cloth*(indirect*(.78+.22*visibility)+vec3(.61,.51,.36)*ndl*visibility);
+    float ndh=max(0.,dot(n,halfV)),rim=pow(1.-max(0.,dot(n,eye)),3.);
+    body+=visibility*(.08+.60*metal)*pow(ndh,mix(12.,58.,metal))*vec3(1.,.85,.61);
+    body+=(.035+.16*metal)*rim*(.36+.64*sky)*vec3(.52,.73,.88);
+    vec3 spill=spellAt(worldPoint,n)*(.12+.56*cloth);
+    if(metal>.015)spill+=metal*spellSheen(worldPoint,n,eye,.32+.61*metal)*.68;
+    body+=spill/(1.+.85*max(spill.r,max(spill.g,spill.b)));
+    ink=vec4(clamp(mix(body,vec3(1.,.88,.72),hitFlash*.31),0.,1.),1.);
+  }`;
 
-export function laneCompany(T,scene,floor,markFighter){
+export function laneCompany(T,scene,floor,markFighter,relief){
   const capacity=54,history=new Map(),scratch=[{},{}];
   const playerRect={value:new T.Vector4(-5,-5,-5,-5)};
   function attribute(n){return new T.InstancedBufferAttribute(new Float32Array(n*capacity),n).setUsage(T.DynamicDrawUsage);}
@@ -302,10 +308,11 @@ export function laneCompany(T,scene,floor,markFighter){
     mesh.name=name;mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
     return {mesh,attrs,used:0};
   }
+  const roofAtlas={value:relief.texture};
   const armour=new T.RawShaderMaterial({vertexShader:soldierVertex,fragmentShader:soldierFragment,
-    uniforms:scene.userData.battleLight?.uniforms??{},glslVersion:T.GLSL3,side:T.DoubleSide});
+    uniforms:{...scene.userData.battleLight?.uniforms,roofAtlas},glslVersion:T.GLSL3,side:T.DoubleSide});
   const ranks=["河卫 · 盾枪","河卫 · 弩手","河卫 · 炮车"].map(name=>batch(name,new T.InstancedBufferGeometry(),armour,
-    {anchor:attribute(4),bearing:attribute(4),feetA:attribute(4),feetB:attribute(4),weapon:attribute(4)}));
+    {anchor:attribute(4),bearing:attribute(4),feetA:attribute(4),feetB:attribute(4),weapon:attribute(4),roof:attribute(4)}));
   if(markFighter)for(const rank of ranks)markFighter(rank.mesh);
   let economical=null;
   function setTier(tier){
@@ -322,8 +329,9 @@ export function laneCompany(T,scene,floor,markFighter){
   const bars=batch("兵线生命",quad(),new T.RawShaderMaterial({vertexShader:barVertex,fragmentShader:barFragment,
     uniforms:{playerRect},glslVersion:T.GLSL3,side:T.DoubleSide}),common);
   bars.mesh.renderOrder=3;
-  const contact=batch("兵线脚底阴影",quad(),new T.RawShaderMaterial({vertexShader:shadowVertex,fragmentShader:shadowFragment,
-    glslVersion:T.GLSL3,transparent:true,forceSinglePass:true,depthWrite:false,side:T.DoubleSide}),common);
+  const shadowAttrs={anchor:common.anchor,marchPose:attribute(4),slope:attribute(2),roof:attribute(4)};
+  const contact=batch("兵线步态投影",quad(),new T.RawShaderMaterial({vertexShader:companyShadowVertex,fragmentShader:companyShadowFragment,uniforms:{roofAtlas},
+    glslVersion:T.GLSL3,transparent:true,forceSinglePass:true,depthWrite:false,side:T.DoubleSide}),shadowAttrs);
   contact.mesh.renderOrder=1;
   let serial=0;
   function updateBatch(b){
@@ -372,13 +380,19 @@ export function laneCompany(T,scene,floor,markFighter){
         a.feetA.setXYZW(row,0,0,0,0);a.feetB.setXYZW(row,0,0,0,distance/(u.tideRam?.302*1.27:.302));
       }
       const i=bars.used++;
+      const near=lightShelter(match,u,floor),fort=near?.fort;
+      const slot=fort?(fort.kind==="core"?3:fort.tier)+(fort.dead?4:0):-1;
+      a.roof.setXYZW(row,fort?.x??0,near?.y??0,fort?.z??0,slot);
+      shadowAttrs.roof.setXYZW(i,fort?.x??0,near?.y??0,fort?.z??0,slot);
+      shadowAttrs.marchPose.setXYZW(i,Math.sin(s.yaw),Math.cos(s.yaw),Math.sin(phase*2*Math.PI)*s.weight,role);
+      shadowAttrs.slope.setXY(i,(floor(u.x+.32,u.z)-floor(u.x-.32,u.z))/.64,(floor(u.x,u.z+.32)-floor(u.x,u.z-.32))/.64);
       common.anchor.setXYZW(i,u.x,floorY,u.z,tint);
       common.life.setXYZ(i,Math.min(1,Math.max(0,u.hp/u.maxHp)),u.tideRam?1.92:role===2?1.42:1.68,
         u.id===match.lastHitTargetId?1:0);
     }
     for(const [id,s] of history)if(s.stamp!==serial)history.delete(id);
     for(const b of ranks)updateBatch(b);
-    updateBatch(bars);contact.mesh.geometry.instanceCount=bars.used;contact.mesh.visible=bars.used>0;
+    contact.used=bars.used;updateBatch(contact);updateBatch(bars);
     return true;
   }
   function reset(){

@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=prismcourt1";
+import {bindImpact} from "./surface-impact.mjs?v=eavespass1";
 
 // The authoring mesh is already unwrapped and smoothed. No camera-relative
 // portrait blending, normal generation or three-view registration at runtime.

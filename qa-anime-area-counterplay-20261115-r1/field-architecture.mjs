@@ -1,4 +1,4 @@
-import {keepRelief} from "./keep-light.mjs?v=atelier4";
+import {keepRelief} from "./keep-light.mjs?v=eavespass1";
 // One sheet supplies sunlit limestone, jade tile, lacquer, paving and the red team's tile dye.
 export const stone=0,jadeTile=1,timber=2,paving=3,plain=4,clayTile=5,slate=6,flagFace=7;
 export function addUv(array,cell,u,v){
@@ -36,7 +36,7 @@ export function indexStoneFaces(T,geometry){
   }
   geometry.setIndex(new T.BufferAttribute(indices,1));
 }
-export function architectureArt(T){
+export function architectureArt(T,lighting=null){
   const blank=new T.DataTexture(new Uint8Array([228,228,216,255]),1,1);
   blank.colorSpace=T.SRGBColorSpace;blank.needsUpdate=true;
   const pending=new Set(),shade=keepRelief(T),keepModels=new Map();
@@ -46,7 +46,7 @@ export function architectureArt(T){
     if(!sheet&&!closed)pending.add(material);
     return material;
   }
-  return {bind,keepRelief:shade,keepModels,filter(level){filterLevel=level;if(sheet&&sheet.anisotropy!==level){sheet.anisotropy=level;sheet.needsUpdate=true;}},start(){
+  return {bind,lighting,keepRelief:shade,keepModels,filter(level){filterLevel=level;if(sheet&&sheet.anisotropy!==level){sheet.anisotropy=level;sheet.needsUpdate=true;}},start(){
     const url=new URL("./assets/canyon-fired-tile.webp",import.meta.url).href;
     if(!loading&&!closed)loading=new T.TextureLoader().loadAsync(url.startsWith("data:")?url:url+"?v=river-seal1").then(atlas=>{
       if(closed){atlas.dispose();return;}
