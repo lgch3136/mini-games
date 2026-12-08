@@ -393,3 +393,54 @@ body:has(#menu:not(.hidden)) #field-support,body:has(#end:not(.hidden)) #field-s
 #plan-abilities .guide-medallion{width:36px;height:36px;border:1px solid #b7a680;border-radius:50%;background-image:var(--skill-atlas);background-size:400% 700%;}
 #plan-abilities [aria-pressed="true"] .guide-medallion{box-shadow:0 0 0 2px #30404f,0 0 0 3px #edd2a6;}
 #bottom .skills button.can-study .ability-art{filter:saturate(.75) brightness(.77);}
+
+/* The performer and the dossier share the horizon; the portrait rail stays in reading order. */
+@media (min-width:721px), (orientation:landscape){
+ .foyer-showcase{--pivot:37.5%;}
+ .foyer-showcase::after{background:linear-gradient(90deg,transparent 47%,#0c1a2b4a 56%,#0c192bcc 72%,#0b1829e8 100%),linear-gradient(0deg,#14243e42,transparent 14%);}
+ .foyer-bio{left:63%;right:auto;width:33%;max-width:520px;top:50%;box-sizing:border-box;transform:translateY(-50%);}
+ .hero-caption{border-bottom:1px solid #d1baa24d;padding-bottom:clamp(6px,1.3dvh,17px);}
+ #draft-name{font-size:clamp(29px,min(4.25vw,7.4dvh),80px);margin:.12em 0 .02em;line-height:1.19;}
+ #draft-name.long{font-size:clamp(24px,min(3.3vw,6.2dvh),65px);}
+ #draft-role{color:#e7c58f;font-size:clamp(10px,.93vw,14px);letter-spacing:.15em;}
+ .hall-stats{margin:clamp(5px,1.4dvh,16px) 0;gap:18px;}
+ #draft-play{margin:4px 0;font-size:clamp(12px,1.01vw,15px);line-height:1.55;}
+ .skill-preview{width:100%;margin-top:clamp(6px,2.1dvh,24px);}
+ .rehearsal-bar{border-bottom:1px solid #b9c6cc36;margin-bottom:6px;}
+ #draft-kit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,.65vw,10px);}
+ #menu .rehearse{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;justify-self:stretch;box-sizing:border-box;width:100%;max-width:none;min-width:0;min-height:44px;padding:clamp(5px,.65vw,10px);gap:6px;white-space:normal;background:linear-gradient(137deg,#344657a1,#152539ad 80%);border:1px solid #8299a458;border-radius:3px;color:#e1e6e7;font-size:clamp(10px,.88vw,13px);}
+ #menu .rehearse[aria-pressed=true]{background:linear-gradient(137deg,#554e47c2,#21374bc4);border-color:#d1b384;color:#fff0d3;}
+ #menu .rehearse .skill-seal{width:clamp(28px,min(3.45vw,6.0dvh),52px);}
+ #hall-ability{margin-top:8px;}#skill-caption{font-size:clamp(11px,.88vw,14px);line-height:1.44;}
+ .lens-controls{left:var(--pivot);right:auto;bottom:8px;transform:translateX(-50%);gap:8px;white-space:nowrap;}
+}
+@media(min-width:960px) and (min-height:560px){
+ #menu .foyer{grid-template-areas:"head" "stage" "cast" "dock";grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;}
+ #menu .foyer-cast{padding:6px max(2.6vw,18px);border:0;border-block:1px solid #a2917559;background:linear-gradient(100deg,#101e30,#213343 53%,#132032);}
+ #menu #choices{padding:2px;max-width:1700px;flex-flow:row nowrap;overflow:auto hidden;align-items:stretch;justify-content:center;gap:clamp(4px,.65vw,12px);scroll-snap-type:x proximity;}
+ #menu #choices button{flex:1 1 0;width:auto;max-width:210px;height:clamp(46px,8.0dvh,82px);min-height:44px;display:flex;flex-direction:row;align-items:stretch;overflow:hidden;}
+ #menu #choices .roster-window{flex:0 0 43%;width:43%;height:100%;max-width:78px;aspect-ratio:auto;}
+ #menu #choices b{flex:1;display:flex;align-items:center;justify-content:center;padding:0 3px;font-size:clamp(10px,.98vw,15px);white-space:normal;text-wrap:balance;}
+ .foyer-dock{padding:7px max(2.6vw,18px);}
+}
+@media(min-width:721px) and (max-height:559px),(max-width:959px) and (orientation:landscape){
+ .foyer-showcase{--pivot:33%;}.foyer-bio{left:55%;width:42%;top:49%;}
+ .hero-caption{padding-bottom:3px;}#draft-name{font-size:clamp(23px,6.4dvh,34px);}#draft-name.long{font-size:clamp(20px,5.75dvh,30px);}
+ .hall-stats{display:flex;margin:4px 0;} #draft-role{font-size:10px;}
+ #draft-play{font-size:11px;margin:3px 0;}.skill-preview{margin-top:4px;}
+ #menu .rehearse{flex-direction:row;align-items:center;justify-content:center;padding:5px 3px;gap:4px;min-height:38px;font-size:10px;}
+ #menu .rehearse .skill-seal{flex:0 0 25px;width:25px;}.rehearsal-bar{margin-bottom:3px;}
+ #menu #open-skill-guide{min-height:27px;}#hall-ability{font-size:10px;margin:4px 0;}
+}
+@media(max-width:720px) and (orientation:portrait){
+ .foyer-showcase{--pivot:50%;}.hero-caption{padding-left:18px;background:linear-gradient(115deg,#102035bd,transparent 72%);}
+ .skill-preview{border-top:1px solid #cfb58d7d;background:linear-gradient(105deg,#1c3041,#162537);padding:5px 10px;}
+ #menu #choices{justify-content:flex-start;scroll-snap-type:x proximity;scroll-padding:3px;}
+ #menu #choices button{scroll-snap-align:center;} #menu #choices:focus-visible,.rehearse:focus-visible{outline:2px solid #e7cd95;outline-offset:-2px;}
+}
+@media(prefers-reduced-motion:no-preference){
+ #menu.court-running .foyer-bio[data-arriving] .hero-caption{animation:dossier-enter .42s cubic-bezier(.2,.75,.25,1) both;}
+ #menu.court-running .foyer-bio[data-arriving] #draft-kit{animation:dossier-enter .58s cubic-bezier(.2,.75,.25,1) both;}
+ @keyframes dossier-enter{from{opacity:.48;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+}
+#menu:not(.court-running) .observatory i{animation-play-state:paused;}

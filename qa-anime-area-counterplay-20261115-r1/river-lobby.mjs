@@ -3,16 +3,16 @@ import {primeGallery} from "./gallery-catalog.mjs?v=prismcourt1";
 import {livingRoster} from "./living-roster.mjs?v=passage1";
 import {skillGuide} from "./skill-guide.mjs?v=eavespass1";
 import {supportDraft} from "./summoner-controls.mjs?v=orrery1";
-import {draftScore} from "./draft-score.mjs?v=prismcourt1";
+import {draftScore} from "./draft-score.mjs?v=nocturne1";
 import {skillIcon} from "./skill-icon.mjs?v=orrery1";
-import {observatorySky} from "./observatory-sky.mjs?v=orrery1";
+import {observatorySky} from "./observatory-sky.mjs?v=nocturne1";
 import {heroDefinitions} from "./hero-codex.mjs?v=tidefall1";
 import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
 const hall=selectionHall(document.getElementById("menu"));
-const runtime = new URL("./game.min.js?v=orrery1",import.meta.url);
+const runtime = new URL("./game.min.js?v=nocturne1",import.meta.url);
 let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 
@@ -33,6 +33,8 @@ function choose(event) {
   const next=Number(button.dataset.hero);
   if(next===selected){if(!stage.classList.contains("studio-ready"))showHero();return;}
   selected=next;gestureTicket++;hall.sound(next);
+  const bio=document.querySelector(".foyer-bio");
+  if(bio){bio.removeAttribute("data-arriving");void bio.offsetWidth;bio.setAttribute("data-arriving","");}
   const card=button.getBoundingClientRect(),rail=choices.getBoundingClientRect();
   if(card.left<rail.left||card.right>rail.right)choices.scrollLeft+=(card.left+card.right-rail.left-rail.right)/2;
   if(card.top<rail.top||card.bottom>rail.bottom)choices.scrollTop+=(card.top+card.bottom-rail.top-rail.bottom)/2;

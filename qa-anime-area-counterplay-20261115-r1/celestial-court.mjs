@@ -41,7 +41,7 @@ export function celestialCourt(T,scene,field){
       float arcGlow=ink*(.10+.68*lance+.55*dialArrival);
       float blade=dot(p,vec2(.84,.54))-.82*sin(.37*dialClock);
       float reflection=exp(-12.*abs(blade))*(.57+.43*cos(18.*r-3.*a));
-      totalEmissiveRadiance+=dialAccent*(arcGlow+.060*lance*smoothstep(.42,1.,r)+reflection*(.15+.24*ink)+courtPulse*ink*.64);`);
+      totalEmissiveRadiance+=dialAccent*(arcGlow+.060*lance*smoothstep(.42,1.,r)+reflection*(.26+.34*ink)+courtPulse*ink*.64);`);
     shader.uniforms.dialAccent=accent;bindLitSurface(shader,field);
   };
   for(const mat of [metal,edge,basalt]){
@@ -149,10 +149,10 @@ export function celestialCourt(T,scene,field){
       hue.value.copy(lastHue).lerp(targetHue,colourMix*colourMix*(3-2*colourMix));dustInk.uniforms.scale.value=scale;
       key.position.set(-3.3+1.04*turn,4.0+.46*Math.sin(phase*.7),2.9+.40*Math.cos(phase));
       keyDirection.copy(key.position).sub(key.target.position).normalize();
-      rimLight.position.set(2.6+.4*Math.cos(phase),2.1+.45*turn,-2.1);
+      rimLight.position.set(2.3+1.25*Math.cos(phase*.72),2.2+.64*turn,-2.35+.65*Math.sin(phase*.72));
       rimDirection.value.copy(rimLight.position).sub(key.target.position).normalize();
-      rimLight.color.copy(hue.value);rimLight.intensity=2.4+.42*turn+.78*entrance;
-      rimInk.value.set(hue.value.r,hue.value.g,hue.value.b).multiplyScalar(.65+.19*turn+.65*entrance);
+      rimLight.color.copy(hue.value);rimLight.intensity=2.7+.72*turn+1.25*entrance+energy*1.85;
+      rimInk.value.set(hue.value.r,hue.value.g,hue.value.b).multiplyScalar(.72+.31*turn+.83*entrance+.70*energy);
       chart.rotation.z=.022*Math.sin(time*.24);
       for(let j=0;j<2;j++){if(feet?.[j])feet[j].getWorldPosition(soles[j]);else soles[j].set(0,1,0);}
       accent.value.setHex(metals[id]);},

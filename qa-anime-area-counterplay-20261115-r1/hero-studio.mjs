@@ -6,9 +6,9 @@ import {presentHero} from "./pose-playback.mjs?v=stagecraft1";
 import {foyerIdle} from "./foyer-idle.mjs?v=tidefall1";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=tidefall1";
-import {arcEmission} from "./arc-emission.mjs?v=laserloom1";
-import {celestialCourt} from "./celestial-court.mjs?v=laserloom1";
-import {spellRibbons} from "./spell-ribbons.mjs?v=laserloom1";
+import {arcEmission} from "./arc-emission.mjs?v=nocturne1";
+import {celestialCourt} from "./celestial-court.mjs?v=nocturne1";
+import {spellRibbons} from "./spell-ribbons.mjs?v=nocturne1";
 import {battleLight} from "./surface-impact.mjs?v=laserloom1";
 
 // Only the single exhibition figure gets an external ink contour. Its hull
@@ -59,7 +59,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   const readout={charge:"蓄力",release:"出手",contact:"命中",block:"格挡",travel:"位移"};
   let double=null,framing=0,impact=-20,releasedAt=-20,contacts=0,charged=false,phase="";
   function stagePhase(next){if(phase!==next){phase=next;result.hidden=!next;result.textContent=readout[next]||"";if(next)slot.dataset.rehearsalPhase=next;else delete slot.dataset.rehearsalPhase;}}
-  function clearRehearsal(){charged=false;contacts=0;impact=releasedAt=-20;double?.set(0,0);traces.reset();gadgets.clear();dummy.reset();stagePhase("");}
+  function clearRehearsal(){onContact=null;charged=false;contacts=0;impact=releasedAt=-20;double?.set(0,0);traces.reset();gadgets.clear();dummy.reset();stagePhase("");}
   const gadgets=gadgetEffects(T,scene,()=>0,()=>hand()),props=guestFlights(T,scene),ward=guestBarrier(T);scene.add(ward);
   let flight=null,wardStart=-20;const flightPoint=new T.Vector3(),projectiles=[];
   const stageFlightPoint=id=>flight?.id===id?flightPoint:null;
@@ -77,7 +77,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   }
   showMotion();
   let model=null,hero=-1,angle=0,frame=0,active=false,start=0,last=0,until=0,skill=-1,drag=null;
-  let onRelease=null;
+  let onRelease=null,onContact=null;
   let nextDraw=0,oldPeriod=0,slowTicks=0,coolUntil=0,lastClock=0,sceneClock=0,actingClock=0,lightingClock=0,zoom=0,near=false;
   const eyeAt=new T.Vector3(),zoomTarget=new T.Vector3();
   let poseNodes=[],studyNodes=[],hasRest=false;
@@ -268,7 +268,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         if(sent&&contacts<count&&age>=(combo?(combo.travel+combo.hits[contacts].delay)/.83:first)){
           if(!defensive&&!travelOnly){
             emit("hit",{x:aim.x,z:aim.z,damage:1,contactHeight:aim.y,punchIndex:count>1?contacts:undefined,contactX:aim.x,contactZ:aim.z});
-            impact=seconds;stagePhase("contact");
+            impact=seconds;stagePhase("contact");onContact?.();
           }else stagePhase(defensive?"block":"travel");
           contacts++;
         }
@@ -322,7 +322,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
     }
     wake(reduced?0:600);
   }
-  function pose(index,release){if(!active||!model)return;clearRehearsal();slot.dataset.rehearsalSkill=String(index);if(resting)storePose("rest");storePose("from");flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();sent=false;onRelease=release;skill=index;start=sceneClock;const timing=heroActions[hero].skills[index];wake((timing.windup+timing.recover+1.08)*1000/.83);}
+  function pose(index,release,contact){if(!active||!model)return;clearRehearsal();slot.dataset.rehearsalSkill=String(index);if(resting)storePose("rest");storePose("from");flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();sent=false;onRelease=release;onContact=contact;skill=index;start=sceneClock;const timing=heroActions[hero].skills[index];wake((timing.windup+timing.recover+1.08)*1000/.83);}
   function hide(){
     if(!active)return;clearRehearsal();framing=0;active=false;nextDraw=0;lastClock=0;if(zoomButton)zoomButton.hidden=true;cancelAnimationFrame(frame);frame=0;until=0;skill=-1;onRelease=null;
     slot.classList.remove("studio-ready");slot.setAttribute("aria-busy","true");original.insertBefore(canvas,next);dropModel();poseNodes=[];studyNodes=[];hasRest=false;idle=null;resting=false;flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();renderer.setClearAlpha(savedClear);court.key.shadow.map?.dispose();court.key.shadow.map=null;renderer.shadowMap.enabled=savedShadow;renderer.toneMappingExposure=savedExposure;restoreSize();

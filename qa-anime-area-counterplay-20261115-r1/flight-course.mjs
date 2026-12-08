@@ -67,45 +67,51 @@ const trailProfiles={
 export function airTrails(T,scene){
   const cap=64,steps=10,row=(steps+1)*2,verts=cap*row;
   function attr(size){return new T.BufferAttribute(new Float32Array(verts*size),size).setUsage(T.DynamicDrawUsage);}
-  const position=attr(3),tangent=attr(3),shape=attr(4),dye=attr(3),index=[];
+  const position=attr(3),tangent=attr(3),shape=attr(4),dye=attr(3),distance=attr(1),index=[];
   for(let s=0;s<cap;s++)for(let j=0;j<steps;j++){
     const a=s*row+j*2;index.push(a,a+1,a+2,a+1,a+3,a+2);
   }
   const geo=new T.BufferGeometry();geo.setAttribute("position",position);geo.setAttribute("direction",tangent);
-  geo.setAttribute("profile",shape);geo.setAttribute("ink",dye);geo.setIndex(index);
+  geo.setAttribute("profile",shape);geo.setAttribute("ink",dye);geo.setAttribute("pathLight",distance);geo.setIndex(index);
   const mat=new T.ShaderMaterial({transparent:true,premultipliedAlpha:true,depthWrite:false,forceSinglePass:true,side:T.DoubleSide,toneMapped:false,
-    vertexShader:`attribute vec3 direction,ink;attribute vec4 profile;varying vec3 colour;varying vec4 shape;
+    vertexShader:`attribute vec3 direction,ink;attribute float pathLight;varying float opticalDistance;attribute vec4 profile;varying vec3 colour;varying vec4 shape;
       void main(){
         vec4 mv=modelViewMatrix*vec4(position,1.);vec3 d=mat3(modelViewMatrix)*direction;
         vec2 axis=d.xy*max(.1,-mv.z)+mv.xy*d.z;
         vec2 side=length(axis)>.0001?normalize(vec2(-axis.y,axis.x)):vec2(1.,0.);
         mv.xy+=side*(profile.x*profile.z);gl_Position=projectionMatrix*mv;
-        shape=profile;colour=ink;
+        shape=profile;colour=ink;opticalDistance=pathLight;
       }`,
-    fragmentShader:`varying vec3 colour;varying vec4 shape;void main(){
+    fragmentShader:`varying float opticalDistance;varying vec3 colour;varying vec4 shape;void main(){
       float x=abs(shape.x),u=shape.y,kind=shape.w,aa=max(.03,fwidth(x)*.72);
       float core=1.-smoothstep(.08-aa,.22+aa,x),body=1.-smoothstep(.15,1.,x);
+      float phase=opticalDistance;
+      float packet=pow(.5+.5*cos(phase*9.8+u*2.0),5.);
+      float shoulder=exp(-6.*x*x);
       float fade=(1.-u)*(1.-smoothstep(.82,1.,u));vec3 hue=colour;float alpha=0.;
       if(kind<.5){
-        alpha=(.63*core+.23*body)*fade;hue=mix(colour,vec3(.99,.96,.80),core*.65);
+        alpha=(.60*core+.18*body+.37*packet*shoulder)*fade;hue=mix(colour,vec3(.99,.96,.80),core*.65);
       }else if(kind<1.5){
-        float swell=.72+.28*cos(20.*u+shape.x*2.2);
+        float swell=.61+.31*cos(20.*u+shape.x*2.2-phase*2.3)+.15*packet;
         alpha=fade*(body*swell*.61+core*.35*(1.-u));hue=mix(vec3(1.,.73,.35),vec3(.44,.50,.55),smoothstep(.10,.72,u));
       }else if(kind<2.5){
-        float rail=1.-smoothstep(.065,.19+aa,abs(x-.53));alpha=fade*(.88*core+.49*rail+.17*body);
+        float rail=1.-smoothstep(.065,.19+aa,abs(x-.53));alpha=fade*(.84*core+(.31+.47*packet)*rail+.20*body);
         hue=mix(colour,vec3(1.,.98,.87),core*.88);
       }else if(kind<3.5){
-        float thread=1.-smoothstep(.07,.24+aa,abs(shape.x-.51*sin(u*15.)));
+        float thread=1.-smoothstep(.07,.24+aa,abs(shape.x-.52*sin(u*15.-phase*2.)));
         alpha=fade*(.71*core+.54*thread+.19*body);hue=mix(colour,vec3(.94,.99,1.),core*.82);
       }else{
-        float bands=pow(.5+.5*cos(19.*u+shape.x*shape.x*3.8),4.);
+        float bands=pow(.5+.5*cos(19.*u+shape.x*shape.x*3.8-phase*2.8),4.);
         alpha=fade*(bands*body*.69+core*.11);hue=vec3(.91,.88,.73);
       }
+      float filament=exp(-30.*abs(x-(.48+.13*sin(6.*u-phase))))*(.32+.68*packet);
+      alpha+=fade*(kind<.5?.072:.17)*filament;
+      hue=mix(hue,vec3(1.,.98,.91),packet*shoulder*.26);
       alpha=clamp(alpha,0.,.97);if(alpha<.012)discard;gl_FragColor=vec4(hue*alpha,alpha);
     }`});
   const mesh=new T.Mesh(geo,mat);mesh.name="真实飞行轨迹";mesh.frustumCulled=false;mesh.renderOrder=3;mesh.visible=false;scene.add(mesh);
   const samples=new Float32Array((steps+1)*3),point=[0,0,0],colour=new T.Color();let used=0;
-  return {begin(){used=0;},add(history,kind,hex){
+  return {begin(){used=0;},add(history,kind,hex,travel=0){
     const style=trailProfiles[kind],length=Math.min(style.length,history.length);
     if(used===cap||length<.055)return;
     colour.setHex(kind==="bolt"?0xf5db9f:hex,T.LinearSRGBColorSpace);
@@ -118,10 +124,10 @@ export function airTrails(T,scene){
         const v=base+j*2+side;
         position.setXYZ(v,samples[p],samples[p+1],samples[p+2]);
         tangent.setXYZ(v,samples[a]-samples[b],samples[a+1]-samples[b+1],samples[a+2]-samples[b+2]);
-        shape.setXYZW(v,side*2-1,u,width,style.id);dye.setXYZ(v,colour.r,colour.g,colour.b);
+        distance.setX(v,travel*.67-length*u);shape.setXYZW(v,side*2-1,u,width,style.id);dye.setXYZ(v,colour.r,colour.g,colour.b);
       }
     }
   },end(){mesh.visible=used>0;geo.setDrawRange(0,used*steps*6);
-    if(used)for(const a of [position,tangent,shape,dye]){a.clearUpdateRanges();a.addUpdateRange(0,used*row*a.itemSize);a.needsUpdate=true;}
+    if(used)for(const a of [position,tangent,shape,dye,distance]){a.clearUpdateRanges();a.addUpdateRange(0,used*row*a.itemSize);a.needsUpdate=true;}
   },dispose(){mesh.removeFromParent();mat.dispose();geo.dispose();}};
 }

@@ -44,7 +44,8 @@ vec4 laserPaint(vec4 coord,float mode,float charge) {
   vec3 hot=silver?vec3(.95,.97,1.):vec3(.78,1.,1.);
   if(lane>.5){
     float edge=(1.-smoothstep(.17,1.+smoothEdge,d));
-    float chase=silver?.72+.28*packet:pow(packet,2.)*.7+.30;
+    float ion=pow(.5+.5*cos(49.*u-38.*t+lane*1.7),6.);
+    float chase=silver?.49+.35*packet+.22*ion:pow(packet,2.)*.53+.26+.26*ion;
     return vec4(mix(corona,hot,.41),envelope*filled*edge*chase*(silver?.66:.77));
   }
   // A narrow, antialiased core inside two differently sized Gaussian lobes.

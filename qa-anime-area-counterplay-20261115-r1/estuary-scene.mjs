@@ -252,6 +252,11 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
         float flake=smoothstep(.945,.994,dot(skyRay,normalize(vec3(-.20,.78,-.57))));
         daylight+=waterMask*vec3(.23,.182,.102)*flake*(.33+.67*max(0.,riffle));
       }
+      // Sky light fractures at the stream edge. Short glints follow the ripple slope,
+      // with a wider, cooler bounce catching the bank beyond the waterline.
+      float wetLip=smoothstep(1.65,2.25,flowInk.z)*(1.-smoothstep(2.25,4.05,flowInk.z));
+      float lipFocus=pow(max(0.,.52+.29*ripA+.19*lobes),3.);
+      daylight+=wetLip*lipFocus*vec3(.037,.072,.091)*(.47+.53*bed.a);
       float bankFoam=(1.-smoothstep(.04,.22,abs(flowInk.z-(2.20+.17*ripA))))*smoothstep(.23,.82,.54+.40*lobes);
       daylight+=vec3(.099,.107,.093)*bankFoam;
       #ifdef RIVER_CROSS_LIGHT
@@ -267,6 +272,11 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       daylight*=vec3(bed.a,1.-.73*shelter,1.-.49*shelter);
       highp vec3 world=vec3(groundXZ.x,receiverY,groundXZ.y);
       vec3 stoneN=normalize(vec3(-.10*shoreInk.z-paverSlope.x,1.,.08*shoreInk.y-paverSlope.y));
+      // Raking daylight picks out the beveled side of wet paving, even between attacks.
+      vec3 halfLight=normalize(vec3(-.22,1.,.31));float relief=dot(stoneN,halfLight);
+      float faceted=smoothstep(.916,.973,relief);
+      float dampPaving=(1.-smoothstep(3.1,8.3,flowInk.z))*(1.-waterMask);
+      daylight+=vec3(.091,.086,.069)*polish*faceted*dampPaving*bed.a;
       vec3 castLight=spellAt(world,normalize(mix(stoneN,waterN,waterMask)));
       float wet=(1.-smoothstep(1.7,2.9,flowInk.z));
       float glint=.35+.65*smoothstep(-.28,.69,shoreInk.y);

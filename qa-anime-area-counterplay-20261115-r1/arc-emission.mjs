@@ -1,4 +1,4 @@
-import {bloomFamilies,bloomFragment} from "./laser-optics.mjs?v=laserloom1";
+import {bloomFamilies,bloomFragment} from "./laser-optics.mjs?v=nocturne1";
 import {spellVolumes} from "./spell-volumes.mjs?v=laserloom1";
 import {spellWake} from "./spell-wake.mjs?v=stagecraft1";
 import {basicInks} from "./combat-strokes.mjs?v=laserloom1";

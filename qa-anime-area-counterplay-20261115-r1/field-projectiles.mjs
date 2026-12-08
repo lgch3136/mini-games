@@ -1,5 +1,5 @@
 import {guestFlights,footballGeometry} from "./guest-props.mjs?v=overture3";
-import {shotCourse,airTrails,FlightHistory} from "./flight-course.mjs?v=orrery1";
+import {shotCourse,airTrails,FlightHistory} from "./flight-course.mjs?v=nocturne1";
 import {spellTint} from "./surface-impact.mjs?v=laserloom1";
 // Directional bolts, cart shells and hero shots follow the same live simulation positions.
 // Each shape occupies at most one instanced draw regardless of the size of the wave.
@@ -116,7 +116,7 @@ export function fieldProjectiles(T,scene,floor,applyLight){
       b.mesh.setMatrixAt(slot,pose);b.mesh.setColorAt(slot,tint.set(hex??0xece6d5));
       if(!visual.unknownOrigin&&!visual.sceneryOnly){
         origin.history.record(path.x,path.y,path.z);
-        trails.add(origin.history,kind,tint.getHex());
+        trails.add(origin.history,kind,tint.getHex(),path.travel);
       }
       if(kind!=="bolt"){
         origin.x=path.x;origin.y=path.y;origin.z=path.z;origin.kind=kind;

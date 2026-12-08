@@ -1,7 +1,7 @@
 // Paint the architecture once into the displayed canvas whenever its physical size changes.
-export function paintHall(canvas){
+export function paintHall(canvas,pivot){
   const g=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
-  const tau=2*Math.PI,portrait=w/h<1.05,cx=w*(portrait?.5:.666),cy=h*(portrait?.41:.43);
+  const tau=2*Math.PI,portrait=pivot===.5,cx=w*(pivot??.38),cy=h*(portrait?.41:.43);
   const r=Math.min(h*.505,w*(portrait?.53:.37)),floor=h*.775;
   let seed=67129;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
@@ -81,5 +81,5 @@ export function paintHall(canvas){
   for(let i=0;i<7;i++){const y=floor+(h-floor)*(i/6)**2;line(0,y,w,y,"#84969a36",Math.max(.7,r*.002));}
   g.restore();
   for(const t of [.003,.014])line(0,floor+h*t,w,floor+h*t,t<.01?"#c1b08a9a":"#142333aa",h*.002);
-  g.fillStyle=gradient(0,0,w,0,[[0,"#071222d9"],[.29,"#101c2e63"],[.49,"#101c2e00"],[.86,"#101c2e00"],[1,"#0b172a80"]]);g.fillRect(0,0,w,h);
+  g.fillStyle=gradient(0,0,w,0,[[0,"#101c2e35"],[.26,"#101c2e00"],[.50,"#101c2e00"],[.72,"#12223765"],[1,"#081425cb"]]);g.fillRect(0,0,w,h);
 }

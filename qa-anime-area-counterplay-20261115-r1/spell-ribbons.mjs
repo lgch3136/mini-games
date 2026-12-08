@@ -1,4 +1,4 @@
-import {laserVertex,laserFragment} from "./laser-optics.mjs?v=laserloom1";
+import {laserVertex,laserFragment} from "./laser-optics.mjs?v=nocturne1";
 // Parametric ribbons run through space. The four spell shapes have different
 // travel laws, orientations and silhouettes, all from visible simulation events.
 export function spellRibbons(T,scene,ground,handOf){
@@ -84,8 +84,10 @@ export function spellRibbons(T,scene,ground,handOf){
         float side=abs(ribbonUv.x),w=max(fwidth(side),.035);
         float spine=1.-smoothstep(.075,.18+w,side);
         float sheath=(1.-smoothstep(.16,.97,side))*.66;
-        float streak=.77+.23*cos(12.*ribbonUv.y-14.*ribbonUv.z);
-        paint=vec4(mix(color.rgb,vec3(1.,.99,.94),spine*.88),color.a*(.80*spine+sheath*streak));}`});
+        float sweep=15.*ribbonUv.y-19.*ribbonUv.z;
+        float streak=.65+.25*cos(sweep)+.12*cos(sweep*2.7-side*4.);
+        float filament=exp(-16.*abs(ribbonUv.x-.46*sin(sweep*.67)))*(.21+.24*pow(.5+.5*cos(sweep),4.));
+        paint=vec4(mix(color.rgb,vec3(1.,.99,.94),spine*.88),color.a*min(1.,.80*spine+sheath*streak+filament));}`});
   const mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=4;scene.add(mesh);
   const entries=Array.from({length:limit},()=>({end:-1})),tones=[[.39,.90,1],[.78,.95,.83],[.36,.58,1],[.84,.48,.98],[.39,.86,1.],[.81,.53,1.],[.68,.87,1.]];
   let cursor=0,last=0,clock=-1;
