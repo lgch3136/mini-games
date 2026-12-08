@@ -13,17 +13,34 @@ const marks={
  weaken:"M7 11 L24 16 L42 10 L39 29 L32 26 L28 39 L22 32 L16 40 L14 28 L9 30 Z",
  recover:"M10 31 Q9 11 40 8 Q39 31 18 33 L31 17 Q18 23 14 38 L9 41 Q10 35 10 31 Z"
 };
+const engraving={
+  flash:["M34 10 21 25 28 23 24 34","M10 29 16 25 M10 35 18 30"],
+  smite:["M28 9 22 20 26 18 M16 37 23 35 27 37","M9 28 13 31 M37 25 35 30"],
+  execute:["M12 10 24 23 M35 11 25 22 M15 32 20 36 M27 36 33 30","M7 24 12 24 M35 23 41 20"],
+  rage:["M25 13Q21 20 23 26Q28 24 30 21 M17 30Q16 35 20 37","M9 20 12 15 M38 8 36 13"],
+  sprint:["M13 24Q28 21 35 15 M16 35Q24 32 29 27","M7 29 15 28 M9 33 13 31"],
+  heal:["M21 11 21 21 12 21 M10 25 19 25 22 22 25 29 29 24 38 24","M36 8 36 13 M33.5 10.5 38.5 10.5"],
+  disrupt:["M16 21 30 21 M17 25 22 25 M28 28 32 28 M28 8 25 13","M7 17 11 19 M39 28 43 27"],
+  stun:["M24 11 26 20 34 18 29 24 M18 29 22 27","M11 11 15 15 M38 38 34 34"],
+  cleanse:["M24 10Q16 20 19 24 M26 23Q25 27 28 31","M35 11 36 16 M33 14 39 13"],
+  weaken:["M10 15 22 19 23 22 16 21 M29 20 37 16 34 23","M10 35 13 32 M37 34 39 36"],
+  recover:["M15 32Q22 20 34 14 M22 24 21 18 M25 21 31 21 M18 29 25 28","M33 29 36 27 M35 33 39 29"]
+};
 function seal(canvas,id){
-  const spell=summoners[id]||recovery,ctx=canvas.getContext("2d");
-  if(!ctx||canvas.dataset.seal===id)return;
-  canvas.dataset.seal=id;canvas.width=canvas.height=88;ctx.setTransform(88/48,0,0,88/48,0,0);
-  const halo=ctx.createRadialGradient(22,20,1,24,24,28);
-  halo.addColorStop(0,spell.ink+"66");halo.addColorStop(.65,spell.ink+"16");halo.addColorStop(1,"#0c162400");
-  ctx.fillStyle=halo;ctx.fillRect(0,0,48,48);
-  const path=new Path2D(marks[id]),light=ctx.createLinearGradient(10,6,33,42);
-  light.addColorStop(0,"#fff5d8");light.addColorStop(.54,spell.ink);light.addColorStop(1,spell.ink+"aa");
-  ctx.shadowColor=spell.ink;ctx.shadowBlur=3;ctx.fillStyle=light;ctx.fill(path);ctx.shadowBlur=0;
-  ctx.lineWidth=.62;ctx.strokeStyle="#fffee49c";ctx.stroke(path);
+  if(canvas.dataset.seal===id)return;
+  const spec=summoners[id]||recovery,ctx=canvas.getContext("2d");if(!ctx)return;
+  canvas.width=canvas.height=120;canvas.dataset.seal=id;ctx.setTransform(2.5,0,0,2.5,0,0);
+  const rim=ctx.createLinearGradient(5,3,42,44);rim.addColorStop(0,"#e2d3aa");rim.addColorStop(.32,spec.ink);rim.addColorStop(.62,"#233747");rim.addColorStop(1,"#c5ad82");
+  const enamel=ctx.createRadialGradient(23,19,1,25,26,25);enamel.addColorStop(0,spec.ink+"c7");enamel.addColorStop(.53,"#2a404b");enamel.addColorStop(1,"#0f1c2d");
+  ctx.beginPath();ctx.arc(24,24,22.2,0,Math.PI*2);ctx.fillStyle=enamel;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=rim;ctx.stroke();
+  ctx.save();ctx.translate(2.7,2.7);ctx.scale(.885,.885);
+  const path=new Path2D(marks[id]),face=ctx.createLinearGradient(11,8,34,37);
+  face.addColorStop(0,"#fff6da");face.addColorStop(.35,spec.ink);face.addColorStop(.57,"#739498");face.addColorStop(.78,spec.ink);face.addColorStop(1,"#e6d29b");
+  ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#142331";ctx.lineWidth=2.5;ctx.stroke(path);ctx.fillStyle=face;ctx.fill(path);
+  ctx.strokeStyle=spec.ink;ctx.lineWidth=.68;ctx.stroke(path);
+  ctx.strokeStyle="#fff4d6";ctx.lineWidth=1.23;ctx.stroke(new Path2D(engraving[id][0]));
+  ctx.strokeStyle=spec.ink;ctx.lineWidth=.92;ctx.stroke(new Path2D(engraving[id][1]));
+  ctx.restore();
 }
 export function supportDraft(){
   const by=id=>document.getElementById(id),pick=by("opening-spell"),grid=by("spell-options"),role=by("opening-role"),dock=by("draft-summoner"),summary=by("spell-description");

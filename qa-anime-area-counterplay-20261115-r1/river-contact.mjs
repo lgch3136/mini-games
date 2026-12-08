@@ -162,9 +162,21 @@ export function contactShadows(T, scene, floor, modelFor) {
 
 // Only the floor receives selection light. Boots, the airborne pose and a raised cannon have
 // a little unlit floor around their projected silhouette, including during camera rescaling.
+// Only the observed units may own a reticle. Selection and camera framing have different lifetimes.
+export function reticleTarget(view,player,committed,ward,mark,predicted){
+  if(!player||player.dead||player.hp<=0)return null;
+  const order=view.groundOrder?.id??view.touchTargetId;
+  const chosen=order==null?null:view.units.find(u=>u.id===order);
+  function drawable(unit){return unit&&unit!==player&&!unit.dead&&unit.hp>0&&!unit.sceneryOnly;}
+  if(drawable(committed))return committed;
+  if(drawable(ward))return ward;
+  if(drawable(chosen))return chosen;
+  if(drawable(mark))return mark;
+  return drawable(predicted)?predicted:null;
+}
 export function fieldFootmark(T, scene, target) {
   const keepout=Array.from({length:8},()=>new T.Vector4(-10000,-10000,1,1));
-  const uniforms = { keepout:{value:keepout},pixelRatio:{value:1}, heading: {value: new T.Vector2(0,1)}, time: {value: 0}, accent: {value: 0} };
+  const uniforms = { mode:{value:0}, approach:{value:0}, wind:{value:0}, strike:{value:0}, keepout:{value:keepout},pixelRatio:{value:1}, heading: {value: new T.Vector2(0,1)}, time: {value: 0}, accent: {value: 0} };
   const material = new T.ShaderMaterial({
     uniforms, defines: target ? { TARGET_BRACKETS: 1 } : {},
     vertexShader: `varying vec2 fieldUV;
@@ -174,9 +186,8 @@ export function fieldFootmark(T, scene, target) {
       }`,
     fragmentShader: `varying vec2 fieldUV;
       uniform vec2 heading; uniform float time,accent,pixelRatio;
-      #ifndef TARGET_BRACKETS
       uniform vec4 keepout[8];
-      #endif
+      uniform float mode,approach,wind,strike;
       float ribbon(float radius,float centre,float halfWidth,float aa){
         return 1.-smoothstep(halfWidth-aa,halfWidth+aa,abs(radius-centre));
       }
@@ -186,13 +197,27 @@ export function fieldFootmark(T, scene, target) {
         float angle=atan(side,forward);
         vec3 emitted=vec3(0.);
         #ifdef TARGET_BRACKETS
-          float sector=abs(fract(atan(p.y,p.x)/1.5707963+.5)-.5);
-          float arc=1.-smoothstep(.23,.29,sector);
-          float back=ribbon(r,.81,.070,aa)*arc;
-          float metal=ribbon(r,.81,.036,aa)*arc;
-          vec3 tint=mix(vec3(.99,.50,.29),vec3(.48,.94,.88),accent);
-          vec3 col=mix(vec3(.21,.13,.11),tint,metal);
-          float opacity=max(back*.85,metal);
+          // Four separated clasps frame the target. An automatic suggestion is an open, dotted rail.
+          float theta=atan(p.y,p.x);
+          float sector=abs(fract(theta/1.5707963+.5)-.5);
+          float centre=.75+.115*approach-.032*wind;
+          float end=.17+.10*wind,gate=1.-smoothstep(end,end+.030,sector);
+          float rail=ribbon(r,centre,.044,aa)*gate;
+          float inset=ribbon(r,centre-.064,.014,aa)*(1.-smoothstep(.13,.28,sector));
+          float facet=ribbon(r,centre+.021,.012,aa)*gate;
+          float nose=abs(r-(centre-.115))/.078+sector/.067;
+          float point=1.-smoothstep(.80,1.13,nose);
+          float dotted=ribbon(r,.79,.022,aa)*smoothstep(.20,.67,cos(theta*12.));
+          float locked=step(.5,mode);
+          vec3 red=mix(vec3(.89,.34,.22),vec3(1.,.78,.43),.35+.38*cos(theta-.7));
+          vec3 tint=mix(red,vec3(.46,.87,.79),accent);
+          vec3 col=mix(vec3(.71,.76,.73),tint,locked);
+          col=mix(col,vec3(1.,.93,.73),max(facet,.65*point)+strike*.24);
+          float soft=(1.-smoothstep(.04,.145,abs(r-centre)))*gate;
+          float opacity=mix(dotted*.61,max(rail*.97,max(inset*.84,point))+.11*soft,locked);
+          float echo=ribbon(r,.71+.25*(1.-strike),.019,aa)*strike;
+          opacity=max(opacity,echo*.96);col=mix(col,vec3(1.,.98,.86),echo);
+          emitted=tint*(soft*.055*locked+echo*.10);
         #else
           // Soft light on the ground, an enamel body, and a small bright lip.
           // The forward spear and the inner indexed marks remain readable without a dark outline.
@@ -218,6 +243,8 @@ export function fieldFootmark(T, scene, target) {
           col=mix(col,mix(vec3(.74,.72,.49),vec3(.99,.93,.70),spine+.14*accent),tip);
           float opacity=max(max(rim*.95,edge),max(inner*.9,scale*.79));
           opacity=max(opacity,max(broad*.07+haze*.045,max(tip*.97,tipHalo*.23)));
+          emitted=vec3(.022,.055,.047)*(broad*.44+edge*.40+tipHalo*.16);
+        #endif
           float clearance=10000.;
           for(int i=0;i<8;i++){
             vec4 oval=keepout[i];
@@ -228,8 +255,7 @@ export function fieldFootmark(T, scene, target) {
           float exposed=smoothstep(3.2,5.6,gapToActor);
           float lit=exposed*mix(.67,1.,smoothstep(5.,12.,gapToActor));
           opacity*=lit;
-          emitted=vec3(.022,.055,.047)*(broad*.44+edge*.40+tipHalo*.16)*lit;
-        #endif
+          emitted*=lit;
         if(opacity<.015)discard;
         gl_FragColor=vec4(col*opacity+emitted,opacity);
       }`,
@@ -243,7 +269,17 @@ export function fieldFootmark(T, scene, target) {
   const mesh=new T.Mesh(geometry,material);
   mesh.visible=false;mesh.renderOrder=-4;mesh.frustumCulled=false;
   mesh.name=target?'点名四角铜扣':'玩家足下指向罗盘';
-  let lastX=NaN,lastZ=NaN,lastScale=NaN;
+  let lastX=NaN,lastZ=NaN,lastScale=NaN,previousId=null,engagedAt=-1,previousTime=-1,previousMode=0;
+  if(target)mesh.userData.track=(unit,player,mode,now)=>{
+    if(!unit){previousId=null;previousMode=0;return;}
+    if(unit.id!==previousId||now<previousTime||mode>previousMode)engagedAt=now;
+    previousId=unit.id;previousTime=now;previousMode=mode;
+    const a=player.action,elapsed=now-(unit.lastImpactTime??-Infinity);
+    uniforms.mode.value=mode;uniforms.accent.value=Number(unit.team===player.team);
+    uniforms.approach.value=Math.exp(-12*Math.max(0,now-engagedAt));
+    uniforms.wind.value=a?.target===unit.id&&a.phase==="windup"?Math.min(1,a.elapsed/Math.max(.001,a.windup)):0;
+    uniforms.strike.value=unit.impactOrigin===player.id&&elapsed>=0?Math.max(0,1-elapsed/.22):0;
+  };
   mesh.userData.place=(x,z,radius,surface)=>{
     if(x===lastX&&z===lastZ&&radius===lastScale)return;
     lastX=x;lastZ=z;lastScale=radius;mesh.position.set(x,0,z);mesh.scale.set(radius,1,radius);
@@ -292,7 +328,7 @@ export function fieldFootmark(T, scene, target) {
     return box.right>0&&box.left<canvas.clientWidth&&box.bottom>0&&box.top<canvas.clientHeight;
   };
   mesh.userData.shieldPose=(rig,cat,camera,canvas)=>{
-    if(target||!rig)return null;
+    if(!rig){for(const oval of keepout)oval.set(-10000,-10000,1,1);return null;}
     const w=canvas.width,h=canvas.height;uniforms.pixelRatio.value=w/Math.max(1,canvas.clientWidth);
     rig.g.updateWorldMatrix(true,true);
     function oval(i,node,x,y,z,rx,ry,rz){projectedOval(keepout[i],node,x,y,z,rx,ry,rz,camera,w,h);}

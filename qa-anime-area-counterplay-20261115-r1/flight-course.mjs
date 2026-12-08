@@ -19,40 +19,109 @@ export function shotCourse(out,shot,target,floor,socket){
   return out;
 }
 
-// Four-sided tapered ribbons stay legible from the follow camera, watch camera and in portrait.
-export function airTrails(T,scene){
-  const cap=64,steps=6,sides=4,verts=cap*(steps+1)*sides;
-  const positions=new T.BufferAttribute(new Float32Array(verts*3),3).setUsage(T.DynamicDrawUsage);
-  const pigment=new T.BufferAttribute(new Float32Array(verts*4),4).setUsage(T.DynamicDrawUsage),index=[];
-  for(let s=0;s<cap;s++)for(let j=0;j<steps;j++)for(let k=0;k<sides;k++){
-    const a=(s*(steps+1)+j)*sides+k,b=(s*(steps+1)+j)*sides+(k+1)%sides;index.push(a,b,a+4,b,b+4,a+4);
+// Fixed-distance samples keep a moving target's turn in the wake. Repeated render
+// calls at one simulation instant leave the path unchanged. Each live shot owns one ring.
+export class FlightHistory {
+  constructor(spacing=.19,capacity=18){
+    this.spacing=spacing;this.capacity=capacity;this.xyz=new Float32Array(capacity*3);
+    this.count=0;this.last=0;this.carry=0;this.length=0;
   }
-  const geometry=new T.BufferGeometry();geometry.setAttribute("position",positions);geometry.setAttribute("trailDye",pigment);geometry.setIndex(index);
-  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,forceSinglePass:true,side:T.DoubleSide,
-    vertexShader:'attribute vec4 trailDye;varying vec4 dye;void main(){dye=trailDye;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'varying vec4 dye;void main(){gl_FragColor=dye;}'});
-  const mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;mesh.renderOrder=3;mesh.visible=false;scene.add(mesh);
-  let used=0;const colour=new T.Color();
-  return {begin(){used=0;},add(p,kind,hex){
-    if(used>=cap)return;
-    const arrow=kind==="bolt",cart=kind==="shell",tower=kind==="tower";
-    const tail=Math.min(arrow?.90:cart?1.67:tower?1.75:1.32,p.travel*.92);
-    if(tail<.075)return;
-    colour.setHex(arrow?0xd9e4cc:cart?0xf6b87a:hex,T.LinearSRGBColorSpace);
-    const r=arrow?.023:cart?.135:tower?.082:.094,alpha=arrow?.34:cart?.52:.73;
-    const base=used++*(steps+1)*sides;
+  append(x,y,z){
+    this.last=this.count?(this.last+1)%this.capacity:0;
+    const i=3*this.last;this.xyz[i]=x;this.xyz[i+1]=y;this.xyz[i+2]=z;
+    this.count=Math.min(this.count+1,this.capacity);
+  }
+  record(x,y,z){
+    const dx=x-this.x,dy=y-this.y,dz=z-this.z,step=Math.hypot(dx,dy,dz);
+    if(!this.count||step>3.45){
+      this.count=0;this.length=this.carry=0;this.append(x,y,z);
+    }else if(step>.00001){
+      for(let at=this.spacing-this.carry;at<=step+1e-8;at+=this.spacing){
+        const f=Math.min(1,at/step);this.append(this.x+dx*f,this.y+dy*f,this.z+dz*f);
+      }
+      this.carry=(this.carry+step+1e-8)%this.spacing;
+      this.length=Math.min(this.carry+(this.count-1)*this.spacing,this.length+step);
+    }
+    this.x=x;this.y=y;this.z=z;
+  }
+  read(distance,out){
+    const d=Math.min(this.length,Math.max(0,distance)),xyz=this.xyz;
+    let x=this.x,y=this.y,z=this.z,index=this.last,t;
+    if(d<=this.carry){t=this.carry>.00001?d/this.carry:0;}
+    else{
+      const sections=(d-this.carry)/this.spacing;
+      index=(this.last-Math.floor(sections)+this.capacity)%this.capacity;
+      const i=index*3;x=xyz[i];y=xyz[i+1];z=xyz[i+2];t=sections-Math.floor(sections);
+      index=(index+this.capacity-1)%this.capacity;
+    }
+    const i=index*3;out[0]=x+(xyz[i]-x)*t;out[1]=y+(xyz[i+1]-y)*t;out[2]=z+(xyz[i+2]-z)*t;
+    return out;
+  }
+}
+
+const trailProfiles={
+  bolt:{id:0,length:1.20,width:.059},shell:{id:1,length:2.16,width:.172},
+  tower:{id:2,length:2.48,width:.169},orb:{id:3,length:1.86,width:.144},
+  football:{id:4,length:1.45,width:.165}
+};
+export function airTrails(T,scene){
+  const cap=64,steps=10,row=(steps+1)*2,verts=cap*row;
+  function attr(size){return new T.BufferAttribute(new Float32Array(verts*size),size).setUsage(T.DynamicDrawUsage);}
+  const position=attr(3),tangent=attr(3),shape=attr(4),dye=attr(3),index=[];
+  for(let s=0;s<cap;s++)for(let j=0;j<steps;j++){
+    const a=s*row+j*2;index.push(a,a+1,a+2,a+1,a+3,a+2);
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute("position",position);geo.setAttribute("direction",tangent);
+  geo.setAttribute("profile",shape);geo.setAttribute("ink",dye);geo.setIndex(index);
+  const mat=new T.ShaderMaterial({transparent:true,premultipliedAlpha:true,depthWrite:false,forceSinglePass:true,side:T.DoubleSide,toneMapped:false,
+    vertexShader:`attribute vec3 direction,ink;attribute vec4 profile;varying vec3 colour;varying vec4 shape;
+      void main(){
+        vec4 mv=modelViewMatrix*vec4(position,1.);vec3 d=mat3(modelViewMatrix)*direction;
+        vec2 axis=d.xy*max(.1,-mv.z)+mv.xy*d.z;
+        vec2 side=length(axis)>.0001?normalize(vec2(-axis.y,axis.x)):vec2(1.,0.);
+        mv.xy+=side*(profile.x*profile.z);gl_Position=projectionMatrix*mv;
+        shape=profile;colour=ink;
+      }`,
+    fragmentShader:`varying vec3 colour;varying vec4 shape;void main(){
+      float x=abs(shape.x),u=shape.y,kind=shape.w,aa=max(.03,fwidth(x)*.72);
+      float core=1.-smoothstep(.08-aa,.22+aa,x),body=1.-smoothstep(.15,1.,x);
+      float fade=(1.-u)*(1.-smoothstep(.82,1.,u));vec3 hue=colour;float alpha=0.;
+      if(kind<.5){
+        alpha=(.63*core+.23*body)*fade;hue=mix(colour,vec3(.99,.96,.80),core*.65);
+      }else if(kind<1.5){
+        float swell=.72+.28*cos(20.*u+shape.x*2.2);
+        alpha=fade*(body*swell*.61+core*.35*(1.-u));hue=mix(vec3(1.,.73,.35),vec3(.44,.50,.55),smoothstep(.10,.72,u));
+      }else if(kind<2.5){
+        float rail=1.-smoothstep(.065,.19+aa,abs(x-.53));alpha=fade*(.88*core+.49*rail+.17*body);
+        hue=mix(colour,vec3(1.,.98,.87),core*.88);
+      }else if(kind<3.5){
+        float thread=1.-smoothstep(.07,.24+aa,abs(shape.x-.51*sin(u*15.)));
+        alpha=fade*(.71*core+.54*thread+.19*body);hue=mix(colour,vec3(.94,.99,1.),core*.82);
+      }else{
+        float bands=pow(.5+.5*cos(19.*u+shape.x*shape.x*3.8),4.);
+        alpha=fade*(bands*body*.69+core*.11);hue=vec3(.91,.88,.73);
+      }
+      alpha=clamp(alpha,0.,.97);if(alpha<.012)discard;gl_FragColor=vec4(hue*alpha,alpha);
+    }`});
+  const mesh=new T.Mesh(geo,mat);mesh.name="真实飞行轨迹";mesh.frustumCulled=false;mesh.renderOrder=3;mesh.visible=false;scene.add(mesh);
+  const samples=new Float32Array((steps+1)*3),point=[0,0,0],colour=new T.Color();let used=0;
+  return {begin(){used=0;},add(history,kind,hex){
+    const style=trailProfiles[kind],length=Math.min(style.length,history.length);
+    if(used===cap||length<.055)return;
+    colour.setHex(kind==="bolt"?0xf5db9f:hex,T.LinearSRGBColorSpace);
+    const base=used++*row;
+    for(let j=0;j<=steps;j++){history.read(length*j/steps,point);samples.set(point,j*3);}
     for(let j=0;j<=steps;j++){
-      const f=j/steps,d=f*tail,rad=r*(1-f*.93)*(j===0?.7:1);
-      const y=p.y-Math.tan(p.pitch)*d-4*p.arc*d*d/(p.span*p.span);
-      for(let k=0;k<sides;k++){
-        const across=[1,0,-1,0][k]*rad,lift=[0,1,0,-1][k]*rad;
-        const v=base+j*sides+k;
-        positions.setXYZ(v,p.x-p.dx*d+p.dz*across,y+lift,p.z-p.dz*d-p.dx*across);
-        pigment.setXYZW(v,colour.r,colour.g,colour.b,alpha*(1-f)**1.6*(k===1?.95:.68));
+      const p=j*3,a=Math.max(0,p-3),b=Math.min(steps*3,p+3),u=j/steps;
+      const width=style.width*(kind==="shell"?.54+.76*u:kind==="football"?.74+.20*u:1-.56*u);
+      for(let side=0;side<2;side++){
+        const v=base+j*2+side;
+        position.setXYZ(v,samples[p],samples[p+1],samples[p+2]);
+        tangent.setXYZ(v,samples[a]-samples[b],samples[a+1]-samples[b+1],samples[a+2]-samples[b+2]);
+        shape.setXYZW(v,side*2-1,u,width,style.id);dye.setXYZ(v,colour.r,colour.g,colour.b);
       }
     }
-  },end(){
-    mesh.visible=used>0;geometry.setDrawRange(0,used*steps*sides*6);
-    if(used)for(const a of [positions,pigment]){a.clearUpdateRanges();a.addUpdateRange(0,used*(steps+1)*sides*a.itemSize);a.needsUpdate=true;}
-  },dispose(){geometry.dispose();material.dispose();mesh.removeFromParent();}};
+  },end(){mesh.visible=used>0;geo.setDrawRange(0,used*steps*6);
+    if(used)for(const a of [position,tangent,shape,dye]){a.clearUpdateRanges();a.addUpdateRange(0,used*row*a.itemSize);a.needsUpdate=true;}
+  },dispose(){mesh.removeFromParent();mat.dispose();geo.dispose();}};
 }

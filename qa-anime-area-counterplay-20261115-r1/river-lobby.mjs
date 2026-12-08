@@ -1,16 +1,18 @@
+import {selectionHall} from "./selection-hall.mjs?v=orrery1";
 import {primeGallery} from "./gallery-catalog.mjs?v=prismcourt1";
 import {livingRoster} from "./living-roster.mjs?v=passage1";
 import {skillGuide} from "./skill-guide.mjs?v=eavespass1";
-import {supportDraft} from "./summoner-controls.mjs?v=stagecraft1";
+import {supportDraft} from "./summoner-controls.mjs?v=orrery1";
 import {draftScore} from "./draft-score.mjs?v=prismcourt1";
-import {skillIcon} from "./skill-icon.mjs?v=overture3";
-import {observatorySky} from "./observatory-sky.mjs?v=tidefall1";
+import {skillIcon} from "./skill-icon.mjs?v=orrery1";
+import {observatorySky} from "./observatory-sky.mjs?v=orrery1";
 import {heroDefinitions} from "./hero-codex.mjs?v=tidefall1";
 import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=laserloom1",import.meta.url);
+const hall=selectionHall(document.getElementById("menu"));
+const runtime = new URL("./game.min.js?v=orrery1",import.meta.url);
 let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 
@@ -29,15 +31,16 @@ function choose(event) {
   const button = event.target.closest("[data-hero]");
   if (opening || !button || !choices.contains(button)) return;
   const next=Number(button.dataset.hero);
-  if(next===selected&&stage.classList.contains("studio-ready"))return;
-  selected=next;
+  if(next===selected){if(!stage.classList.contains("studio-ready"))showHero();return;}
+  selected=next;gestureTicket++;hall.sound(next);
   const card=button.getBoundingClientRect(),rail=choices.getBoundingClientRect();
   if(card.left<rail.left||card.right>rail.right)choices.scrollLeft+=(card.left+card.right-rail.left-rail.right)/2;
+  if(card.top<rail.top||card.bottom>rail.bottom)choices.scrollTop+=(card.top+card.bottom-rail.top-rail.bottom)/2;
   for (const other of choices.querySelectorAll("[data-hero]")) {
     other.classList.toggle("selected", other === button);
     other.setAttribute("aria-pressed", String(other === button));
   }
-  showHero();
+  openingLabels(button);showHero();
 }
 
 // Keep Tab and assistive technology in the hero picker until the match owns the screen.
@@ -113,7 +116,7 @@ function unlockAudio() {
 
 async function enter() {
   if (opening) return;
-  music.leave();opening = true; start.disabled = true; start.setAttribute("aria-busy","true");
+  music.leave();hall.hush();opening = true; start.disabled = true; start.setAttribute("aria-busy","true");
   const label = start.textContent;
   start.textContent = "正在进入战场…";
   const audio = pendingAudio = boot.audio||unlockAudio();boot.audio=null;
@@ -160,7 +163,7 @@ function updateGear(id){
 let activeSkill=0;
 function showSkill(id,slot){
  const guide=skillGuide(id,slot);
- activeSkill=slot;
+ activeSkill=slot;hall.skill(guide);
  document.getElementById("draft-detail-name").textContent=guide.name+"　·　"+guide.type;
  document.getElementById("draft-timing").textContent=guide.unlock+"　·　基础冷却 "+guide.cooldown+" 秒　·　起手 "+guide.windup+" 秒";
  document.getElementById("draft-explain").textContent=guide.summary;
@@ -188,20 +191,22 @@ function openingLabels(button){
     control.addEventListener("click",async()=>{if(opening)return;const ticket=++gestureTicket;showSkill(id,slot);try{const battle=await getEngine();if(selected===id&&!opening){await battle.showLobbyHero(id);if(ticket===gestureTicket&&selected===id&&!opening&&activeSkill===slot)battle.rehearseHero(slot);}}catch{if(selected===id&&!opening)previewFailed();}});
     kitBox.append(control);
     const note=document.createElement("button");note.type="button";note.dataset.slot=slot;note.textContent=label.trim();
+    const medal=document.createElement("i");medal.className="guide-medallion";medal.setAttribute("aria-hidden","true");skillIcon(medal,id,slot);note.prepend(medal);
     note.addEventListener("click",()=>showSkill(id,slot));planSkills.append(note);
   });
   showSkill(id,0);updateGear(id);
-  const hero=heroDefinitions[id];
+  const hero=heroDefinitions[id];hall.pick(button,hero);
   for(const key of ["hp","damage","range"])document.getElementById("draft-"+key).textContent=String(hero[key]);
   document.getElementById("draft-play").textContent=tactics[id];
   document.getElementById("plan-play").textContent=tactics[id];
   paintSeal(id);lightRoster(id);atmosphere.select(id);
   if(stage.dataset.hero!==String(id)||!stage.classList.contains("studio-ready")){
+    delete stage.dataset.rehearsalPhase;delete stage.dataset.renderedHero;
+    const result=stage.querySelector(".rehearsal-result");if(result){result.hidden=true;result.textContent="";}
     stage.dataset.hero=String(id);stage.tabIndex=-1;stage.setAttribute("aria-label","英雄预览");stage.classList.remove("studio-ready");stage.setAttribute("aria-busy","true");
     previewStatus.textContent="正在载入英雄模型…";
   }
 }
-choices.addEventListener("click",event=>{if(!opening)openingLabels(event.target.closest("[data-hero]"));});
 const boot={};
 document.dispatchEvent(new CustomEvent("crossroads-foyer-ready",{detail:boot}));
 const firstChoice=choices.querySelector("[aria-pressed=true]");

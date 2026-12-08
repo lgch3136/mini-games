@@ -92,8 +92,8 @@
   width: clamp(59px,5.25vw,85px); min-height: 44px; padding: 3px 2px; border: 0;
   background: none; color: #e9e2d5; font: 500 clamp(10px,.96vw,14px)/1.28 system-ui;
 }
-.rehearse .skill-seal { display: block; position: relative; width: clamp(39px,3.7vw,58px); aspect-ratio: 1; background-image: url("./assets/canyon-glyphs.webp"); background-size: 400% 400%; border: 1px solid #ddca966e; border-radius: 10px; box-shadow: 0 2px 8px #0b122880,inset 0 0 0 2px #13233575; }
-.rehearse .guest-glyph { background-image: url("./assets/guest-skills.webp"); background-size: 400% 200%; }
+.rehearse .skill-seal { display: block; position: relative; width: clamp(39px,3.7vw,58px); aspect-ratio: 1; background-image:var(--skill-atlas); background-size:400% 700%; border: 1px solid #ddca966e; border-radius: 10px; box-shadow: 0 2px 8px #0b122880,inset 0 0 0 2px #13233575; }
+
 .rehearse kbd { position: absolute; inset: auto -3px -2px auto; width: auto; height: auto; padding: 1px 3px; background: #182336; color: var(--gold); border: 1px solid #d7bf877a; border-radius: 3px; font: 10px/1.1 ui-monospace,monospace; }
 .rehearse:is(:hover,[aria-pressed="true"]) .skill-seal { border-color: var(--hero-tint); box-shadow: 0 0 0 2px #182336,0 0 0 3px #cfbf946e; }
 .lens-controls { position: absolute; z-index: 3; right: max(var(--gutter),env(safe-area-inset-right)); bottom: 13px; display: flex; gap: 15px; align-items: center; pointer-events: none; }
@@ -318,3 +318,78 @@ body:has(#menu:not(.hidden)) #field-support,body:has(#end:not(.hidden)) #field-s
 
 .rehearsal-result {position:absolute;bottom:9%;left:var(--pivot,65%);transform:translateX(-50%);z-index:4;pointer-events:none;color:#fff5de;background:linear-gradient(90deg,transparent,#152238ed 22%,#152238ed 78%,transparent);padding:.22em 1.45em;font:600 clamp(10px,1vw,14px)/1.4 system-ui;letter-spacing:.15em;text-shadow:0 1px 2px #0b1325}
 .rehearsal-result[hidden]{display:none}
+
+/* The roster, the figure and the loadout have independent space at every aspect ratio. */
+#menu .foyer {grid-template-areas:"head" "stage" "cast" "dock";grid-template-rows:auto minmax(0,1fr) auto auto;background:#0c1728;}
+.foyer-header{grid-area:head;background:linear-gradient(100deg,#111d2e,#152638 72%,#142333);border-color:#887c655c;}
+.foyer-showcase{grid-area:stage;--pivot:66.6%;}
+.foyer-cast{grid-area:cast;box-sizing:border-box;padding:4px var(--gutter);background:linear-gradient(110deg,#111f30,#1a2b39);border-top:1px solid #af9a6e55;justify-content:center;}
+.foyer-dock{grid-area:dock;background:linear-gradient(105deg,#142333,#101e30);border-color:#897e665e;}
+.foyer-actions{width:100%;}#menu #start{margin-left:auto;position:relative;overflow:hidden;min-width:clamp(150px,21vw,320px);color:#2b231c;border-radius:2px 12px 2px 2px;border:1px solid #f5da9f;background:linear-gradient(107deg,#d5ae72,#f5dfab 42%,#d6b478);box-shadow:inset 0 0 0 3px #c79f6555,inset 0 0 0 4px #f8e6bc55;}
+#menu #start span{display:inline-block;transition:transform .18s;}#menu #start:hover span{transform:translateX(4px);}
+#menu #draft-prepare{display:grid;align-content:center;justify-items:start;gap:3px;text-align:left;padding:3px 14px;border:0;border-left:1px solid #a595794e;border-radius:0;}
+#prepared-choice{font:500 11px/1.25 system-ui;color:#aeb9c7;}
+#draft-stage .observatory{background:radial-gradient(ellipse at 67% 40%,#65818a,#263c50 45%,#101c2d 85%);}
+.observatory .sky-silk{display:none}.observatory .sky-mist{inset:0;width:100%;height:100%;z-index:1;background:radial-gradient(ellipse 25% 39% at var(--pivot) 44%,color-mix(in srgb,var(--hero-tint) 16%,transparent),transparent 90%);opacity:.68;animation:hall-air 12s ease-in-out infinite alternate;}.observatory .sky-stars{z-index:2;}
+@keyframes hall-air{to{opacity:.29}}
+.foyer-showcase::after{background:linear-gradient(90deg,#0b1729ee 0%,#0b1829d6 13%,#0d1c3085 31%,transparent 50%),linear-gradient(0deg,#101c2c49,transparent 12%);}
+#draft-standin{display:block;position:absolute;left:var(--pivot);top:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);object-fit:contain;}
+.draft-insignia,#menu.court-running #draft-prelude::after{display:none;}
+#draft-status{top:auto;bottom:5%;padding:4px 12px;background:#0b192bc9;border:1px solid #ab96704f;border-radius:20px;letter-spacing:.06em;}
+#draft-stage:not(.studio-ready) .rehearsal-result{display:none;}
+#menu #choices button{position:relative;isolation:isolate;border-radius:2px;border:1px solid #7e889950;color:#c6d0da;background:linear-gradient(145deg,#394557,#172636);box-shadow:inset 0 0 0 1px #0d1727;}
+#menu #choices .roster-window{border:0;border-radius:0;}
+#menu #choices button b{color:inherit;background:linear-gradient(90deg,#152233,#243243,#172536);font-weight:550;letter-spacing:.025em;}
+#menu #choices button.selected{color:#ffebbd;border-color:#d1b27c;box-shadow:0 0 0 1px #06111f,0 1px 9px #08111f88;}
+#menu #choices button.selected b{color:#fff0ca;background:linear-gradient(100deg,#4c463b,#555042 46%,#343b3d);}
+#menu #choices button.selected::before{content:"";pointer-events:none;position:absolute;z-index:3;inset:1px;--ink:#ffdda3;
+ background:linear-gradient(var(--ink),var(--ink)) left top/12px 2px,linear-gradient(var(--ink),var(--ink)) left top/2px 12px,linear-gradient(var(--ink),var(--ink)) right bottom/12px 2px,linear-gradient(var(--ink),var(--ink)) right bottom/2px 12px;background-repeat:no-repeat;}
+#menu #choices button.selected::after{content:"";position:absolute;z-index:3;right:3px;top:3px;width:14px;height:14px;clip-path:polygon(0 0,100% 0,100% 100%);background:linear-gradient(45deg,#b68449,#ffebbe);}
+#menu #choices button:focus-visible{outline:2px solid #f6fffc;outline-offset:-4px;}
+#menu.court-running #choices button.selected::before{animation:hall-lock .32s cubic-bezier(.2,.75,.3,1) both;}
+@keyframes hall-lock{from{inset:7px;opacity:.45}to{inset:1px;opacity:1}}
+.hall-stats{display:flex;gap:0;margin:clamp(9px,1.7vh,18px) 0 0;}
+.hall-stats div{display:flex;flex-direction:column;gap:3px;min-width:64px;padding:0 17px 0 0;}.hall-stats div+div{padding-left:17px;border-left:1px solid #c6b38554;}
+.hall-stats dt{font:500 11px/1.3 system-ui;color:#a7b9c6;letter-spacing:.12em;}.hall-stats dd{margin:0;color:#f2dcb0;font:600 19px/1.2 Georgia,"Songti SC",serif;font-variant-numeric:tabular-nums;}
+.skill-preview{border-top:1px solid #a18c695a;padding-top:4px;margin-top:clamp(12px,2.8dvh,31px);width:min(100%,365px);}
+#draft-kit{justify-content:flex-start;gap:clamp(8px,1.2vw,20px);}
+#menu .rehearse{color:#c0c8d1;}#menu .rehearse[aria-pressed=true]{color:#f9e1af;}
+#menu .rehearse .skill-seal{border-radius:50%;border:1px solid #a29578;box-shadow:0 0 0 2px #132333,0 0 0 3px #64717b81;}
+#menu .rehearse[aria-pressed=true] .skill-seal{border-color:#fff0c6;box-shadow:0 0 0 2px #1d3343,0 0 0 3px var(--hero-tint),0 0 12px color-mix(in srgb,var(--hero-tint) 23%,transparent);}
+#hall-ability{margin:10px 0 0;color:#efd5a5;font:570 12px/1.35 system-ui;}
+#skill-caption{margin-top:4px;}#menu #open-skill-guide{color:#eed5a9;}
+@media(min-width:960px) and (min-height:560px){
+ #menu .foyer{grid-template-areas:"head head" "cast stage" "dock dock";grid-template-columns:clamp(83px,8.6vw,126px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;}
+ #menu .foyer-cast{padding:6px clamp(5px,.8vw,13px);min-height:0;align-self:stretch;align-items:stretch;border:0;border-right:1px solid #b7a67956;background:linear-gradient(90deg,#112031,#1c2b3d 80%,#132031);}
+ .foyer-cast .cast-step{display:none;}
+ #menu #choices{flex:1;min-height:0;padding:2px;align-items:stretch;justify-content:safe center;flex-flow:column nowrap;gap:clamp(3px,.75dvh,10px);overflow:hidden auto;scroll-snap-type:y proximity;}
+ #menu #choices button{box-sizing:border-box;flex:0 1 auto;width:100%;min-width:0;max-width:none;min-height:48px;height:clamp(50px,9.2dvh,87px);}
+ #menu #choices .roster-window{flex:1;min-height:0;aspect-ratio:auto;}#menu #choices .roster-window i,#menu #choices .living-face{object-position:50% 24%;}
+ #menu #choices b{flex:0 0 auto;font-size:clamp(10px,.88vw,13px);padding:3px 0;}
+ .foyer-bio{left:clamp(24px,3.65vw,76px);width:35%;}.foyer-dock{padding-block:9px;}
+ .foyer-heading h2{font-size:clamp(20px,1.8vw,31px);}
+}
+@media(min-width:721px) and (max-height:559px),(min-width:721px) and (max-width:959px){
+ #menu .foyer{grid-template-areas:"head head" "stage stage" "cast dock";grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;}
+ #menu .foyer-cast{padding:2px 3px;}#menu .foyer-dock{padding:3px 7px;border-left:1px solid #77838b50;}
+ #menu .foyer-actions{gap:4px;}#menu #draft-prepare{padding:3px 7px;}#prepared-choice{display:none;}#menu #start{min-width:114px;}
+ #menu #choices button{min-height:44px;flex-basis:54px;}#menu #choices .roster-window{aspect-ratio:1.6;}
+ .foyer-bio{top:49%;width:39%}.hall-stats{margin:5px 0;gap:10px;}.hall-stats div,.hall-stats div+div{min-width:0;padding:0;border:0;flex-direction:row;align-items:baseline;gap:5px;}.hall-stats dt,.hall-stats dd{font:500 11px/1.2 system-ui;}#hall-ability{margin:4px 0 0;font-size:10px;}
+}
+@media(max-width:720px) and (orientation:portrait){
+ .foyer-showcase{--pivot:50%;}.foyer-showcase .hall-stats{display:none;}.foyer-cast{padding:3px 4px;}.foyer-actions{padding-inline:0;}
+ #menu #start{min-width:0;width:100%;font-size:16px;min-height:46px;}
+ #menu #draft-prepare{align-items:center;justify-items:center;padding:3px 1px;font-size:12px;border:0;}#prepared-choice{display:none;}
+ .skill-preview{margin:0;width:auto;max-width:none;padding:4px 12px;box-sizing:border-box;display:grid;grid-template-columns:71px 1fr;gap:0 7px;background:linear-gradient(100deg,#19283a,#132134);}
+ .rehearsal-bar{grid-area:1/1/3/2;align-self:center;}#draft-kit{grid-area:1/2;justify-content:space-around;}#hall-ability{grid-area:2/2;font-size:10px;margin:4px 0 0;text-align:center;color:#dccaab;}
+ .hero-caption{padding-top:15px;}#menu #choices button{flex-basis:58px;min-height:46px;}#menu #choices .roster-window{aspect-ratio:1.36;}
+}
+@media(max-height:400px) and (orientation:landscape){#draft-play{display:none;}.skill-preview{margin-top:4px;}#menu #open-skill-guide{min-height:35px;}}
+@media(prefers-reduced-motion:reduce){#menu *,#menu *::before,#menu *::after{scroll-behavior:auto;}.observatory .sky-mist,#menu #choices button.selected::before{animation:none;}}
+
+
+:root{--skill-atlas:url("./assets/hall-abilities.webp");}
+#plan-abilities button{display:flex;flex-flow:column;align-items:center;justify-content:center;gap:5px;}
+#plan-abilities .guide-medallion{width:36px;height:36px;border:1px solid #b7a680;border-radius:50%;background-image:var(--skill-atlas);background-size:400% 700%;}
+#plan-abilities [aria-pressed="true"] .guide-medallion{box-shadow:0 0 0 2px #30404f,0 0 0 3px #edd2a6;}
+#bottom .skills button.can-study .ability-art{filter:saturate(.75) brightness(.77);}

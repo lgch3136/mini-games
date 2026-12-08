@@ -1,5 +1,5 @@
 import {guestFlights,footballGeometry} from "./guest-props.mjs?v=overture3";
-import {shotCourse,airTrails} from "./flight-course.mjs?v=canyon-shaft1";
+import {shotCourse,airTrails,FlightHistory} from "./flight-course.mjs?v=orrery1";
 import {spellTint} from "./surface-impact.mjs?v=laserloom1";
 // Directional bolts, cart shells and hero shots follow the same live simulation positions.
 // Each shape occupies at most one instanced draw regardless of the size of the wave.
@@ -97,10 +97,10 @@ export function fieldProjectiles(T,scene,floor,applyLight){
       if(shot.kind==="ki")continue;
       const visual=shot.visual,form=visual?.formation;
       const kind=visual?.sourceKind==="hero"&&visual.hero===5?"football":visual?.muzzleHeight!=null&&visual.sourceKind==="tower"?"tower":form==="ranged"?"bolt":form==="siege"?"shell":"orb";
-      if(!visual)continue;
+      if(!visual||shot.delay>0)continue;
       let origin=origins.get(shot.id);
       if(!origin){
-        origin={stamp:serial,socket:null};
+        origin={stamp:serial,socket:null,history:new FlightHistory()};
         if(visual.sourceKind==="hero"){
           const socket=muzzleOf?.(shot.source);
           if(socket){socket.getWorldPosition(hand);if(Math.hypot(hand.x-visual.fromX,hand.z-visual.fromZ)<2.6)origin.socket=hand.clone();}
@@ -110,11 +110,14 @@ export function fieldProjectiles(T,scene,floor,applyLight){
       origin.stamp=serial;
       shotCourse(path,shot,units.find(u=>u.id===shot.target&&!u.sceneryOnly),floor,origin.socket);
       bounds.center.set(path.x,path.y,path.z);
-      if(frustum&&!frustum.intersectsSphere(bounds))continue;
+      if(frustum&&!frustum.intersectsSphere(bounds)){origin.history.count=0;continue;}
       const b=group(kind),slot=b.used++,hex=kind==="football"?0xffffff:kind==="orb"?shot.color:kind==="tower"?(shot.team?0xffae90:0x8cf0da):shot.team?0xffd2be:0xe2f7e8;
       pose.makeRotationFromEuler(rotation.set(kind==="football"?-path.pitch-path.travel*4.1:-path.pitch,path.yaw,0,"YXZ")).setPosition(path.x,path.y,path.z);
       b.mesh.setMatrixAt(slot,pose);b.mesh.setColorAt(slot,tint.set(hex??0xece6d5));
-      trails.add(path,kind,tint.getHex());
+      if(!visual.unknownOrigin&&!visual.sceneryOnly){
+        origin.history.record(path.x,path.y,path.z);
+        trails.add(origin.history,kind,tint.getHex());
+      }
       if(kind!=="bolt"){
         origin.x=path.x;origin.y=path.y;origin.z=path.z;origin.kind=kind;
         origin.yaw=path.yaw;origin.pitch=path.pitch;origin.travel=path.travel;
@@ -289,19 +292,21 @@ export function contactSparks(T,scene,floor){
       if(e.type!=="hit"&&e.type!=="death")continue;
       const death=e.type==="death",skill=e.sourceKind==="hero"&&(e.skillIndex??e.skill)>=0;
       const blocked=!death&&e.damage===0;
-      if(!death&&!skill&&!blocked&&e.targetKind==="minion"&&(e.id%3))continue;
+      if(!death&&!skill&&!blocked&&e.source!==view.playerId&&e.targetKind==="minion"&&(e.id%3))continue;
       const x=e.targetX??e.x,z=e.targetZ??e.z;if(!Number.isFinite(x+z))continue;
       const ox=(e.fromX??x)-x,oz=(e.fromZ??z)-z,n=Math.hypot(ox,oz);
       const dx=!e.unknownOrigin&&n>.02?ox/n:0,dz=!e.unknownOrigin&&n>.02?oz/n:0;
       const side=e.targetKind==="hero"?.36:e.targetKind==="tower"?.64:.21;
-      const y=floor(x,z)+(e.targetKind==="minion"?.73:e.targetKind==="tower"?1.35:1.03);
+      const hasContact=!e.unknownOrigin&&Number.isFinite(e.contactX)&&Number.isFinite(e.contactZ);
+      const px=hasContact?e.contactX:x+dx*side,pz=hasContact?e.contactZ:z+dz*side;
+      const y=floor(px,pz)+(e.targetKind==="minion"?.73:e.targetKind==="tower"?1.35:1.03);
       const count=death?7:skill?5:blocked?3:2;
       const ink=death?gold:blocked?shield:skill?spellTint(e.hero,e.skillIndex??e.skill)||plain:plain;
       for(let i=0;i<count;i++){
         const slot=index++%cap,angle=i*2.39996+e.id*.47;
         const radius=.66+.31*((e.id+i)%4),speed=(death?1.58:skill?1.40:1.02);
         const life=(death?.41:skill?.29:.21)*(1-.08*(i%3));
-        anchor.setXYZW(slot,x+dx*side,y,z+dz*side,now);
+        anchor.setXYZW(slot,px,y,pz,now);
         flight.setXYZW(slot,(dx*.72+Math.cos(angle)*radius)*speed,
           (.38+.66*((i+e.id)%3))*speed,(dz*.72+Math.sin(angle)*radius)*speed,(skill||death ? .168 : .112)*(1+.19*(i%3)));
         pigment.setXYZW(slot,ink[0],ink[1],ink[2],life);
