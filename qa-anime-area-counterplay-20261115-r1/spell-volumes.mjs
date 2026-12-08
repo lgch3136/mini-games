@@ -1,4 +1,4 @@
-import {spellTint} from "./surface-impact.mjs?v=eavespass1";
+import {spellTint} from "./surface-impact.mjs?v=laserloom1";
 import {punchPose} from "./rubber-strike.mjs?v=eavespass1";
 
 const shape={palm:0,wind:1,blue:2,purple:3,air:4,beam:5,shield:6,door:7,step:8,rotor:9,wake:10,contact:11,skate:12,disc:13};
@@ -87,8 +87,15 @@ export function spellVolumes(T,scene,floor){
           core=seam*(.43+.57*rim);silk=pow(rim,2.)*.88+.15*(1.-t);}
         else{core=seam*.81;silk=.25+rim*.57;}
         opacity=.19+.43*silk+.59*core;
-      }else if(mode==4||mode==5){
-        float band=mode==4?stripe(h-.84,.052)+.65*stripe(h-.53,.028):pow(.5+.5*cos(a*(variant>.5?6.:3.)-h*(variant>.5?2.:11.)+t*13.),7.);
+      }else if(mode==5){
+        float strand=.5+.5*cos(a*(variant>.5?4.:2.)-h*(variant>.5?2.6:11.4)+t*12.);
+        float ridge=pow(strand,6.);
+        ink=variant>.5?mix(vec3(.075,.19,.51),vec3(.36,.72,.94),ridge):
+                        mix(vec3(.045,.16,.47),vec3(.03,.66,.90),ridge);
+        core=.23*rim*ridge;silk=.20*rim;
+        opacity=(.26+.29*rim+.12*ridge)*smoothstep(.0,.055,h)*(1.-smoothstep(.92,1.,h));
+      }else if(mode==4){
+        float band=stripe(h-.84,.052)+.65*stripe(h-.53,.028);
         core=band*(.48+.52*rim);silk=.20+.63*rim;
         opacity=(.13*silk+.78*core)*smoothstep(0.,.08,h)*(1.-smoothstep(.94,1.,h));
       }else if(mode==6){
@@ -138,7 +145,7 @@ export function spellVolumes(T,scene,floor){
     const fx=e.fromX??e.x,fz=e.fromZ??e.z,tx=e.targetX??e.x,tz=e.targetZ??e.z;
     if(!Number.isFinite(fx+fz+tx+tz))return;
     if(hand)hand.getWorldPosition(point);else point.set(fx,floor(fx,fz)+1.02,fz);
-    const face=e.face??Math.atan2(tx-fx,tz-fz),dist=Math.hypot(tx-fx,tz-fz);
+    const face=area&&e.shape==="line"?Math.atan2(tx-point.x,tz-point.z):(e.face??Math.atan2(tx-fx,tz-fz)),dist=Math.hypot(tx-fx,tz-fz);
     function save(mode,x,y,z,r,span,life,variant=0,follow=false,dy=0){
       const p=pool[cursor++%cap];
       Object.assign(p,{mode,x,y,z,r,span,ink,variant,face,dy,owner:follow?e.source:null,start:now,end:now+life,life,phase:e.id*.73});
@@ -149,8 +156,9 @@ export function spellVolumes(T,scene,floor){
       save(mode,e.x,floor(e.x,e.z)+(mode===shape.wind?.065:small?.79:1.18),e.z,radius,small?1.35:2.68,h===0?.94:h===2&&slot===2?.83:.65);
     }else if(area&&e.shape==="line"){
       const length=Math.hypot(tx-point.x,tz-point.z)||dist;
-      const pitch=(floor(tx,tz)+(small?point.y:.90)-point.y)/Math.max(.1,length);
-      save(h===1?shape.air:shape.beam,point.x,point.y,point.z,small?.21:h===1?.80:.53,Math.hypot(length,length*pitch),h===1?.47:.57,h===6?1:0,false,pitch);
+      const pitch=((e.targetY??(floor(tx,tz)+.94))-point.y)/Math.max(.1,length);
+      const halfWidth=h===1?(small?.21:.80):small?(h===3?.21:.14):.52*(e.width??(h===3?1.3:.87));
+      save(h===1?shape.air:shape.beam,point.x,point.y,point.z,halfWidth,Math.hypot(length,length*pitch),h===1?.47:.57,h===6?1:0,false,pitch);
     }else if(e.type==="dash"){
       save(shape.step,fx,floor(fx,fz)+.66,fz,small?.20:.43,dist,.40,h===4?2:0);
     }else if(e.type==="anywhereDoor"){

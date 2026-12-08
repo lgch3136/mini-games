@@ -1,15 +1,15 @@
 import {pistol,barrage} from "./rubber-strike.mjs?v=eavespass1";
-import {spellTraces} from "./spell-traces.mjs?v=eavespass1";
+import {spellTraces} from "./spell-traces.mjs?v=laserloom1";
 import {gadgetEffects} from "./robot-gadgets.mjs?v=canyon-armory2";
 import {rehearsalTarget} from "./rehearsal-target.mjs?v=prismcourt1";
 import {presentHero} from "./pose-playback.mjs?v=stagecraft1";
 import {foyerIdle} from "./foyer-idle.mjs?v=tidefall1";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=tidefall1";
-import {arcEmission} from "./arc-emission.mjs?v=eavespass1";
-import {celestialCourt} from "./celestial-court.mjs?v=eavespass1";
-import {spellRibbons} from "./spell-ribbons.mjs?v=stagecraft1";
-import {battleLight} from "./surface-impact.mjs?v=eavespass1";
+import {arcEmission} from "./arc-emission.mjs?v=laserloom1";
+import {celestialCourt} from "./celestial-court.mjs?v=laserloom1";
+import {spellRibbons} from "./spell-ribbons.mjs?v=laserloom1";
+import {battleLight} from "./surface-impact.mjs?v=laserloom1";
 
 // Only the single exhibition figure gets an external ink contour. Its hull
 // borrows the posed geometry and skeleton, and never enters the shadow map.
@@ -261,7 +261,8 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         }
         const age=seconds-releasedAt;
         const projected=projectilePose(hero,skill);
-        const first=projected?.43:defensive?.35:.18;
+        const instantLine=(hero===3||hero===6)&&skill===2;
+        const first=instantLine?0:projected?.43:defensive?.35:.18;
         const combo=hero===4&&(skill===0?pistol:skill===2?barrage:null);
         const count=combo?combo.hits.length:1;
         if(sent&&contacts<count&&age>=(combo?(combo.travel+combo.hits[contacts].delay)/.83:first)){

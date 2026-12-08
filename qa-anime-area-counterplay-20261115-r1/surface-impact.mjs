@@ -1,5 +1,5 @@
 import {groundWaves,waveFragment} from "./combat-refraction.mjs?v=stagecraft1";
-import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=eavespass1";
+import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=laserloom1";
 // One uniform belongs to each skinned hero; program code stays shared by all ten.
 // Surface character stays in the existing skinned draw. A coat absorbs light, skin keeps a soft shoulder, enamel catches a small crisp reflection.
 const fieldSunUniform={value:new Float32Array([-13,30,10])};
@@ -211,7 +211,7 @@ export function battleLight(T,height){
           const wake=pulse(muzzle.x,muzzle.z,muzzle.y-height(muzzle.x,muzzle.z),2.75,ink,e.hero===3||e.hero===6?1.65:.89,time,e.hero===3||e.hero===6?.52:.25);
           if(wake&&Number.isFinite(e.targetX+e.targetZ)){
             wake.beam=(e.hero===3||e.hero===6)&&slot===2;wake.travel=!wake.beam;wake.dx=e.targetX-muzzle.x;wake.dz=e.targetZ-muzzle.z;
-            wake.dy=height(e.targetX,e.targetZ)+.89-muzzle.y;
+            wake.dy=(e.targetY??(height(e.targetX,e.targetZ)+.94))-muzzle.y;
           }
         }else if(e.hero===0&&slot===0&&muzzleOf?.(e.source)){
           const socket=muzzleOf(e.source);socket.getWorldPosition(muzzle);

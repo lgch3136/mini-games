@@ -10,7 +10,7 @@ import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
-const runtime = new URL("./game.min.js?v=eavespass1",import.meta.url);
+const runtime = new URL("./game.min.js?v=laserloom1",import.meta.url);
 let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 

@@ -1,3 +1,4 @@
+import {laserVertex,laserFragment} from "./laser-optics.mjs?v=laserloom1";
 // Parametric ribbons run through space. The four spell shapes have different
 // travel laws, orientations and silhouettes, all from visible simulation events.
 export function spellRibbons(T,scene,ground,handOf){
@@ -13,9 +14,16 @@ export function spellRibbons(T,scene,ground,handOf){
   const material=new T.RawShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthTest:true,depthWrite:false,
     blending:T.AdditiveBlending,side:T.DoubleSide,forceSinglePass:true,toneMapped:false,
     vertexShader:`precision highp float;uniform mat4 projectionMatrix,modelViewMatrix;
-      in vec3 position;in vec4 origin,motion,pigment;out vec4 color;out vec3 ribbonUv;
+      in vec3 position;in vec4 origin,motion,pigment;out vec4 color;out vec3 ribbonUv;out vec4 opticalUv;flat out vec2 optical;
+      ${laserVertex}
       void main(){
         float u=position.x,side=position.y,lane=position.z,t=origin.w,mode=motion.w;
+        optical=vec2(0.);opticalUv=vec4(0.);
+        if(mode==4. || mode==6.){
+          optical=vec2(mode,pigment.g);color=vec4(0.);ribbonUv=vec3(0.);
+          vec3 axis=vec3(motion.x*motion.z,pigment.w,motion.y*motion.z);
+          gl_Position=laserPosition(origin.xyz,axis,position,t,mode,pigment.r,pigment.g,opticalUv);return;
+        }
         float life=smoothstep(0.,.075,t)*(1.-smoothstep(.52,1.,t));
         if(mode>2.5&&mode<4.5||mode>5.5)life=1.-smoothstep(.53,1.,t);
         float taper=sin(3.141593*u),rad=motion.z,phase=lane*2.094395,angle;
@@ -35,15 +43,6 @@ export function spellRibbons(T,scene,ground,handOf){
           // Blue pulls three vertical arcs from the perimeter inward.
           angle=phase+u*2.7-t*3.;float rr=rad*(1.-.76*t)*(.49+.48*u);
           across=vec3(cos(angle),0.,sin(angle));p+=across*rr;p.y+=.20+1.07*sin(u*3.14159)+.30*t;width=.040;
-        }else if(mode>5.5){
-          // Spacium has parallel white-blue rays, held in one plane by the crossed forearms.
-          vec3 dir=vec3(motion.x,0.,motion.y);vec3 ortho=vec3(dir.z,0.,-dir.x);
-          float tail=smoothstep(.33,.99,t),s=mix(tail,1.,u);p+=dir*rad*s;p.y+=pigment.w*s;
-          vec3 viewDir=normalize(transpose(mat3(modelViewMatrix))*vec3(0.,0.,1.));
-          across=cross(viewDir,normalize(vec3(dir.x*rad,pigment.w,dir.z*rad)));
-          across=length(across)<.04?ortho:normalize(across);
-          p+=across*(lane-1.)*(.054+.078*sin(3.14159*u))+.014*ortho*sin(u*47.-t*28.+lane);
-          width=lane==1.?.043:.014;
         }else if(mode>4.5){
           // Hollow Purple resolves over its aimed area. The red and blue arcs
           // close around that volume instead of indicating damage along a line.
@@ -78,8 +77,10 @@ export function spellRibbons(T,scene,ground,handOf){
         vec3 hue=mode>5.5?mix(vec3(.36,.70,1.),vec3(.91,.98,1.),lane*.5):mode>4.5?mix(vec3(.38,.51,1.),vec3(1.,.31,.71),lane*.5):pigment.rgb;
         color=vec4(mix(hue,vec3(1.,.98,.88),.34*(1.-u)),strength);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      }`,fragmentShader:`precision highp float;in vec4 color;in vec3 ribbonUv;out vec4 paint;
+      }`,fragmentShader:`precision highp float;in vec4 color;in vec3 ribbonUv;in vec4 opticalUv;flat in vec2 optical;out vec4 paint;
+      ${laserFragment}
       void main(){
+        if(optical.x>0.){paint=laserPaint(opticalUv,optical.x,optical.y);return;}
         float side=abs(ribbonUv.x),w=max(fwidth(side),.035);
         float spine=1.-smoothstep(.075,.18+w,side);
         float sheath=(1.-smoothstep(.16,.97,side))*.66;
@@ -99,14 +100,22 @@ export function spellRibbons(T,scene,ground,handOf){
       const mode=e.hero===6?6:e.hero===3?4:e.hero===2&&slot===2&&e.shape!=="line"?5:(e.hero===2?2:0)+(slot===2?1:0),line=mode===3||mode===4||mode===6;
       let x=line?e.fromX:e.x,z=line?e.fromZ:e.z;
       let y=Number.isFinite(x+z)?ground(x,z)+.04:0;
-      if(line){const hand=handOf?.(e.source);if(hand){hand.getWorldPosition(palm);x=palm.x;y=palm.y;z=palm.z;}else y+=.88;}
+      if(line&&Number.isFinite(e.fromY))y=e.fromY;
+      else if(line){const hand=handOf?.(e.source);if(hand){hand.getWorldPosition(palm);x=palm.x;y=palm.y;z=palm.z;}else y+=.88;}
       if(!Number.isFinite(x+z))continue;
       if(line&&!Number.isFinite(e.targetX+e.targetZ))continue;
       const start=e.time??now,duration=[.36,.61,.42,.47,.52,.52,.50][mode];
       const face=line?Math.atan2(e.targetX-x,e.targetZ-z):e.face??0;
+      const isLaser=mode===4||mode===6;
+      if(isLaser&&e.shape!=="line")continue;
+      const span=line?Math.hypot(e.targetX-x,e.targetZ-z):0;
+      if(line&&span<.02)continue;
+      const charge=mode===4?Math.min(1,(e.cells||0)/2):Math.min(1,(e.solar||0)/100);
+      // The visible wings use the same half-width as the cast, including a strengthened cast.
+      const width=view.rehearsal?Math.min(mode===4?.36:.25,span*.25):(e.width??(mode===4?1.3:.87));
       const f=entries[cursor++%limit];
-      Object.assign(f,{x,y,z,dy:line?ground(e.targetX,e.targetZ)+.94-y:0,start,end:start+duration,duration,mode,dx:Math.sin(face),dz:Math.cos(face),
-        source:e.source,radius:mode===0?.255:line?Math.hypot(e.targetX-x,e.targetZ-z):Math.max(.65,Math.min(3.3,e.radius??1.15))});
+      Object.assign(f,{x,y,z,width,charge,dy:line?(e.targetY??(ground(e.targetX,e.targetZ)+.94))-y:0,start,end:start+duration,duration,mode,dx:Math.sin(face),dz:Math.cos(face),
+        source:e.source,radius:mode===0?.255:line?span:Math.max(.65,Math.min(3.3,e.radius??1.15))});
     }
     let used=0;
     for(const f of entries){if(f.end<=now)continue;
@@ -115,7 +124,8 @@ export function spellRibbons(T,scene,ground,handOf){
         hand.getWorldPosition(palm);f.x=palm.x;f.y=palm.y;f.z=palm.z;
       }
       const i=used++,t=Math.max(0,(now-f.start)/f.duration);
-      origin.setXYZW(i,f.x,f.y,f.z,t);motion.setXYZW(i,f.dx,f.dz,f.radius,f.mode);pigment.setXYZW(i,...tones[f.mode],f.dy);}
+      origin.setXYZW(i,f.x,f.y,f.z,t);motion.setXYZW(i,f.dx,f.dz,f.radius,f.mode);if(f.mode===4||f.mode===6)pigment.setXYZW(i,f.width,f.charge,0,f.dy);
+      else pigment.setXYZW(i,...tones[f.mode],f.dy);}
     geometry.instanceCount=used;mesh.visible=used>0;
     if(used)for(const a of [origin,motion,pigment]){a.clearUpdateRanges();a.addUpdateRange(0,used*4);a.needsUpdate=true;}
   },reset,dispose(){geometry.dispose();material.dispose();mesh.removeFromParent();}};

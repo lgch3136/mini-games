@@ -1,4 +1,4 @@
-import {spellVertex} from "./surface-impact.mjs?v=eavespass1";
+import {spellVertex} from "./surface-impact.mjs?v=laserloom1";
 // Each building has one projected sun-depth tile and one rubble tile. Both factions
 // share the same geometry. The camera, characters and quality switches never rebake it.
 const side=80,columns=4,rows=2,span=7,left=-2.75,back=-4.05,ceiling=5.1;

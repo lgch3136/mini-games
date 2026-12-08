@@ -1,4 +1,4 @@
-import {laneCompany} from "./lane-company.mjs?v=eavespass1";
+import {laneCompany} from "./lane-company.mjs?v=laserloom1";
 export function makeWaveBatches(T,scene,heightAt,markFighter,relief) {
   const company=laneCompany(T,scene,heightAt,markFighter,relief);
   return {start:company.start,draw:company.draw,reset:company.reset,dispose:company.dispose,setTier:company.setTier,

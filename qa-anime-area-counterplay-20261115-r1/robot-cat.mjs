@@ -1,5 +1,5 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=tidefall1";
-import {articulate} from "./river-figure.mjs?v=eavespass1";
+import {articulate} from "./river-figure.mjs?v=laserloom1";
 
 const blue=0x079ed3,white=0xfffcf3,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));

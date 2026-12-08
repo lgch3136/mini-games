@@ -1,7 +1,8 @@
-import {spellVolumes} from "./spell-volumes.mjs?v=eavespass1";
+import {bloomFamilies,bloomFragment} from "./laser-optics.mjs?v=laserloom1";
+import {spellVolumes} from "./spell-volumes.mjs?v=laserloom1";
 import {spellWake} from "./spell-wake.mjs?v=stagecraft1";
-import {basicInks} from "./combat-strokes.mjs?v=eavespass1";
-import {spellTint} from "./surface-impact.mjs?v=eavespass1";
+import {basicInks} from "./combat-strokes.mjs?v=laserloom1";
+import {spellTint} from "./surface-impact.mjs?v=laserloom1";
 
 // Only revealed units and confirmed contacts reach this view. One pool supplies
 // the field and the studio with the same hand-scale energy and contact accents.
@@ -17,16 +18,19 @@ export function arcEmission(T,scene,floor){
   const material=new T.RawShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,
     depthTest:true,blending:T.AdditiveBlending,toneMapped:false,vertexShader:`precision highp float;
     uniform mat4 modelViewMatrix,projectionMatrix;in vec3 position;in vec4 socket,ink,timing,flightAxis;
-    out vec2 uv;out vec4 dye;out vec4 beat;
-    void main(){vec4 c=modelViewMatrix*vec4(socket.xyz,1.);uv=position.xy;dye=ink;beat=timing;if(timing.y>3.5){
+    out vec2 uv;out vec2 bloomUv;out vec4 dye;out vec4 beat;flat out int family;
+    ${bloomFamilies}
+    void main(){vec4 c=modelViewMatrix*vec4(socket.xyz,1.);family=bloomFamily(timing.w);
+      bloomUv=position.xy;uv=position.xy*bloomScale(timing.y,family);dye=ink;beat=timing;if(timing.y>3.5){
       vec2 v=(modelViewMatrix*vec4(flightAxis.xyz,0.)).xy;
       float len=length(v);vec2 dir=len>.001?v/len:vec2(.82,.57);
       c.xy+=socket.w*(dir*uv.x*flightAxis.w+vec2(-dir.y,dir.x)*uv.y);
     }else c.xy+=uv*socket.w;gl_Position=projectionMatrix*c;}`,
-    fragmentShader:`precision highp float;in vec2 uv;in vec4 dye,beat;out vec4 paint;
+    fragmentShader:`precision highp float;in vec2 uv,bloomUv;in vec4 dye,beat;flat in int family;out vec4 paint;
+    ${bloomFragment}
     float band(float d,float width){return 1.-smoothstep(width,width+max(fwidth(d),.009),abs(d));}
-    void main(){
-      float r=length(uv);if(r>1.)discard;
+    vec4 originalEmitter(){
+      float r=length(uv);if(r>1.)return vec4(0.);
       float t=beat.x,style=beat.y,spin=beat.z,h=floor(beat.w+.01),slot=floor(fract(beat.w)*8.+.2);
       float a=atan(uv.y,uv.x),fall=1.-smoothstep(.68,1.,r);
       float glow=exp(-5.9*r*r)*fall,core=exp(-29.*r*r),line=0.,peak=0.;
@@ -60,7 +64,7 @@ export function arcEmission(T,scene,floor){
           value=mix(hue,vec3(1.,.97,.88),clamp(white+slash*(1.-t),0.,1.));
           opacity=white+slash*.89+ember*.87+shock*.73;
         }
-        paint=vec4(value,clamp(opacity*dye.a,0.,1.));return;
+        return vec4(value,clamp(opacity*dye.a,0.,1.));
       }else if(style<.5&&h<.5){
         // Spherical latitude lines wind around three differently tilted axes.
         // The rear hemisphere stops at the limb. Bright strokes cross the
@@ -127,7 +131,15 @@ export function arcEmission(T,scene,floor){
         peak=line*.75+core*.56;
       }
       float opacity=(.49*glow+.70*core+.86*line)*dye.a;
-      paint=vec4(mix(hue,vec3(1.,.985,.96),clamp(peak,0.,.96)),clamp(opacity,0.,1.));
+      return vec4(mix(hue,vec3(1.,.985,.96),clamp(peak,0.,.96)),clamp(opacity,0.,1.));
+    }
+    void main(){
+      vec4 core=originalEmitter();
+      if(family==0 || (beat.y>3.5 && beat.y<4.5)){if(core.a<.002)discard;paint=core;return;}
+      vec4 halo=softEmitter(bloomUv,family,beat,dye.a);
+      float alpha=core.a+(1.-core.a)*halo.a;
+      if(alpha<.002)discard;
+      paint=vec4(mix(halo.rgb,core.rgb,core.a/alpha),alpha);
     }`});
   const mesh=new T.Mesh(geometry,material);mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=5;scene.add(mesh);
   const pulses=Array.from({length:capacity},()=>({end:-1})),point=new T.Vector3();
@@ -162,7 +174,7 @@ export function arcEmission(T,scene,floor){
     }
     for(const unit of view.units??[]){
       const a=unit.action;
-      if(unit.kind!=="hero"||unit.hero===4||unit.dead||unit.sceneryOnly||a?.kind!=="skill"||a.resolved||!(a.windup>0))continue;
+      if(unit.kind!=="hero"||unit.hero===4||unit.dead||unit.sceneryOnly||unit.unknownOrigin||a?.kind!=="skill"||a.resolved||!(a.windup>0))continue;
       const hand=handOf?.(unit.id),tint=spellTint(unit.hero,a.skillIndex);if(!hand||!tint)continue;
       hand.getWorldPosition(point);
       const t=Math.max(0,Math.min(1,a.elapsed/a.windup)),size=(unit.hero===6&&a.skillIndex===2?.40:a.skillIndex===2?.57:unit.hero===0?.29:.37)*(.42+.58*t);

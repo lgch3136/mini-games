@@ -1,6 +1,6 @@
 import {spellContacts} from "./spell-contacts.mjs?v=eavespass1";
 import {spellChoreography,strokeSurface} from "./spell-handwriting.mjs?v=eavespass1";
-import {spellTint} from "./surface-impact.mjs?v=eavespass1";
+import {spellTint} from "./surface-impact.mjs?v=laserloom1";
 
 // Each recipe describes a different path in space. Launches and actual contacts
 // are separate instances so a missed shot cannot flash at an imaginary victim.
@@ -79,12 +79,13 @@ export function spellTraces(T,scene,ground){
         vec3 eye=transpose(mat3(modelViewMatrix))*vec3(0.,0.,1.);vec3 side=cross(eye,tangent);
         side=length(side)<.00003?vec3(1.,0.,0.):normalize(side);
         float taper=.32+.68*sin(3.14159*u),width=(phase==2?.096:phase==0?.075:.083)*r;
-        if(mode==11||mode==20)width*=1.22;
+        if(mode==11||mode==20)width*=phase==1?.54:1.22;
         if(phase==2)width*=mode==17?.72:(1.40-.58*t);
         if(phase==3)taper*=.22+.78*u;
         flow=vec4(u,k,t,0.);profile=vec2(float(mode),float(phase));
         p+=side*position.y*width*taper;
         float fade=phase==3?.83:phase==0?.32+.60*t:(1.-smoothstep(.57,1.,t))*(.66+.34*smoothstep(0.,.07,t));
+        if(phase==1&&(mode==11||mode==20))fade*=.40;
         hue=mix(ink.rgb,mode==8?vec3(1.,.27,.49):vec3(.94,.97,1.),.29*k/5.);
         film=vec3(position.y,fade,taper);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,fragmentShader:`precision highp float;in vec3 hue,film;in vec4 flow;flat in vec2 profile;out vec4 frag;
@@ -103,7 +104,9 @@ export function spellTraces(T,scene,ground){
       if(e.id<=last)continue;last=e.id;
       const slot=e.skillIndex??e.skill,inkColor=spellTint(e.hero,slot);
       if(!inkColor||e.unknownOrigin||e.sceneryOnly)continue;
-      const phase=e.type==="windup"?0:e.type==="skill"?1:e.type==="hit"&&e.damage>0?2:-1;
+      const laser=(e.hero===3||e.hero===6)&&slot===2;
+      const release=laser?e.type==="burst"&&e.shape==="line":e.type==="skill";
+      const phase=e.type==="windup"?0:release?1:e.type==="hit"&&e.damage>0?2:-1;
       if(phase<0)continue;
       const [mode,duration,radius]=signatures[e.hero*3+slot];
       if(phase===1&&[9,15,17,18].includes(mode))continue;

@@ -1,8 +1,8 @@
 import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=prismcourt1";
-import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=eavespass1";
-import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=eavespass1";
+import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=laserloom1";
+import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=laserloom1";
 import {fittedSoles} from "./field-gait.mjs?v=passage1";
-import {bindLitSurface} from "./surface-impact.mjs?v=eavespass1";
+import {bindLitSurface} from "./surface-impact.mjs?v=laserloom1";
 
 const shapes=new Map(), ready=new Map();
 let recent=0, exhibitLimit=2;
