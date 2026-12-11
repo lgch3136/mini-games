@@ -5,14 +5,14 @@ import {skillGuide} from "./skill-guide.mjs?v=astrolabe1";
 import {supportDraft} from "./summoner-controls.mjs?v=orrery1";
 import {draftScore} from "./draft-score.mjs?v=nocturne1";
 import {skillIcon} from "./skill-icon.mjs?v=orrery1";
-import {observatorySky} from "./observatory-sky.mjs?v=astrolabe1";
+import {observatorySky} from "./observatory-sky.mjs?v=starwheel2";
 import {heroDefinitions} from "./hero-codex.mjs?v=astrolabe1";
 import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
 const hall=selectionHall(document.getElementById("menu"));
-const runtime = new URL("./game.min.js?v=astrolabe1",import.meta.url);
+const runtime = new URL("./game.min.js?v=starwheel2",import.meta.url);
 let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 

@@ -81,6 +81,7 @@ export function armillaryDial(view){
   });
   const stamp=lightStamp();
   let key="",running=false,speed=1,animations=[];
+  const stoppedAt=[0,0];
   function resize(w,h,pivot){
     const {x,y,r}=dialGeometry(w,h,pivot),side=2.16*r;
     const density=Math.min(devicePixelRatio||1,1.75,1080/side);
@@ -91,7 +92,7 @@ export function armillaryDial(view){
     if(!animations.length)animations=rotors.map((c,i)=>{
       const start=i?-13:7,finish=start+(i?-360:360);
       const a=c.animate([{transform:"rotate("+start+"deg)"},{transform:"rotate("+finish+"deg)"}],{duration:i?innerPeriod:outerPeriod,iterations:Infinity,easing:"linear",fill:"both"});
-      a.playbackRate=speed;if(!running)a.pause();return a;
+      a.playbackRate=speed;a.currentTime=stoppedAt[i];if(!running)a.pause();return a;
     });
   }
   function run(on,quiet){
@@ -126,6 +127,14 @@ export function armillaryDial(view){
     }
     g.restore();g.restore();
   }
-  return {resize,run,illuminate};
+  function release(){
+    if(!animations.length)return;
+    animations.forEach((a,i)=>{
+      stoppedAt[i]=a.currentTime||0;a.cancel();
+      rotors[i].width=1;rotors[i].height=1;
+    });
+    animations=[];key="";
+  }
+  return {resize,run,illuminate,release};
 }
 

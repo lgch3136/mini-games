@@ -1,4 +1,4 @@
-import {battleChrome} from "./battle-chrome.mjs?v=astrolabe1";
+import {battleChrome} from "./battle-chrome.mjs?v=starwheel2";
 // Local combat marks are driven by actual simulation events. All strokes share one draw call.
 const accents=["#ffc779","#80dbff","#bb9cfa","#ffe49b","#ff9276"];
 const clamp=(v,lo=0,hi=1)=>Math.min(hi,Math.max(lo,v));

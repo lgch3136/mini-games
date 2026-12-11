@@ -6,7 +6,8 @@ export function battleChrome(doc){
   const skill=["q","e","r"].map(keyed),attack=doc.querySelector?.('#bottom .skills [data-key="attack"]');
   const farm=doc.querySelector?.('#bottom .skills [data-key="farm"]'),siege=doc.querySelector?.('#bottom .skills [data-key="siege"]');
   const portrait=byId("field-supplies"),map=byId("mapPanel"),recall=byId("field-recall"),wallet=byId("shop-open");
-  const frames=new Map(),listeners=[],used=[false,false,false];
+  const med=byId("field-recovery"),summon=byId("field-summoner");
+  const frames=new Map(),listeners=[],used=[false,false,false,false,false];
   const reduced=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   let lastMatch=null,tracked=null;
   function light(node,kind,t,ms=390){
@@ -35,15 +36,20 @@ export function battleChrome(doc){
       if(e.type==="windup"){
         const button=e.actionKind==="attack"?({farm,siege}[match.lastAttackIntent]||attack):skill[e.skillIndex];
         light(button,e.actionKind==="attack"?"wind":"cast",match.time,e.windup*1000+135);
-      }else if(e.type==="hit"&&e.damage>0&&e.targetKind==="hero")light(skill[e.skillIndex]||({farm,siege}[match.lastAttackIntent]||attack),"hit",match.time,350);
+      }else if(e.type==="summoner"){
+        light(e.spellId==="recover"?med:summon,e.spellId==="recover"?"ready":"cast",match.time,510);
+      }else if(e.type==="hit"&&e.damage>0&&e.targetKind==="hero"){
+        const button=e.summonerTrue?summon:skill[e.skillIndex]||({farm,siege}[match.lastAttackIntent]||attack);
+        light(button,"hit",match.time,350);
+      }
       else if(e.type==="lastCoin")light(wallet,"wind",match.time);
     }else if(e.type==="hit"&&e.target===hero.id&&e.damage>0)light(portrait,"hurt",match.time,460);
   }
   function step(match,hero){
     if(lastMatch!==match||tracked!==hero.id){used.fill(false);lastMatch=match;tracked=hero.id;}
-    for(let i=0;i<3;i++){
-      const busy=hero.skillCds[i]>.02;
-      if(used[i]&&!busy&&!hero.dead&&!match.result)light(skill[i],"ready",match.time,720);
+    for(let i=0;i<5;i++){
+      const busy=i<3?hero.skillCds[i]>.02:(i===3?hero.support?.medNext:hero.support?.next)>match.time+.02;
+      if(used[i]&&!busy&&!hero.dead&&!match.result)light(i<3?skill[i]:i===3?med:summon,"ready",match.time,720);
       used[i]=busy;
     }
   }

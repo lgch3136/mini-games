@@ -1,4 +1,4 @@
-import {dialGeometry} from "./armillary-dial.mjs?v=astrolabe1";
+import {dialGeometry} from "./armillary-dial.mjs?v=starwheel2";
 // Paint the architecture once into the displayed canvas whenever its physical size changes.
 export function paintHall(canvas,pivot){
   const g=canvas.getContext("2d"),w=canvas.width,h=canvas.height;

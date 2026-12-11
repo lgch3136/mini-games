@@ -1,5 +1,5 @@
-import {armillaryDial} from "./armillary-dial.mjs?v=astrolabe1";
-import {paintHall} from "./harbour-dusk.mjs?v=astrolabe1";
+import {armillaryDial} from "./armillary-dial.mjs?v=starwheel2";
+import {paintHall} from "./harbour-dusk.mjs?v=starwheel2";
 import {moonCurrent} from "./moon-current.mjs?v=nocturne1";
 // The skyline is rasterised once per layout. Only the small transparent sky canvas repaints.
 export function observatorySky(menu,stage){
@@ -22,14 +22,16 @@ export function observatorySky(menu,stage){
     try{localStorage.setItem("crossroads-foyer-idle",on?"on":"off");}catch{}
   });
   function paintLand(){
+    if(!inPage||menu.classList.contains("hidden"))return;
     const cw=stage.clientWidth,ch=stage.clientHeight;if(cw<2||ch<2)return;
     const scale=Math.min(devicePixelRatio||1,2,Math.sqrt(1650000/(cw*ch)));
     const lw=Math.round(cw*scale),lh=Math.round(ch*scale);
     const next=parseFloat(getComputedStyle(stage).getPropertyValue("--pivot"))/100||.38;
+    dial.resize(cw,ch,next);
     if(land.width===lw&&land.height===lh&&w&&pivot===next)return;pivot=next;
     land.width=lw;land.height=lh;w=lw;h=lh;
     sky.width=Math.min(1050,lw);sky.height=Math.round(lh*sky.width/lw);
-    paintHall(land,pivot);dial.resize(cw,ch,pivot);
+    paintHall(land,pivot);
   }
   function draw(dt=0){
     if(!w||!h)return;
@@ -42,8 +44,16 @@ export function observatorySky(menu,stage){
     timer=setTimeout(()=>{timer=0;if(visible)frame=requestAnimationFrame(step);},40);
   }
   function sync(){
-    const on=inPage&&!document.hidden&&!menu.classList.contains("hidden")&&!plan?.open&&motion?.getAttribute("aria-pressed")!=="false";
-    const animate=on&&!gentle.matches;view.dataset.running=String(animate);view.dataset.dialMotion=on?(gentle.matches?"gentle":"full"):"paused";dial.run(on,gentle.matches);if(animate===visible){if(on)draw();return;}visible=animate;cancelAnimationFrame(frame);clearTimeout(timer);timer=frame=0;last=0;if(on){paintLand();draw();if(animate)frame=requestAnimationFrame(step);}
+    const inDraft=inPage&&!menu.classList.contains("hidden");
+    const shown=inDraft&&!document.hidden&&!plan?.open;
+    const on=shown&&motion.getAttribute("aria-pressed")==="true",animate=on&&!gentle.matches;
+    view.dataset.running=String(animate);view.dataset.dialMotion=on?(gentle.matches?"gentle":"full"):"paused";
+    dial.run(on,gentle.matches);
+    if(!inDraft)dial.release();
+    if(shown){paintLand();draw();}
+    if(animate===visible)return;
+    visible=animate;cancelAnimationFrame(frame);clearTimeout(timer);timer=frame=0;last=0;
+    if(animate)frame=requestAnimationFrame(step);
   }
   new ResizeObserver(()=>{paintLand();draw();}).observe(stage);
   new MutationObserver(sync).observe(menu,{attributes:true,attributeFilter:["class"]});
