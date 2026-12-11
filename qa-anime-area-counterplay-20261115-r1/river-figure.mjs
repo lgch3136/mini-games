@@ -1,5 +1,5 @@
 export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=overture3";
-import {actorStrides,footTrack} from "./river-roles.mjs?v=tidefall1";
+import {actorStrides,footTrack} from "./river-roles.mjs?v=motionforge1";
 import {bindImpact} from "./surface-impact.mjs?v=laserloom1";
 import {elasticHands} from "./elastic-arm.mjs?v=astrolabe1";
 const bound = value => Math.max(0, Math.min(1, value));

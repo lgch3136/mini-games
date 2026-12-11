@@ -1,4 +1,4 @@
-import {articulate} from "./river-figure.mjs?v=astrolabe1";
+import {articulate} from "./river-figure.mjs?v=motionforge1";
 import {footballGeometry} from "./guest-props.mjs?v=overture3";
 
 export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
@@ -214,16 +214,24 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
     }
     const crestGeo=new T.BufferGeometry();crestGeo.setAttribute("position",new T.Float32BufferAttribute(crest,3));crestGeo.setIndex(ridge);crestGeo.computeVertexNormals();part(head,crestGeo,0x97a8ba,4,.52);
     for(const s of [-1,1]){
-      const eye=new T.Group();head.add(eye);eye.position.set(s*.120,.171,.172);eye.rotation.y=s*.53;eye.rotation.z=s*.30;
-      const socket=oval(eye,[0,0,0],[.114,.064,.034],0x65717a,4,.62);
+      const eye=new T.Group();head.add(eye);eye.position.set(s*.116,.171,.160);eye.rotation.y=s*.59;eye.rotation.z=s*.30;
+      const socket=oval(eye,[0,0,0],[.116,.067,.030],0x546374,4,.62);
       // The C-type mask has domed pale lenses, an inset socket, and a fine reflector lattice.
-      const lens=oval(eye,[0,.003,.019],[.109,.059,.037],0xffeabd,7,.83);
+      const lens=oval(eye,[0,.003,.013],[.105,.056,.030],0xffeabd,7,.83);
       function lensY(x,y){return y*(.98+.18*s*x)+.047*(1-x*x);}
       for(const part of [socket,lens]){
         const p=part.geometry.attributes.position;
         for(let i=0;i<p.count;i++)p.setY(i,lensY(p.getX(i),p.getY(i)));
         part.geometry.computeVertexNormals();
       }
+      // An eyelid bevel follows the cornea all the way into the temple.
+      const rim=[];
+      for(let i=0;i<=30;i++){
+        const a=i/30*Math.PI*2,x=Math.cos(a),y=Math.sin(a);
+        rim.push([.109*x,lensY(x,y)*.061,.011-.008*x*x]);
+      }
+      pipe(eye,rim,.0056,0xadc1d1,4,.81);
+      pipe(head,[[s*.021,.231,.204],[s*.081,.248,.187],[s*.155,.26,.156],[s*.201,.234,.094]],.0087,0xb9c9d6,4,.74);
       if(showroom){
         const vertices=[],ix=[];
         for(let row=-3;row<=3;row++)for(let col=-6;col<=6;col++){
@@ -231,7 +239,7 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
           if(rr>.80)continue;
           const i=vertices.length/3;
           for(const [du,dv] of [[-.026,0],[0,-.032],[.026,0],[0,.032]]){
-            const x=u+du,y=v+dv;vertices.push(x*.106,.003+lensY(x,y)*.057,.020+.036*Math.sqrt(1-x*x-y*y));
+            const x=u+du,y=v+dv;vertices.push(x*.104,.003+lensY(x,y)*.056,.014+.030*Math.sqrt(1-x*x-y*y));
           }
           ix.push(i,i+1,i+2,i,i+2,i+3);
         }
@@ -298,7 +306,8 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
       const s=j?1:-1;arms[j].position.copy(anchors[j]);arms[j].rotation.set(-.19-s*(child?.47:.53)*Math.cos(phase-.13)*weight,0,s*.14);
       legs[j].position.copy(legRoots[j]);legs[j].rotation.set(s*Math.sin(phase)*.47*weight,0,s*.05);
     }
-    rig.pose(phase,weight,action,time);rig.plant(phase,weight,action,ground,false);
+    rig.pose(phase,weight,action,time);
+    if(child)rig.plant(phase,weight,action,ground,false);
     const at=action?.elapsed||0,wind=action?.windup||.25,rec=action?.recover||.32;
     const charge=action?smooth(at/wind):0,fade=action?1-smooth((at-wind)/rec):0,drive=action?smooth((at-wind*.75)/(.25*wind+.05))*fade:0;
     const attackPose=action?.kind==="attack";
@@ -316,10 +325,20 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
       body.position.y=board.visible?.108:0;
       if(displayBall){displayBall.visible=!!showroom&&(!action||currentSlot===0&&at<wind);displayBall.position.set(.175,.143,.24);displayBall.rotation.y=time*.51;}
     }else{
+      const brace=smooth(at/(wind*.54))*fade,fire=smooth((at/wind-.45)/.55)*fade;
+      hip.position.y-=(currentSlot===1?.123:.087)*brace-.037*fire;
+      hip.rotation.x+=.112*fire;head.rotation.x-=.067*fire;
       if(currentSlot===2){const lift=smooth(at/(wind*.62))*(1-smooth((at-wind-rec*.41)/(rec*.59)));
         reach(0,.140,.522,.307,-.92,-.42,.67,lift);reach(1,.070,.754,.322,.10,-1,.37,lift);head.rotation.x-=.052*lift;hip.rotation.y-=.16*lift;}
       else if(currentSlot===1){reach(0,-.14,.62,.45,-1,-.5,0,charge*fade);reach(1,.145,.62,.45,1,-.5,0,charge*fade);}
-      else if(currentSlot===0||attackPose){reach(1,-.08+.44*drive,.57,.36+.13*drive,.85,-.58,.08,charge*fade);hip.rotation.y+=.33*charge*fade-.67*drive;}
+      else if(currentSlot===0||attackPose){
+        const disc=currentSlot===0;
+        reach(0,-.11-.21*fire,.48-.15*fire,.33-.29*fire,-1,-.56,-.13,brace);
+        reach(1,disc?-.05+.43*fire:.32-.24*fire,disc?.77-.17*fire:.35+.15*fire,
+          (disc?.34:.16)+fire*(disc?.17:.52),.92,-.58,.08,brace);
+        hip.rotation.y+=.42*brace-.81*fire;head.rotation.y-=.28*brace-.50*fire;
+      }
+      rig.plant(phase,weight,action,ground,false);
     }
   }
   function exhibit(time){

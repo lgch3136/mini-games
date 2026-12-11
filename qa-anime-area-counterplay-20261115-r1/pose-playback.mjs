@@ -5,7 +5,7 @@ const radiansPerSecond=[0,0,7.5,8.5,10.8,12,12,10.8,12,12];
 function fittedPlayback(T,skin){
  const cache=skin.skeleton.bones.map(()=>({position:new T.Vector3(),rotation:new T.Quaternion(),outP:new T.Vector3(),outQ:new T.Quaternion()}));
  const inv=new T.Quaternion(),desired=new T.Quaternion(),offset=new T.Vector3();
- let dt=0,serial=0,processed=-1;
+ let dt=0,serial=0,processed=-1,tempo=1,contact=0;
  skin.userData.presentPose=bones=>{
    if(processed!==serial){
      for(let i=0;i<bones.length;i++){cache[i].position.copy(bones[i].position);cache[i].rotation.copy(bones[i].quaternion);}
@@ -16,13 +16,21 @@ function fittedPlayback(T,skin){
        offset.subVectors(n.position,p.position).applyQuaternion(inv).applyQuaternion(p.outQ);
        n.outP.copy(p.outP).add(offset);
        desired.copy(p.outQ).multiply(inv).multiply(n.rotation);
-       n.outQ.rotateTowards(desired,dt*limit).normalize();
+       n.outQ.rotateTowards(desired,dt*limit*(i>=4?tempo:Math.min(1.43,tempo))).normalize();
+       if(contact>0)n.outQ.slerp(desired,contact);
      }
      processed=serial;
    }
    for(let i=2;i<=9;i++){bones[i].position.copy(cache[i].outP);bones[i].quaternion.copy(cache[i].outQ);}
  };
- return step=>{dt=step;serial++;};
+ // A fixed, slow wrist limit made short casts hit while still drawing back.
+ return (step,a)=>{
+   dt=step;serial++;
+   const phase=a?.windup?a.elapsed/a.windup:0;
+   const impact=Math.max(0,Math.min(1,(phase-.53)/.45,1-(phase-1.06)*4));
+   contact=impact*impact*(3-2*impact);
+   tempo=a?Math.min(2.65,1.10+.265/Math.max(.12,a.windup)):1;
+ };
 }
 function nativePlayback(model){
  const rig=model.g.getObjectByName("骨架角色");
@@ -43,5 +51,5 @@ export function presentHero(T,model,time,action){
  const elapsed=state.time===null?0:time-state.time;
  if(action)state.lastAction=time;
  const smooth=time-state.lastAction<.40&&elapsed>0&&elapsed<=.25;
- state.advance(smooth?Math.min(.05,elapsed):0);state.time=time;
+ state.advance(smooth?Math.min(.067,elapsed):0,action);state.time=time;
 }

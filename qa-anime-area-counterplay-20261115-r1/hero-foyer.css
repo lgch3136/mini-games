@@ -479,3 +479,23 @@ body #field-supplies,#mapPanel #shop-open{position:relative;}
  border:1px solid var(--echo);box-shadow:inset 0 0 0 1px #fdf3d873,inset 0 0 7px var(--echo),0 0 6px var(--echo);}
 #mapPanel .hud-edge-light{inset:1px;}
 #bottom .skills :is([data-key=attack],[data-key=farm],[data-key=siege]):focus-visible{outline:2px solid #ffe4a6;outline-offset:2px;}
+/* Tactile cue for a currently playable follow-up. The arc runs to the last
+   valid key press and never replaces the icon or cooldown. */
+#bottom .skill-slot skill-link{display:block;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 6px);z-index:8;
+ pointer-events:none;white-space:nowrap;background:linear-gradient(#163444,#101e32);border:1px solid #f9dba3;
+ box-shadow:0 2px 6px #08101dde,0 0 9px #ffbc594d;color:#fff1cb;font:700 11px/17px system-ui,sans-serif;
+ padding:0 5px;border-radius:4px;font-variant-numeric:tabular-nums}
+#bottom .skill-slot skill-link::before{content:"";position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);
+ width:61px;height:61px;background:conic-gradient(from 0deg,#fff4c9,#ffb743 var(--remain),#ac73312e var(--remain));
+ border-radius:50%;mask:radial-gradient(circle,transparent 62%,black 64%,black 69%,transparent 71%)}
+#menu #draft-chain{pointer-events:auto;white-space:nowrap;padding:5px 8px;margin:0;min-height:28px;min-width:0;border:1px solid #d1b78575;
+ color:#f5d9a0;background:linear-gradient(115deg,#254465ad,#142339ad);border-radius:4px;
+ font:600 clamp(11px,.88vw,14px)/1.25 system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;touch-action:manipulation}
+#menu #draft-chain:is(:hover,:focus-visible,[aria-pressed=true]){background:#fde3b5;color:#152a40;box-shadow:0 0 14px #fcd79b54}
+#menu .rehearsal-bar{gap:5px}
+@media(max-width:1060px){#menu .rehearsal-bar #rehearsal-heading{display:none}}
+@media(max-height:560px),(max-width:760px){
+ #menu #draft-chain{font-size:10px;min-height:22px;padding:2px 4px}
+ #bottom .skill-slot skill-link{font-size:10px;line-height:14px;padding:0 3px}
+ #bottom .skill-slot skill-link::before{width:54px;height:54px}
+}

@@ -1,5 +1,5 @@
 import {spellContacts} from "./spell-contacts.mjs?v=eavespass1";
-import {spellChoreography,strokeSurface} from "./spell-handwriting.mjs?v=eavespass1";
+import {spellChoreography,strokeSurface} from "./spell-handwriting.mjs?v=motionforge1";
 import {spellTint} from "./surface-impact.mjs?v=laserloom1";
 
 // Each recipe describes a different path in space. Launches and actual contacts
@@ -33,6 +33,27 @@ export function spellTraces(T,scene,ground){
         vec3 w=normalize(cross(dir,abs(dir.y)>.95?vec3(0.,0.,1.):vec3(0.,1.,0.))),v=normalize(cross(w,dir));
         float ph=k*TAU/6.,pulse=sin(3.14159*u),spin=ph+TAU*u;
         vec3 ring=cos(spin)*w+sin(spin)*v;
+        // Enhanced casts use existing strands. Keep the bright centre and
+        // collision width legible instead of stacking another full-screen glow.
+        if(control.y>.01){
+          if(mode==15&&phase==3){
+            float a0=ph+u*3.-t*11.;
+            return mix(a,b,u)+r*(w*cos(a0)+v*sin(a0))*(.12+.52*pulse);
+          }
+          if(mode==8&&phase==1){
+            float a0=ph+(u*6.+t*3.6)*(mod(k,2.)<1.?1.:-1.);
+            return b+r*((w*cos(a0)+v*sin(a0))*(1.26-.95*smoothstep(.0,.65,t))*(.56+.6*u)
+              +dir*(u-.5)*.76);
+          }
+          if((mode==1||mode==10||mode==13)&&phase==1){
+            float a0=ph+u*5.4-t*4.;
+            return mix(a,b,u)+r*(w*cos(a0)+v*sin(a0))*pulse*(.76-.61*t);
+          }
+          if(mode==20&&phase==1){
+            float wing=(mod(k,2.)<1.?-1.:1.)*(.33+.13*floor(k*.5));
+            return mix(a,b,u)+r*(k>=4.?w:v)*wing*pulse*(.6+.52*control.y+.18*sin(u*12.-t*21.));
+          }
+        }
         if(phase==3){
           float ang=ph+u*(mode==17?1.2:7.5)-t*4.;
           float wake=r*(mode==17?.10:mode==18?.42:.34)*(.14+.86*u);
@@ -80,6 +101,9 @@ export function spellTraces(T,scene,ground){
         side=length(side)<.00003?vec3(1.,0.,0.):normalize(side);
         float taper=.32+.68*sin(3.14159*u),width=(phase==2?.096:phase==0?.075:.083)*r;
         if(mode==11||mode==20)width*=phase==1?.54:1.22;
+        if(phase==0)width*=mix(.82,1.62,t*t);
+        if(phase==1&&(mode==1||mode==10||mode==13||mode==16))width*=1.24;
+        if(phase==3)width*=1.16;
         if(phase==2)width*=mode==17?.72:(1.40-.58*t);
         if(phase==3)taper*=.22+.78*u;
         flow=vec4(u,k,t,0.);profile=vec2(float(mode),float(phase));
@@ -87,6 +111,11 @@ export function spellTraces(T,scene,ground){
         float fade=phase==3?.83:phase==0?.32+.60*t:(1.-smoothstep(.57,1.,t))*(.66+.34*smoothstep(0.,.07,t));
         if(phase==1&&(mode==11||mode==20))fade*=.40;
         hue=mix(ink.rgb,mode==8?vec3(1.,.27,.49):vec3(.94,.97,1.),.29*k/5.);
+        if(control.y>.01){
+          vec3 accent=mode==8?vec3(.92,.21,.72):mode==20?vec3(.35,.91,1.):vec3(1.,.68,.20);
+          hue=mix(hue,accent,control.y*mod(k,2.)*.80);
+          fade*=1.+.29*control.y;
+        }
         film=vec3(position.y,fade,taper);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,fragmentShader:`precision highp float;in vec3 hue,film;in vec4 flow;flat in vec2 profile;out vec4 frag;
       ${strokeSurface}
@@ -106,7 +135,9 @@ export function spellTraces(T,scene,ground){
       if(!inkColor||e.unknownOrigin||e.sceneryOnly)continue;
       const laser=(e.hero===3||e.hero===6)&&slot===2;
       const release=laser?e.type==="burst"&&e.shape==="line":e.type==="skill";
-      const phase=e.type==="windup"?0:release?1:e.type==="hit"&&e.damage>0?2:-1;
+      const echo=e.type==="burst"&&e.echoDoor;
+      const secondary=e.type==="dash"&&(e.grapple||e.returning)||e.type==="burst"&&e.convergence;
+      const phase=e.type==="windup"?0:release||echo||secondary?1:e.type==="hit"&&e.damage>0?2:-1;
       if(phase<0)continue;
       const [mode,duration,radius]=signatures[e.hero*3+slot];
       if(phase===1&&[9,15,17,18].includes(mode))continue;
@@ -117,6 +148,7 @@ export function spellTraces(T,scene,ground){
       const toY=e.targetY??(ground(endX,endZ)+(e.targetKind==="minion"?.57:.96));
       if(phase===2){x=e.contactX??endX;z=e.contactZ??endZ;y=e.contactHeight??toY;}
       else if(Number.isFinite(e.fromY)){y=e.fromY;}
+      else if(echo||secondary)y=ground(x,z)+.87;
       else {const node=handOf?.(e.source);if(node){node.getWorldPosition(socket);x=socket.x;y=socket.y;z=socket.z;}}
       let bx=endX,bz=endZ,by=toY;
       if(phase===2){bx=x+Math.sin(e.face??0);bz=z+Math.cos(e.face??0);by=y+.16;}
@@ -124,13 +156,22 @@ export function spellTraces(T,scene,ground){
       const start=e.time??now,life=phase===0?(e.windup??.26):phase===2?(mode===17?.23:mode===8||mode===20?.50:.34):duration;
       if(start+life<=now)continue;
       const f=pool[cursor++%limit];
-      Object.assign(f,{start,end:start+life,x,y,z,bx,by,bz,mode,phase,r:radius*(view.rehearsal?.93:1.28),inkColor});
+      const power=e.powerKick||echo||secondary||e.grapple||e.refund||e.convergence?1:Math.max((e.solar||0)/100,(e.cells||0)/2);
+      Object.assign(f,{power,source:e.source,start,end:start+life,x,y,z,bx,by,bz,mode,phase,r:radius*(view.rehearsal?.93:1.28),inkColor});
     }
     let n=0;
     for(const f of pool){if(f.end<=now)continue;
+      // Windup belongs to the moving socket. A release has its own trajectory,
+      // so walking, turning or retracting after release cannot drag it back.
+      if(f.phase===0&&handOf){
+        const node=handOf?.(f.source);
+        if(!node)continue;
+        node.getWorldPosition(socket);
+        f.x=socket.x;f.y=socket.y;f.z=socket.z;
+      }
       if(frustum){sphere.center.set((f.x+f.bx)/2,(f.y+f.by)/2,(f.z+f.bz)/2);sphere.radius=.5*Math.hypot(f.x-f.bx,f.y-f.by,f.z-f.bz)+2.2;if(!frustum.intersectsSphere(sphere))continue;}
       origins.setXYZW(n,f.x,f.y,f.z,T.MathUtils.clamp((now-f.start)/(f.end-f.start),0,1));
-      ends.setXYZW(n,f.bx,f.by,f.bz,f.mode);inks.setXYZW(n,...f.inkColor,f.r);control.setXYZW(n++,f.phase,0,0,0);
+      ends.setXYZW(n,f.bx,f.by,f.bz,f.mode);inks.setXYZW(n,...f.inkColor,f.r);control.setXYZW(n++,f.phase,f.power,0,0);
     }
     // Attach the tail to the rendered projectile, including piercing kicks and
     // short, interrupted flights. A shot leaves the pool the instant it disappears.
@@ -148,7 +189,7 @@ export function spellTraces(T,scene,ground){
       tail.x+=(point.x-tail.x)*follow;tail.y+=(point.y-tail.y)*follow;tail.z+=(point.z-tail.z)*follow;tail.time=now;
       if(Math.hypot(point.x-tail.x,point.z-tail.z)<.018)continue;
       origins.setXYZW(n,tail.x,tail.y,tail.z,now%1);ends.setXYZW(n,point.x,point.y,point.z,mode);
-      inks.setXYZW(n,...inkColor,radius);control.setXYZW(n++,3,0,0,0);
+      inks.setXYZW(n,...inkColor,radius);control.setXYZW(n++,3,shot.visual.powerKick?1:0,0,0);
     }
     for(const [id,tail] of flights)if(tail.serial!==serial)flights.delete(id);
     contacts.draw(pool,now,frustum,sphere);

@@ -1,5 +1,5 @@
-import {actorStrides,footTrack} from "./river-roles.mjs?v=tidefall1";
-import {articulate} from "./river-figure.mjs?v=astrolabe1";
+import {actorStrides,footTrack} from "./river-roles.mjs?v=motionforge1";
+import {articulate} from "./river-figure.mjs?v=motionforge1";
 
 const blue=0x079ed3,white=0xfffcf3,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -165,15 +165,18 @@ export function robotCat(T,team){
   shell.geometry.userData.robotFaceUV=true;shell.geometry.userData.fieldGloss=.46;
   // Convex eye whites and pupils sit in each socket's tangent frame. A turn now
   // changes the silhouette and moves the highlights across the eye and nose.
+  const gaze=[];
   for(const side of [-1,1]){
     const eye=group(head,side*.107,.258,.588);
     eye.rotation.order="YXZ";eye.rotation.y=side*.12;eye.rotation.x=-.295;eye.rotateZ(-side*.072);
     ball(eye,0,0,.013,.122,.198,.040,0x384450,24);
     const whiteEye=ball(eye,0,.002,.023,.117,.193,.042,0xfffcf1,26);
     whiteEye.geometry.userData.fieldGloss=.30;
-    const pupil=ball(eye,-side*.028,-.032,.062,.030,.054,.008,0x192938,18);
+    const iris=group(eye,-side*.028,-.032,.062);gaze.push(iris);
+    const pupil=ball(iris,0,0,0,.033,.056,.009,0x132638,20);
     pupil.geometry.userData.fieldGloss=.19;
-    ball(eye,-side*.028-.009,-.016,.070,.008,.012,.003,0xf7f9ef,12);
+    ball(iris,-.009,.016,.009,.009,.014,.004,0xfffdf2,12);
+    ball(iris,.010,-.018,.009,.004,.004,.003,0xafdbf3,10);
   }
   ball(head,0,.078,.666,.106,.103,.085,0xe4383a,26);
   ball(head,-.034,.118,.741,.023,.017,.005,0xffd9c6,12);
@@ -252,7 +255,7 @@ export function robotCat(T,team){
   const rotor=group(head,0,.629,0);
   const rotorMaterial=new T.MeshStandardMaterial({color:gold,roughness:.46});
   const post=new T.Mesh(new T.CylinderGeometry(.025,.035,.21,8),rotorMaterial);post.position.y=.098;rotor.add(post);
-  const blades=group(rotor,0,.213,0),foil=new T.Shape();
+  const blades=group(rotor,0,.213,0),foil=new T.Shape();blades.name="旋翼";
   foil.moveTo(-.49,-.034);foil.quadraticCurveTo(-.22,-.115,-.028,-.056);
   foil.quadraticCurveTo(.15,-.013,.51,.024);foil.quadraticCurveTo(.31,.132,.063,.064);
   foil.quadraticCurveTo(-.19,.018,-.49,-.034);
@@ -273,7 +276,7 @@ export function robotCat(T,team){
   const tube=new T.Mesh(barrel,barrelMaterial);tube.rotation.x=Math.PI/2;gadget.add(tube);
   barrel.userData.fieldGloss=.84;barrel.userData.pocketProp=true;
   const muzzle=new T.Object3D();muzzle.position.z=profile[14][1];gadget.add(muzzle);
-  const rig=articulate(T,{root:g,body,hip,head,arms,legs},1,new Set([rotor]),[tail,cannonElbow,wrist,gadget],robotFace(T),null);
+  const rig=articulate(T,{root:g,body,hip,head,arms,legs},1,new Set([rotor]),[tail,cannonElbow,wrist,gadget,...gaze],robotFace(T),null);
   const boreMaterial=new T.MeshBasicMaterial({color:0xa3f4f4,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
   const bore=new T.Mesh(new T.RingGeometry(.062,.123,24),boreMaterial);
   bore.name="炮膛蓄压亮边";bore.position.z=-.022;bore.visible=false;muzzle.add(bore);
@@ -297,12 +300,14 @@ export function robotCat(T,team){
   rotor.visible=false;gadget.visible=false;
   rig.skin.geometry.userData.setPocketProp(false);
   const walkFeet=[{},{}];
-  return {g,body,hip,head,arms,legs,teamRing,rotor,cannonElbow,wrist,gadget,muzzle,disposeSkin:rig.dispose,
+  let spellMount=muzzle;
+  return {g,body,hip,head,arms,legs,teamRing,rotor,cannonElbow,wrist,gadget,muzzle,get spellMount(){return spellMount;},disposeSkin:rig.dispose,
     soles:legs,
     animate(time,moving,attack,face,action,phase=time*10,weight=moving?1:0,actor,clock=time,preview=null){
       const walking=limit(weight||0),stride=Math.sin(phase),plant=Math.cos(phase);
       const hover=Boolean(actor&&!actor.dead&&actor.copterUntil>clock);
       const lift=hover?limit(Math.min((actor.copterUntil-clock)/.25,(clock-(actor.copterStart??clock))/.19)):0;
+      spellMount=action?.kind==="skill"&&action.skillIndex!==0?(action.skillIndex===1?rotor:wrist):muzzle;
       const cannon=action?.kind==="skill"&&action.skillIndex===0;
       const point=action?.kind==="attack"||cannon;
       const door=action?.kind==="skill"&&action.skillIndex===2;
@@ -492,7 +497,23 @@ export function robotCat(T,team){
         gadget.position.add(gripBefore).sub(gripAfter);
       }
       tail.rotation.set(.14*swing-.22*recoil+.34*gather-.44*returned,0,.14*Math.sin(phase-.8)*movingWeight-.14*load);
-      rotor.visible=hover||action?.kind==="skill"&&action.skillIndex===1;
+      const upcast=action?.kind==="skill"&&action.skillIndex===1;
+      const shape=action?smooth(limit(elapsed/(wind*.75)))*(1-smooth(limit(after/rest))):0;
+      const fanOut=upcast?shape:lift;
+      if(fanOut||door){
+        const open=door?shape:0;
+        arms[0].rotation.z-=.58*fanOut+.31*open;arms[1].rotation.z+=.61*fanOut+.25*open;
+        arms[1].rotation.x-=.68*open;head.rotation.x-=.10*fanOut;
+        hip.rotation.z+=.06*Math.sin(phase*.63)*fanOut;
+      }
+      // Both pupils share a focus. The glance leads the door and follows the propeller.
+      for(let j=0;j<2;j++){
+        const iris=gaze[j],look=shape*(door?-.018:point?.014:0)+.005*Math.sin(time*1.6);
+        iris.position.x=(j?-1:1)*.028+look;
+        iris.position.y=-.032+.050*fanOut-.012*load;
+        iris.scale.y=1-.20*recoil-.09*shape;
+      }
+      rotor.visible=hover||upcast;
       if(rotor.visible){blades.rotation.y=time*35;wake.visible=lift>.06;wakeMaterial.opacity=lift;}
     },poseSignature(){return [head.rotation.x,arms[1].rotation.x,hip.position.y,Number(rotor.visible),Number(gadget.visible)];}};
 }

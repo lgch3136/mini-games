@@ -1,6 +1,7 @@
 import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=prismcourt1";
+import {refineBind,combatPose} from "./performance-rig.mjs?v=motionforge1";
 import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=laserloom1";
-import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=laserloom1";
+import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=motionforge1";
 import {fittedSoles} from "./field-gait.mjs?v=passage1";
 import {bindLitSurface} from "./surface-impact.mjs?v=laserloom1";
 
@@ -108,6 +109,7 @@ function getStudy(T,id,exhibit){
       try{result.fighter=await fighterSculpt(T,result,exhibit);}
       catch(error){console.warn("角色雕塑暂不可用",error); }
     }
+    refineBind(result,id);
     Object.assign(result,{exhibit,users:0,last:++recent});
     if(exhibit)galleryResident(id,true);ready.set(key,result);if(exhibit)trimGallery(exhibitLimit?key:null);return result;
   });
@@ -242,8 +244,10 @@ function connect(T,root,old,skin,anchors){
       b.quaternion.copy(delta[i]);
     }
     skin.userData.walkSolve?.(bones);
+    skin.userData.performance?.solve();
     skin.userData.exhibitSolve?.();
     skin.userData.presentPose?.(bones);
+    skin.userData.performance?.sockets();
     update(force);
   };
   skin.userData.headPivot=bones[3];return skeleton;
@@ -321,6 +325,7 @@ export function fitStudy(T,model,study){
   // Its animated sockets still drive the hand-held gadgets and projectiles.
   const skeleton=connect(T,model.g,old,skin,study.anchors);model.g.add(skin);model.study=skin;
   if(study.fighter)model.g.add(mountFighter(T,study.fighter,skeleton));
+  const performance=skin.userData.performance=combatPose(T,model,study,skin);
   skin.userData.walkSolve=fittedSoles(T,model,study,skin);
   if(study.id===0){
     const oldPose=model.exhibit;
@@ -350,6 +355,7 @@ export function fitStudy(T,model,study){
   }
   const animate=model.animate,restGrip=[.46,0,.22,.90,.42,.24,0][study.id];
   model.animate=function(time,moving,attack,face,action,...args){
+    performance.update(action,face,args[1]);
     animate.call(this,time,moving,attack,face,action,...args);
     const strike=action?.kind==="attack"||action?.kind==="skill"&&[0,3,4].includes(study.id);
     const wind=strike?Math.min(1,action.elapsed/Math.max(.01,action.windup)):0;

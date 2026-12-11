@@ -12,7 +12,7 @@ const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
 const hall=selectionHall(document.getElementById("menu"));
-const runtime = new URL("./game.min.js?v=starwheel2",import.meta.url);
+const runtime = new URL("./game.min.js?v=motionforge1",import.meta.url);
 let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 
@@ -163,6 +163,46 @@ function updateGear(id){
  }));
 }
 let activeSkill=0;
+const chain=document.getElementById("draft-chain");
+const combinations=[
+  [[1,"留下分身"],[0,"贴身截击"]],
+  [[2,"开门换位"],[0,"两端齐射"]],
+  [[0,"聚敌留核"],[2,"瞄准苍核"]],
+  [[0,"命中积气"],[1,"消耗气刷新"],[0,"再次发射"]],
+  [[0,"抓住前排"],[1,"牵引贴身"]],
+  [[1,"滑行五格"],[0,"强踢穿兵"]],
+  [[1,"开盾蓄光"],[2,"增强光束"]]
+];
+function chainReady(id){
+  chain.setAttribute("aria-pressed","false");
+  chain.textContent="▷ 连招 "+combinations[id].map(([k])=>"QER"[k]).join("·");
+  chain.setAttribute("aria-label","演练连招，"+combinations[id].map(([k])=>heroDefinitions[id].skills[k]).join("接"));
+}
+chain.addEventListener("click",async()=>{
+  if(opening)return;
+  const ticket=++gestureTicket,id=selected,sequence=combinations[id];
+  if(chain.getAttribute("aria-pressed")==="true"){
+    chainReady(id);showSkill(id,activeSkill);return;
+  }
+  chain.setAttribute("aria-pressed","true");chain.textContent="准备演练…";
+  try{
+    const battle=await getEngine();
+    if(ticket!==gestureTicket||opening||selected!==id||document.hidden){if(ticket===gestureTicket)chainReady(id);return;}
+    await battle.showLobbyHero(id);
+    function play(step){
+      if(ticket!==gestureTicket||opening||selected!==id)return;
+      if(document.hidden||step===sequence.length){chainReady(id);showSkill(id,activeSkill);return;}
+      const [slot,beat]=sequence[step];
+      showSkill(id,slot);
+      document.getElementById("hall-ability").textContent=beat+" · "+heroDefinitions[id].skills[slot];
+      document.getElementById("skill-caption").textContent=tactics[id];
+      chain.textContent="■ 连招 "+(step+1)+" / "+sequence.length;
+      chain.setAttribute("aria-label","结束连招演练");
+      battle.rehearseHero(slot,()=>play(step+1),step);
+    }
+    play(0);
+  }catch{if(!opening&&ticket===gestureTicket){chainReady(id);previewFailed();}}
+});
 function showSkill(id,slot){
  const guide=skillGuide(id,slot);
  activeSkill=slot;hall.skill(guide);
@@ -190,13 +230,13 @@ function openingLabels(button){
     const icon=document.createElement("i");icon.className="skill-seal";icon.setAttribute("aria-hidden","true");
     skillIcon(icon,id,slot);
     icon.append(key);control.append(icon,document.createTextNode(label.trim()));control.setAttribute("aria-label","预览"+label.trim()+"动作");
-    control.addEventListener("click",async()=>{if(opening)return;const ticket=++gestureTicket;showSkill(id,slot);try{const battle=await getEngine();if(selected===id&&!opening){await battle.showLobbyHero(id);if(ticket===gestureTicket&&selected===id&&!opening&&activeSkill===slot)battle.rehearseHero(slot);}}catch{if(selected===id&&!opening)previewFailed();}});
+    control.addEventListener("click",async()=>{if(opening)return;const ticket=++gestureTicket;chainReady(id);showSkill(id,slot);try{const battle=await getEngine();if(selected===id&&!opening){await battle.showLobbyHero(id);if(ticket===gestureTicket&&selected===id&&!opening&&activeSkill===slot)battle.rehearseHero(slot);}}catch{if(selected===id&&!opening)previewFailed();}});
     kitBox.append(control);
     const note=document.createElement("button");note.type="button";note.dataset.slot=slot;note.textContent=label.trim();
     const medal=document.createElement("i");medal.className="guide-medallion";medal.setAttribute("aria-hidden","true");skillIcon(medal,id,slot);note.prepend(medal);
     note.addEventListener("click",()=>showSkill(id,slot));planSkills.append(note);
   });
-  showSkill(id,0);updateGear(id);
+  chainReady(id);showSkill(id,0);updateGear(id);
   const hero=heroDefinitions[id];hall.pick(button,hero);
   for(const key of ["hp","damage","range"])document.getElementById("draft-"+key).textContent=String(hero[key]);
   document.getElementById("draft-play").textContent=tactics[id];

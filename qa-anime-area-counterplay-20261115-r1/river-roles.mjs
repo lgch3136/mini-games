@@ -1,4 +1,4 @@
-import {signatureRead} from "./signature-play.mjs?v=tidefall1";
+import {signatureRead} from "./signature-play.mjs?v=motionforge1";
 export const actorStrides=[1.92,1.36,1.78,1.90,1.82,1.38,1.85];
 const limitStride=(v,a,b)=>Math.max(a,Math.min(b,v));
 // During support the shoe travels backwards in model space at exactly the body's ground speed.

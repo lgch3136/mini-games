@@ -217,6 +217,14 @@ export async function fighterSculpt(T,study,exhibit){
       [[.008,.007],[.008,.007],[.0072,.0068],[.006,.0059],[.0032,.0042]],skin,{ref:[1,0,0],sides:exhibit?14:6});
     if(exhibit)oval(pos(-.014,.027,.005),[.0015,.0034,.0043],"#eec2a0",hand);
   }
+  // Keep the jaw rooted at the collar. Widen the cheekbones and temporal
+  // plane with the hair roots so side locks continue to meet the ear.
+  for(let i=0;i<F.length;i++){
+    if(I[i*4]!==3)continue;
+    const j=3*i,u=smooth(.794,.823,P[j+1]/study.height);
+    P[j]*=1+.142*u;P[j+2]*=1+.096*u;
+    P[j+1]+=(P[j+1]-.798*study.height)*.070*u;
+  }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute("position",new T.Float32BufferAttribute(P,3));
   geometry.setAttribute("uv",new T.Float32BufferAttribute(U,2));

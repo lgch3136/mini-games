@@ -1,3 +1,5 @@
+import {followUp} from "./skill-link.mjs?v=motionforge1";
+import {heroActions} from "./hero-codex.mjs?v=astrolabe1";
 // A single short-lived highlight lives on each HUD frame. Simulation events decide when it lights.
 const colors={wind:"#ffcf89",cast:"#95dfe5",hit:"#ffe8b3",hurt:"#ff8973",ready:"#a3f0d4",guard:"#96d3fd"};
 export function battleChrome(doc){
@@ -45,7 +47,27 @@ export function battleChrome(doc){
       else if(e.type==="lastCoin")light(wallet,"wind",match.time);
     }else if(e.type==="hit"&&e.target===hero.id&&e.damage>0)light(portrait,"hurt",match.time,460);
   }
+  const link=doc.createElement("skill-link");
+  link.setAttribute("aria-hidden","true");
+  let activeSlot=-1,lastHint="",lastRatio=-1;
+  function unlink(){
+    if(activeSlot>=0)link.remove();
+    activeSlot=-1;lastRatio=-1;lastHint="";
+  }
+  function guide(match,hero){
+    const note=followUp(match,hero,heroActions);
+    const host=note&&skill[note.slot]?.parentElement;
+    if(!host){unlink();return;}
+    if(activeSlot!==note.slot||!link.isConnected){
+      host.append(link);activeSlot=note.slot;
+    }
+    const words=note.label+(Number.isFinite(note.left)?" "+(Math.ceil(note.left*10)/10).toFixed(1):"");
+    const ratio=Math.round(note.ratio*100);
+    if(lastHint!==words){lastHint=words;link.textContent=words;}
+    if(lastRatio!==ratio){lastRatio=ratio;link.style.setProperty("--remain",ratio+"%");}
+  }
   function step(match,hero){
+    guide(match,hero);
     if(lastMatch!==match||tracked!==hero.id){used.fill(false);lastMatch=match;tracked=hero.id;}
     for(let i=0;i<5;i++){
       const busy=i<3?hero.skillCds[i]>.02:(i===3?hero.support?.medNext:hero.support?.next)>match.time+.02;
@@ -53,7 +75,7 @@ export function battleChrome(doc){
       used[i]=busy;
     }
   }
-  function reset(){for(const entry of frames.values()){entry.animation?.cancel();entry.at=-1;}lastMatch=null;used.fill(false);}
+  function reset(){unlink();for(const entry of frames.values()){entry.animation?.cancel();entry.at=-1;}lastMatch=null;used.fill(false);}
   function dispose(){reset();for(const f of frames.values())f.edge.remove();frames.clear();listeners.forEach(fn=>fn());}
   return {event,step,reset,dispose};
 }

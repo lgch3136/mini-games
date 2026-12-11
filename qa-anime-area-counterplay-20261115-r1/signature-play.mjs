@@ -9,7 +9,7 @@ export function canReturn(match,actor,slot) {
 }
 export function signatureRead(match,u){
   const t=match.time;
-  if(u.hero===0&&canReturn(match,u,1))return "E 再按回到分身 · "+(u.shadowStep.until-t).toFixed(1)+" 秒";
+  if(u.hero===0&&canReturn(match,u,1))return "E 再按回到分身 · "+(Math.ceil((u.shadowStep.until-t)*10)/10).toFixed(1)+" 秒";
   if(u.hero===1&&active(u.echoDoor,t))return "任意门连通 · Q 从两端发炮 "+(u.echoDoor.until-t).toFixed(1)+" 秒";
   if(u.hero===2&&active(u.blueNucleus,t))return "苍核在场 · 大招瞄准蓝圈可引爆";
   if(u.hero===3&&(u.kiCells||0)>0)return "气 "+u.kiCells+"/2 · E 返还气弹，R 消耗气强化光束";
@@ -20,7 +20,7 @@ export function signatureRead(match,u){
 }
 export function signatureTick(match,u){
   if(u.dead){
-    u.shadowStep=u.echoDoor=u.blueNucleus=u.grapple=null;
+    u.nextCast=u.shadowStep=u.echoDoor=u.blueNucleus=u.grapple=null;
     u.kiCells=u.solar=u.solarUntil=u.bootUntil=u.bootTravel=0;return;
   }
   if(u.shadowStep&&u.shadowStep.until<=match.time)u.shadowStep=null;
@@ -50,7 +50,7 @@ export function releaseSignature(match,actor,slot,action,aim,visual,ops){
     if(action.returnStep){
       const origin=action.returnStep;actor.shadowStep=null;
       const from=point(actor,time);ops.move(actor,origin.x,origin.z);
-      ops.emit(match,"dash",actor,{...visual,fromX:from.x,fromZ:from.z,targetX:actor.x,targetZ:actor.z,ttl:.4});return true;
+      ops.emit(match,"dash",actor,{...visual,fromX:from.x,fromZ:from.z,targetX:actor.x,targetZ:actor.z,returning:true,ttl:.4});return true;
     }
     actor.shadowStep=point(actor,time+2.8);mark("shadow",actor,2.8);
   }
@@ -68,7 +68,7 @@ export function releaseSignature(match,actor,slot,action,aim,visual,ops){
     const centre=actor.blueNucleus,hit=aim||{x:actor.x+7*Math.sin(actor.face),z:actor.z+7*Math.cos(actor.face)};
     if(gap(hit,centre)<=3.6){actor.blueNucleus=null;ops.area(match,actor,centre.x,centre.z,2.35,46,.20,{...visual,convergence:true});}
   }
-  if(actor.hero===3&&slot===1&&actor.kiCells>0&&actor.skillCds[0]>.01){actor.kiCells--;actor.skillCds[0]=0;}
+  if(actor.hero===3&&slot===1&&actor.kiCells>0&&actor.skillCds[0]>.01){actor.kiCells--;actor.skillCds[0]=0;visual.refund=true;}
   if(actor.hero===3&&slot===2&&actor.kiCells>0){
     const cells=actor.kiCells;actor.kiCells=0;
     const beam=ops.kiBeam;
@@ -79,7 +79,7 @@ export function releaseSignature(match,actor,slot,action,aim,visual,ops){
     if(living(target)&&gap(actor,target)<=9&&ops.visible(match,actor.team,target)){
       const dx=target.x-actor.x,dz=target.z-actor.z,d=Math.hypot(dx,dz)||1,step=Math.min(7,Math.max(0,d-target.radius-actor.radius-.10));
       const from=point(actor,time);actor.face=Math.atan2(dx,dz);ops.move(actor,actor.x+step*dx/d,actor.z+step*dz/d);
-      ops.emit(match,"dash",actor,{...visual,fromX:from.x,fromZ:from.z,targetX:actor.x,targetZ:actor.z,ttl:.45});
+      ops.emit(match,"dash",actor,{...visual,fromX:from.x,fromZ:from.z,targetX:actor.x,targetZ:actor.z,grapple:true,ttl:.45});
       ops.area(match,actor,actor.x,actor.z,2.4,55,.20,visual);return true;
     }
   }
