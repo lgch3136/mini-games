@@ -1,5 +1,5 @@
 // A standing tower is solid at its stone plinth. The match owns the live structure objects.
-import {keeperFord} from "./river-keeper.mjs?v=stagecraft1";
+import {keeperFord} from "./river-keeper.mjs?v=astrolabe1";
 import {stoneLandmarks,bridgeRails,bridgeX,bridgeZ} from "./estuary-map.mjs?v=riverlight2";
 import {stopAtStone} from "./garden-stones.mjs?v=riverlight2";
 const grids=new WeakMap(),empty=[],cellSize=6;

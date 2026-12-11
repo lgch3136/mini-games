@@ -1,5 +1,5 @@
 import {wardEntry,shieldTaken} from "./river-ward.mjs?v=canyon-palm1";
-import {canTarget} from "./estuary-lanes.mjs?v=eavespass1";
+import {canTarget} from "./estuary-lanes.mjs?v=astrolabe1";
 
 import {incomingControl} from "./summoner-spells.mjs?v=stagecraft1";
 export const kiBolt=Object.freeze({length:10,width:.30,speed:22,damage:85});

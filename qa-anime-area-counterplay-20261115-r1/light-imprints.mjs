@@ -1,5 +1,5 @@
 import {spellTint} from "./surface-impact.mjs?v=laserloom1";
-import {groundSeen} from "./river-reeds.mjs?v=stagecraft1";
+import {groundSeen} from "./river-reeds.mjs?v=astrolabe1";
 const warm=[1,.63,.27],cold=[.40,.82,1],friendly=[.35,.93,.78],hostile=[1,.46,.30];
 const heroInk=[[1,.64,.24],[.43,.84,1],[.65,.61,1],[1,.74,.33],[1,.55,.32],[.70,.91,1],[.48,.82,1]];
 // One draw for all transient light reflected from the visible walking surface.

@@ -10,6 +10,11 @@ export function patchAt(x,z) {
 }
 // A living hero, wave or building shares one view with its whole team.
 export const sightRadii=Object.freeze({hero:10.8,minion:5.8,tower:11.4,core:12.0});
+// A ranged wave can see an exposed hero or camp at its firing edge. Brush concealment is evaluated separately.
+function sightRadius(source){
+  const base=sightRadii[source.kind];
+  return source.kind==="minion"?Math.max(base,(source.range||0)+.9):base;
+}
 const brushContact=2.05;
 const living=u=>u&&!u.dead&&u.hp>0;
 const landmark=u=>u.kind==="core"||u.kind==="tower";
@@ -20,7 +25,7 @@ function observers(match){
 }
 function inCircle(source,x,z){
   if(!living(source))return false;
-  const dx=x-source.x,dz=z-source.z,radius=sightRadii[source.kind];
+  const dx=x-source.x,dz=z-source.z,radius=sightRadius(source);
   return Math.abs(dx)<=radius&&Math.abs(dz)<=radius&&dx*dx+dz*dz<=radius*radius;
 }
 const bedOf=(u,x,z)=>u?.kind==="hero"||u?.kind==="minion"?patchAt(x,z):-1;
@@ -166,7 +171,7 @@ export function sightField(match,team){
   field.time=match.time;field.version++;field.values.fill(0);
   for(const source of state.sources[team]){
     if(!living(source))continue;
-    const cx=source.x+extent,cz=source.z+extent,r=sightRadii[source.kind];
+    const cx=source.x+extent,cz=source.z+extent,r=sightRadius(source);
     const edge=r+.65,outer=edge*edge,inner=(r-.8)**2,scale=255/(outer-inner);
     const minX=Math.max(0,Math.ceil(cx-edge)),maxX=Math.min(n-1,Math.floor(cx+edge));
     const minZ=Math.max(0,Math.ceil(cz-edge)),maxZ=Math.min(n-1,Math.floor(cz+edge));

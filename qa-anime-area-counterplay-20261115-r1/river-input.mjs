@@ -1,5 +1,6 @@
-import {basicDamage} from "./river-supplies.mjs?v=stagecraft1";
-import {basicImpactWindow} from "./estuary-lanes.mjs?v=eavespass1";
+import {inBasicReach} from "./attack-reach.mjs?v=astrolabe1";
+import {basicDamage} from "./river-supplies.mjs?v=astrolabe1";
+import {basicImpactWindow} from "./estuary-lanes.mjs?v=astrolabe1";
 const skillSlots = { q: 0, e: 1, r: 2 };
 export const attackKeys = { KeyJ: "attack", KeyK: "farm", KeyL: "siege" };
 export const isAttack = key => key === "attack" || key === "farm" || key === "siege";
@@ -37,8 +38,8 @@ export function basicTargets(match, hero, intent, towerFirst, marked, targetable
   for (const unit of match.units) {
     if (unit.team === hero.team || unit.dead || unit.hp <= 0) continue;
     const dx = unit.x - hero.x, dz = unit.z - hero.z;
-    const distance = dx * dx + dz * dz, reach = hero.range + unit.radius;
-    if (distance > reach * reach || !targetable(unit)) continue;
+    const distance = dx * dx + dz * dz;
+    if (!inBasicReach(hero,unit,distance) || !targetable(unit)) continue;
     if (unit.id === match.groundOrder?.id) explicit = unit;
     if (unit.id === match.touchTargetId) touchLock = unit;
     if (unit.id === marked?.id) laneMark = unit;

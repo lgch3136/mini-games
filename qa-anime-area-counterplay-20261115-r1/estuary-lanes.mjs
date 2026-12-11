@@ -1,8 +1,9 @@
+import {reachBands, strikeDistance, inBasicReach} from "./attack-reach.mjs?v=astrolabe1";
 import {keepPassage} from "./keep-passage.mjs?v=eavespass1";
-import {basicDamage} from "./river-supplies.mjs?v=stagecraft1";
-import {commissionRam} from "./river-keeper.mjs?v=stagecraft1";
+import {basicDamage} from "./river-supplies.mjs?v=astrolabe1";
+import {commissionRam} from "./river-keeper.mjs?v=astrolabe1";
 import {routes,homes,keeps,along,measure,nearestLane} from "./estuary-map.mjs?v=riverlight2";
-import {visibleTo,groundSeen} from "./river-reeds.mjs?v=stagecraft1";
+import {visibleTo,groundSeen} from "./river-reeds.mjs?v=astrolabe1";
 const alive=u=>u&&!u.dead&&u.hp>0;
 const far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const labels=["上路","中路","下路"],names=["外塔","二塔","高地塔"],lanes=[-1,1,0,0,1,1,-1];
@@ -46,8 +47,8 @@ export function spawnRiverWave(match,spawn){
       const p=along(route,team?route.length-d:d,offset);
       const u=spawn(match,team,"minion",p.x,p.z);u.lane=lane;u.pathOffset=offset;u.waveSeat=i;
       u.formation=i<2?"melee":i===2?"ranged":"siege";
-      if(i===2){u.range=4.0;u.hp=u.maxHp=83;u.damage=15;}
-      if(i===3){u.range=4.6;u.hp=u.maxHp=openHigh?285:195;u.damage=openHigh?29:22;u.speed=2.50;u.radius=.5;}
+      if(i===2){u.range=reachBands.ranged;u.hp=u.maxHp=83;u.damage=15;}
+      if(i===3){u.range=reachBands.siege;u.hp=u.maxHp=openHigh?285:195;u.damage=openHigh?29:22;u.speed=2.50;u.radius=.5;}
       if(riverRam&&i===count-1)commissionRam(match,u);
     }
   }
@@ -168,7 +169,7 @@ function waveHealth(match, actor, target, arrival, committedOnly=false) {
     if (ally.team !== actor.team || ally === actor || !alive(ally) || ally.stun > 0) continue;
     const swing = ally.action;
     if (swing?.target !== target.id && ally.waveShotTarget !== target.id) continue;
-    if (far(ally, target) > ally.range + target.radius) continue;
+    if (!inBasicReach(ally,target)) continue;
     if (swing && swing.target === target.id && swing.kind === "attack" && !swing.resolved) {
       const windup=Math.max(0,swing.windup-swing.elapsed),impact=windup+flight(ally,target,basicShotSpeed(ally));
       const damage=basicDamage(ally);
@@ -264,7 +265,7 @@ function heroLaneEnemy(match, actor, windup) {
   function safeToApproach(target) {
     if (!fort || covered) return true;
     const d = far(actor, target);
-    const step = d ? Math.max(0, (d - actor.range - target.radius + .10) / d) : 0;
+    const step = d ? Math.max(0, (d - strikeDistance(actor,target) + .10) / d) : 0;
     return Math.hypot(actor.x + (target.x - actor.x) * step - fort.x,
                       actor.z + (target.z - actor.z) * step - fort.z) > fort.range + .32;
   }
@@ -285,8 +286,8 @@ function heroLaneEnemy(match, actor, windup) {
     const d = far(actor, unit);
     if (d > Math.max(6.1, actor.range + 1.15) || !safeToApproach(unit)) continue;
     contest = true;
-    const approach = Math.max(0, d - actor.range - unit.radius + .06) / Math.max(.1, actor.speed * (actor.slow > 0 ? .55 : 1));
-    const arrival = Math.max(approach, actor.cd) + windup + Math.max(0, Math.min(d, actor.range + unit.radius) - unit.radius) / (basicShotSpeed(actor) || Infinity);
+    const approach = Math.max(0, d - strikeDistance(actor,unit) + .06) / Math.max(.1, actor.speed * (actor.slow > 0 ? .55 : 1));
+    const arrival = Math.max(approach, actor.cd) + windup + Math.max(0, Math.min(d, strikeDistance(actor,unit)) - unit.radius) / (basicShotSpeed(actor) || Infinity);
     const hp = waveHealth(match, actor, unit, arrival);
     if (hp.onHit <= 0) continue;
     const strike = basicDamage(actor);
@@ -310,7 +311,7 @@ function heroLaneEnemy(match, actor, windup) {
       return choose("engage", opponent);
   }
   if (wait) {
-    const d = far(actor, wait), step = Math.max(0, d - actor.range - wait.radius + .12) / Math.max(d, .01);
+    const d = far(actor, wait), step = Math.max(0, d - strikeDistance(actor,wait) + .12) / Math.max(d, .01);
     return choose("hold", rally(actor, {x: actor.x + (wait.x - actor.x) * step, z: actor.z + (wait.z - actor.z) * step}), wait);
   }
   if (farm) return choose("farm", farm);

@@ -1,4 +1,4 @@
-import {articulate} from "./river-figure.mjs?v=laserloom1";
+import {articulate} from "./river-figure.mjs?v=astrolabe1";
 import {footballGeometry} from "./guest-props.mjs?v=overture3";
 
 export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){

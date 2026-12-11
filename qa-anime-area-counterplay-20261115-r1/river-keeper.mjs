@@ -1,4 +1,5 @@
-import {groundSeen,visibleTo} from "./river-reeds.mjs?v=stagecraft1";
+import {reachBands, inBasicReach} from "./attack-reach.mjs?v=astrolabe1";
+import {groundSeen,visibleTo} from "./river-reeds.mjs?v=astrolabe1";
 import {huntingGrounds,keepOutsideBanks,nearestLane} from "./estuary-map.mjs?v=riverlight2";
 
 // The upstream ford is reachable on foot from mid, outside either outer tower's range.
@@ -9,8 +10,8 @@ const alive = unit => unit && !unit.dead && unit.hp>0;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 
 const breeds={
-  boar:{hp:235,radius:.77,range:1.53,speed:3.45,damage:18,windup:.53,interval:1.58,leash:7.1,rest:48,coins:24,xp:46},
-  stag:{hp:310,radius:.83,range:2.06,speed:3.85,damage:24,windup:.68,interval:1.78,leash:7.6,rest:62,coins:32,xp:52}
+  boar:{hp:235,radius:.77,range:reachBands.melee,speed:3.45,damage:18,windup:.53,interval:1.58,leash:7.1,rest:48,coins:24,xp:46},
+  stag:{hp:310,radius:.83,range:reachBands.antler,speed:3.85,damage:24,windup:.68,interval:1.78,leash:7.6,rest:62,coins:32,xp:52}
 };
 export function prepareHunt(match,playerHunts=false) {
   const heroes=match.units.filter(u=>u.kind==="hero"),me=heroes.find(u=>u.id===match.playerId);
@@ -96,7 +97,7 @@ export function stepHunt(match,dt,spawn,damage) {
         now-(beast.lastImpactTime??-99)<3.5)beast.focus=focus;
     const prey=beast.focus;
     if(prey&&(!alive(prey)||distance(prey,site)>tune.leash+.75 || distance(beast,site)>tune.leash ||
-        now-(beast.lastImpactTime??0)>4.2&&distance(prey,beast)>tune.range+prey.radius)){
+        now-(beast.lastImpactTime??0)>4.2&&!inBasicReach(beast,prey))){
       beast.returning=true;beast.focus=null;beast.swing=null;beast.impactOrigin=null;
     }
     if(beast.returning){
@@ -116,10 +117,10 @@ export function stepHunt(match,dt,spawn,damage) {
       if(now<swing.end)continue;
       beast.swing=null;beast.struckAt=now;beast.ready=now+tune.interval;
       const dx=prey.x-beast.x,dz=prey.z-beast.z;
-      if(Math.hypot(dx,dz)<=tune.range+prey.radius+.18 &&
+      if(inBasicReach(beast,prey) &&
           dx*Math.sin(swing.face)+dz*Math.cos(swing.face)>-.06)
         damage(match,prey,tune.damage,beast,{gadget:"antler",fromX:beast.x,fromZ:beast.z});
-    }else if(distance(beast,prey)>tune.range+prey.radius-.13){
+    }else if(!inBasicReach(beast,prey)){
       trot(beast,prey,dt,tune.speed*(beast.slow>0?.55:1));
     }else if(now>=beast.ready){
       beast.face=Math.atan2(prey.x-beast.x,prey.z-beast.z);
@@ -177,7 +178,7 @@ export function riverAssignment(match,hero) {
   if(!visibleTo(match,hero.team,crab)){hero.laneIntent="river-scout";return scoutFord;}
   if(crab.hp>crab.maxHp*.24) {
     const rival=match.units.find(u=>u.kind==='hero'&&u.team!==hero.team&&alive(u)&&
-      visibleTo(match,hero.team,u) && distance(u,crab)<7.5 && distance(u,hero)<hero.range+u.radius);
+      visibleTo(match,hero.team,u) && distance(u,crab)<7.5 && inBasicReach(hero,u));
     if(rival){hero.laneIntent='river-contest';return rival;}
   }
   hero.laneIntent='river-keeper';return crab;
@@ -238,7 +239,7 @@ export function claimKeeper(match,crab,killer) {
 export function commissionRam(match,unit) {
   const state=match.river;
   state.owed[unit.team]=false;state.rams[unit.team]=unit.id;
-  Object.assign(unit,{tideRam:true,formation:'siege',hp:265,maxHp:265,damage:31,range:4.6,speed:2.5,radius:.54});
+  Object.assign(unit,{tideRam:true,formation:'siege',hp:265,maxHp:265,damage:31,range:reachBands.siege,speed:2.5,radius:.54});
   state.lastRam={id:unit.id,team:unit.team,time:match.time,wave:match.wave};
   notice(match,'tideRam',unit,{wave:match.wave});
 }

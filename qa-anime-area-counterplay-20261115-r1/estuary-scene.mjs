@@ -1,5 +1,5 @@
 import {extent,routes,streams,jungles,homes,keeps,rushes,garden,banks,stoneLandmarks,huntingGrounds,floorHeight,riverbedHeight,waterDistance,along,measure} from "./estuary-map.mjs?v=riverlight2";
-import {addReeds} from "./river-reeds.mjs?v=stagecraft1";
+import {addReeds} from "./river-reeds.mjs?v=astrolabe1";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
 import {terrainPaint} from "./field-mask.mjs?v=river-marching6";
 import {paintedSun} from "./painted-sun.mjs?v=celadon7";

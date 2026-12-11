@@ -1,8 +1,8 @@
+import {dialGeometry} from "./armillary-dial.mjs?v=astrolabe1";
 // Paint the architecture once into the displayed canvas whenever its physical size changes.
 export function paintHall(canvas,pivot){
   const g=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
-  const tau=2*Math.PI,portrait=pivot===.5,cx=w*(pivot??.38),cy=h*(portrait?.41:.43);
-  const r=Math.min(h*.505,w*(portrait?.53:.37)),floor=h*.775;
+  const tau=2*Math.PI,{x:cx,y:cy,r,floor}=dialGeometry(w,h,pivot??.38);
   let seed=67129;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
   function gradient(x,y,X,Y,stops){const a=g.createLinearGradient(x,y,X,Y);stops.forEach(([p,c])=>a.addColorStop(p,c));return a;}
@@ -57,12 +57,12 @@ export function paintHall(canvas,pivot){
   arc(r*.968,0,tau,"#111e2c",r*.083);arc(r*.974,0,tau,bronze,r*.066);
   arc(r*.944,0,tau,"#e2c894",r*.006);arc(r*.986,0,tau,"#283441",r*.011);
   arc(r*1.022,0,tau,"#857c65",r*.008);
-  for(let i=0;i<120;i++){
-    const a=i*tau/120,major=i%10===0,minor=i%5===0;
-    const inner=r*(major?.947:minor?.954:.966),outer=r*.980;
-    line(cx+Math.cos(a)*inner,cy+Math.sin(a)*inner,cx+Math.cos(a)*outer,cy+Math.sin(a)*outer,major?"#342d28":"#363637ab",r*(major?.006:.0024));
-    if(major){g.save();g.translate(cx+Math.cos(a)*r*1.024,cy+Math.sin(a)*r*1.024);g.rotate(a);
-      poly([[-.018*r,0],[0,-.008*r],[.018*r,0],[0,.008*r]],"#e5c58e");g.restore();}
+  // The shoulders and index sights stay fixed while the engraved bands turn under them.
+  for(const a of [-2.59,-.55,.34,2.80]){
+    g.save();g.translate(cx,cy);g.rotate(a);g.scale(r,r);
+    poly([[1.037,-.028],[1.060,-.018],[1.060,.018],[1.037,.028],[1.006,0]],"#26343d");
+    poly([[1.011,0],[1.038,-.018],[1.054,-.013],[1.042,0]],"#ead7b2");
+    poly([[1.011,0],[1.042,0],[1.054,.013],[1.038,.018]],"#9e7f55");g.restore();
   }
   // Curved ribs, their bevels, and fluted piers belong to the same perspective.
   for(const side of [-1,1]){

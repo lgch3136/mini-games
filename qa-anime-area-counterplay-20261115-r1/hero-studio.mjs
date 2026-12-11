@@ -1,12 +1,12 @@
-import {pistol,barrage} from "./rubber-strike.mjs?v=eavespass1";
+import {pistol,barrage} from "./rubber-strike.mjs?v=astrolabe1";
 import {spellTraces} from "./spell-traces.mjs?v=laserloom1";
 import {gadgetEffects} from "./robot-gadgets.mjs?v=canyon-armory2";
 import {rehearsalTarget} from "./rehearsal-target.mjs?v=prismcourt1";
 import {presentHero} from "./pose-playback.mjs?v=stagecraft1";
 import {foyerIdle} from "./foyer-idle.mjs?v=tidefall1";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
-import {heroActions} from "./hero-codex.mjs?v=tidefall1";
-import {arcEmission} from "./arc-emission.mjs?v=nocturne1";
+import {heroActions} from "./hero-codex.mjs?v=astrolabe1";
+import {arcEmission} from "./arc-emission.mjs?v=astrolabe1";
 import {celestialCourt} from "./celestial-court.mjs?v=nocturne1";
 import {spellRibbons} from "./spell-ribbons.mjs?v=nocturne1";
 import {battleLight} from "./surface-impact.mjs?v=laserloom1";
@@ -68,14 +68,8 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
   const plan=document.getElementById("draft-plan");
   const motionButton=document.getElementById("draft-motion");
-  let reduced=motionPreference.matches, idle=null, resting=false, pivot=.65, savedMotion=null;
-  try{const pref=localStorage.getItem("crossroads-foyer-idle");if(pref==="on"||pref==="off")savedMotion=pref==="on";}catch{}
-  let playing=savedMotion??true;
-  function showMotion(){
-    motionButton.disabled=false;motionButton.setAttribute("aria-pressed",String(playing));
-    motionButton.querySelector("b").textContent=playing?"暂停动作":"开启动作";
-  }
-  showMotion();
+  let reduced=motionPreference.matches, idle=null, resting=false, pivot=.65;
+  let playing=motionButton.getAttribute("aria-pressed")!=="false";
   let model=null,hero=-1,angle=0,frame=0,active=false,start=0,last=0,until=0,skill=-1,drag=null;
   let onRelease=null,onContact=null;
   let nextDraw=0,oldPeriod=0,slowTicks=0,coolUntil=0,lastClock=0,sceneClock=0,actingClock=0,lightingClock=0,zoom=0,near=false;
@@ -342,14 +336,11 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
     if(plan?.open){nextDraw=0;cancelAnimationFrame(frame);frame=0;lastClock=0;}
     else wake();
   });
-  motionButton.addEventListener("click",()=>{
-    playing=!playing;savedMotion=playing;
-    try{localStorage.setItem("crossroads-foyer-idle",playing?"on":"off");}catch{}
-    lastClock=0;if(!playing)until=0;showMotion();wake();
-  });
-  motionPreference.addEventListener("change",()=>{
-    reduced=motionPreference.matches;playing=savedMotion??true;lastClock=0;showMotion();wake();
-  });
+  new MutationObserver(()=>{
+    playing=motionButton.getAttribute("aria-pressed")!=="false";
+    lastClock=0;if(!playing)until=0;wake();
+  }).observe(motionButton,{attributes:true,attributeFilter:["aria-pressed"]});
+  motionPreference.addEventListener("change",()=>{reduced=motionPreference.matches;lastClock=0;wake();});
   document.addEventListener("visibilitychange",()=>{if(document.hidden){nextDraw=0;cancelAnimationFrame(frame);frame=0;lastClock=0;}else wake();});
   return {select,pose,hide};
 }

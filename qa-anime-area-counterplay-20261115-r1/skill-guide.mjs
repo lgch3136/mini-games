@@ -1,8 +1,8 @@
-import {heroActions,heroDefinitions,areaSpells,kamehameha} from "./hero-codex.mjs?v=tidefall1";
+import {heroActions,heroDefinitions,areaSpells,kamehameha} from "./hero-codex.mjs?v=astrolabe1";
 import {cannon,doorReach} from "./robot-gadgets.mjs?v=canyon-armory2";
-import {kiBolt} from "./ki-bolt.mjs?v=eavespass1";
+import {kiBolt} from "./ki-bolt.mjs?v=astrolabe1";
 import {football,watchDart,ultraDisc,spacium} from "./guest-skills.mjs?v=overture3";
-import {pistol,barrage} from "./rubber-strike.mjs?v=eavespass1";
+import {pistol,barrage} from "./rubber-strike.mjs?v=astrolabe1";
 
 const wind=areaSpells["0:2"],blue=areaSpells["2:0"],purple=areaSpells["2:2"];
 // Damage and shield values below refer to skill rank one, before equipment or defence.

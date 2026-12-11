@@ -1,4 +1,4 @@
-import {visibleTo} from "./river-reeds.mjs?v=stagecraft1";
+import {visibleTo} from "./river-reeds.mjs?v=astrolabe1";
 
 import {gear,shelves,buildFor,describe,recipe,nextGoal,offer,gearTotals,equip} from "./gear-catalog.mjs?v=overture3";
 const ascent = [0,30,74,126,192,270,360,464,580,710,856,1018,1196,1390,1600];

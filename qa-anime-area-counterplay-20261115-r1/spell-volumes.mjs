@@ -1,5 +1,5 @@
 import {spellTint} from "./surface-impact.mjs?v=laserloom1";
-import {punchPose} from "./rubber-strike.mjs?v=eavespass1";
+import {punchPose} from "./rubber-strike.mjs?v=astrolabe1";
 
 const shape={palm:0,wind:1,blue:2,purple:3,air:4,beam:5,shield:6,door:7,step:8,rotor:9,wake:10,contact:11,skate:12,disc:13};
 const cap=32;

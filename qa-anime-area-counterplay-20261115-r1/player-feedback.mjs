@@ -1,3 +1,4 @@
+import {battleChrome} from "./battle-chrome.mjs?v=astrolabe1";
 // Local combat marks are driven by actual simulation events. All strokes share one draw call.
 const accents=["#ffc779","#80dbff","#bb9cfa","#ffe49b","#ff9276"];
 const clamp=(v,lo=0,hi=1)=>Math.min(hi,Math.max(lo,v));
@@ -17,9 +18,10 @@ export function leaderFraction(x,y,dx,dy,body){
   return Math.max(0,enter-3/Math.max(1,Math.hypot(dx,dy)));
 }
 export function playerFeedback(T,scene,ground,roster=[],showNamedHit=null,markGround=ground){
+  const chrome=battleChrome(document);
   const point=new T.Vector3(),cache=new Map(),effects=[],labels=[],onScreen=[];
   const measurements=new Map();let measurementWidth=0;
-  const maxVertices=1500,positions=new Float32Array(maxVertices*3),colors=new Float32Array(maxVertices*4);
+  const maxVertices=2760,positions=new Float32Array(maxVertices*3),colors=new Float32Array(maxVertices*4);
   const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(positions,3),rgb=new T.BufferAttribute(colors,4);
   pos.setUsage(T.DynamicDrawUsage);rgb.setUsage(T.DynamicDrawUsage);geo.setAttribute("position",pos);geo.setAttribute("color",rgb);
   const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
@@ -66,8 +68,9 @@ export function playerFeedback(T,scene,ground,roster=[],showNamedHit=null,markGr
   }
   function consume(match){
     const player=match.units.find(u=>u.id===match.playerId);if(!player)return;
+    chrome.step(match,player);
     for(const e of match.events){
-      if(e.id<=last)continue;last=e.id;
+      if(e.id<=last)continue;last=e.id;chrome.event(e,player,match);
       const own=e.source===player.id,t=match.time,hue=accents[player.hero]||accents[0];
       if(e.type==="lastCoin"&&e.source===player.id){
         const coin=push("coin",e.x,e.z,0,t,.55,"#f3c15b");
@@ -169,12 +172,66 @@ export function playerFeedback(T,scene,ground,roster=[],showNamedHit=null,markGr
       for(let j=-1;j<=1;j++)line(loc(front-.55*fade,j*.065,.89+j*.13),loc(front,j*.10,1.02+j*.13),j===0?.059:.025,j===0?"#fff0cd":f.hue,fade);
     }
   }
+  // Annular segments share the existing ground stroke batch. Each endpoint samples the walkable surface.
+  const dialStrips=48,fullTurn=2*Math.PI;
+  const segments=Array.from({length:dialStrips},(_,i)=>{
+    const a=i*fullTurn/dialStrips,b=(i+.90)*fullTurn/dialStrips;
+    return {ux:Math.sin(a),uz:Math.cos(a),vx:Math.sin(b),vz:Math.cos(b),major:i%6===0,y:0,Y:0};
+  });
+  const rimInk=new T.Color("#b5fff2"),keyInk=new T.Color("#fff1b9"),socketInk=new T.Color("#164352");
+  let sampledX=NaN,sampledZ=NaN,sampledR=0;
+  function band(hero,s,r0,r1,ink,inside,outside){
+    if(index+6>maxVertices)return;
+    const x0=hero.x+s.ux*r0,z0=hero.z+s.uz*r0,x1=hero.x+s.ux*r1,z1=hero.z+s.uz*r1;
+    const X0=hero.x+s.vx*r0,Z0=hero.z+s.vz*r0,X1=hero.x+s.vx*r1,Z1=hero.z+s.vz*r1;
+    coordinates(x0,s.y,z0,ink,inside);coordinates(x1,s.y,z1,ink,outside);coordinates(X1,s.Y,Z1,ink,outside);
+    coordinates(X1,s.Y,Z1,ink,outside);coordinates(X0,s.Y,Z0,ink,inside);coordinates(x0,s.y,z0,ink,inside);
+  }
+  function attackEnvelope(match,hero){
+    const visibleUntil=match.reachShownUntil??-1;
+    if(visibleUntil<=match.time||hero.recall||hero.dead||match.result)return;
+    const alpha=Math.min(1,(visibleUntil-match.time)/.22),r=hero.range;
+    const target=match.units.find(u=>u.id===match.playerBasicTargetId&&!u.dead);
+    const facing=target?Math.atan2(target.x-hero.x,target.z-hero.z):hero.face,dx=Math.sin(facing),dz=Math.cos(facing);
+    const resample=sampledX!==hero.x||sampledZ!==hero.z||sampledR!==r;
+    if(resample){sampledX=hero.x;sampledZ=hero.z;sampledR=r;}
+    const wind=hero.action?.kind==="attack"&&hero.action.phase==="windup"?Math.min(1,hero.action.elapsed/hero.action.windup):0;
+    for(const segment of segments){
+      if(resample){
+        segment.y=markGround(hero.x+segment.ux*r,hero.z+segment.uz*r)+.055;
+        segment.Y=markGround(hero.x+segment.vx*r,hero.z+segment.vz*r)+.055;
+      }
+      const front=segment.ux*dx+segment.uz*dz>.84+.10*wind;
+      const ink=front&&target?keyInk:rimInk;
+      const width=front?.077:.047;
+      // Feather inward so the outer edge stays on the game rule, even against bright paving.
+      band(hero,segment,r-(front?.31:.23),r-.035,ink,0,alpha*(front?.45:.31));
+      band(hero,segment,r-width-.025,r+.021,socketInk,alpha*.98,alpha*.94);
+      band(hero,segment,r-width,r,ink,alpha*(front?1:.88),alpha);
+      if(segment.major){
+        const x=hero.x+segment.ux*r,z=hero.z+segment.uz*r;
+        const X=hero.x+segment.ux*(r-.22),Z=hero.z+segment.uz*(r-.22);
+        line([x,segment.y,z],[X,segment.y,Z],.039,front&&target?"#fff0a6":"#b6f7e9",alpha);
+      }
+    }
+    if(!target)return;
+    const gap=Math.hypot(target.x-hero.x,target.z-hero.z);
+    const d=Math.max(.02,gap-target.radius),x=hero.x+dx*d,z=hero.z+dz*d;
+    const point=(along,side)=>{
+      const X=x+dx*along+dz*side,Z=z+dz*along-dx*side;
+      return [X,markGround(X,Z)+.052,Z];
+    };
+    const tip=point(.008,0);
+    line(point(-.31,-.18),tip,.047,"#ffe7a4",alpha);
+    line(tip,point(-.31,.18),.047,"#ffe7a4",alpha);
+  }
   function draw(match,camera,width,height,bars=[],playerBody=null,faces=[]){
     consume(match);const t=match.time;index=0;
     if(measurementWidth!==width){measurements.clear();measurementWidth=width;}
     const hero=match.units.find(u=>u.id===match.playerId);
     // These marks reuse the combat stroke batch and stay on the tower side of the player's feet.
     if(hero && !hero.dead) {
+      attackEnvelope(match,hero);
       for(const tower of match.units){
         if(tower.kind!=="tower"||tower.team===hero.team||tower.dead||tower.sceneryOnly||
            tower.lockedTargetId==null||Math.hypot(tower.x-hero.x,tower.z-hero.z)>tower.range+2.8)continue;
@@ -298,9 +355,9 @@ export function playerFeedback(T,scene,ground,roster=[],showNamedHit=null,markGr
       f.leader.style.transform="translate("+sx.toFixed(1)+"px,"+sy.toFixed(1)+"px) rotate("+Math.atan2(dy,dx)+"rad)";
     }
   }
-  function reset(){last=0;effects.length=0;mesh.visible=false;for(const f of labels){f.until=-1;f.node.hidden=f.leader.hidden=true;}}
+  function reset(){chrome.reset();sampledX=NaN;last=0;effects.length=0;mesh.visible=false;for(const f of labels){f.until=-1;f.node.hidden=f.leader.hidden=true;}}
   return {draw,reset,point(x,z,hostile,t){push(hostile?"pick":"walk",x,z,0,t,.43,hostile?"#ff947e":"#b9ffdf");},
-    dispose(){sizeWatcher?.disconnect();stateWatcher?.disconnect();layer.remove();scene.remove(mesh);geo.dispose();mat.dispose();}};
+    dispose(){chrome.dispose();sizeWatcher?.disconnect();stateWatcher?.disconnect();layer.remove();scene.remove(mesh);geo.dispose();mat.dispose();}};
 }
 
 export function defeatScreen(panel,heroes,onFall,onReturn){

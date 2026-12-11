@@ -1,5 +1,5 @@
 import {projectedStrips} from "./field-warning.mjs?v=tidefall1";
-import {groundSeen} from "./river-reeds.mjs?v=stagecraft1";
+import {groundSeen} from "./river-reeds.mjs?v=astrolabe1";
 
 // Registered to existing terrain triangles. Every mark, including the fading
 // floor impressions, shares one batch and tests the real scenery depth.

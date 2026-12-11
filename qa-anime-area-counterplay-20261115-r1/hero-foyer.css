@@ -444,3 +444,38 @@ body:has(#menu:not(.hidden)) #field-support,body:has(#end:not(.hidden)) #field-s
  @keyframes dossier-enter{from{opacity:.48;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
 }
 #menu:not(.court-running) .observatory i{animation-play-state:paused;}
+
+/* Moving graduated metal sits inside the opening, behind the performer and the floor lip. */
+.observatory .dial-aperture{position:absolute;inset:0;z-index:2;clip-path:inset(0 0 22.5%);pointer-events:none;}
+.observatory .dial-bearing{position:absolute;pointer-events:none;}
+.observatory .dial-wheel{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%;}
+.observatory .sky-stars{z-index:3;}
+.foyer-header,.foyer-dock,.rehearsal-bar,#menu .rehearse,#menu #start{position:relative;}
+.foyer-header::after,.foyer-dock::before,.rehearsal-bar::after{
+ content:"";position:absolute;pointer-events:none;height:1px;left:0;right:0;
+ background:linear-gradient(90deg,transparent 1%,#c69e6440 14%,#e9cea0c9 36%,#b6e5dc8f 43%,#7b95922b 63%,transparent);}
+.foyer-header::after,.rehearsal-bar::after{bottom:0;}.foyer-dock::before{top:0;}
+.foyer-header::before{content:"";position:absolute;pointer-events:none;left:4%;width:17%;bottom:-1px;height:2px;
+ background:linear-gradient(90deg,transparent,#ccad78 36%,#fff0c7 51%,#b8dbd4 60%,transparent);opacity:.77;}
+#menu .rehearse{isolation:isolate;}
+#menu .rehearse::after,#menu #start::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(115deg,transparent 20%,#fff5d953 49%,transparent 75%) left top / 31% 2px no-repeat;
+ opacity:0;}
+#menu .rehearse[aria-pressed=true]::after,#menu .rehearse:focus-visible::after,#menu #start::after{opacity:.94;}
+#menu .rehearse:is(:hover,:focus-visible){box-shadow:inset 0 0 0 1px #dbc69d90,0 0 9px #7fc1c12b;}
+#menu #choices button.selected .roster-window{box-shadow:inset 0 -2px #f7d59a;}
+#menu #choices button.selected .roster-window::before{content:"";position:absolute;z-index:2;inset:0;pointer-events:none;
+ background:linear-gradient(105deg,transparent 30%,#ffdcaa59 49%,transparent 64%);opacity:0;}
+@media(prefers-reduced-motion:no-preference){
+ #menu.court-running .foyer-header::before{animation:court-ray 13s ease-in-out infinite alternate;}
+ #menu.court-running .rehearse[aria-pressed=true]::after,#menu.court-running #start::after{animation:metal-edge 5.5s ease-in-out infinite alternate;}
+ #menu.court-running #choices button.selected .roster-window::before{animation:enamel-glint .8s ease-out both;}
+ @keyframes court-ray{from{transform:translateX(0);opacity:.35}to{transform:translateX(350%);opacity:.93}}
+ @keyframes metal-edge{0%,15%{background-position:0 0}85%,100%{background-position:100% 0}}
+ @keyframes enamel-glint{0%{opacity:0;transform:translateX(-65%)}35%{opacity:.8}100%{opacity:0;transform:translateX(70%)}}
+}
+body #field-supplies,#mapPanel #shop-open{position:relative;}
+.hud-edge-light{position:absolute;display:block;box-sizing:border-box;inset:0;z-index:4;border-radius:inherit;pointer-events:none;opacity:0;
+ border:1px solid var(--echo);box-shadow:inset 0 0 0 1px #fdf3d873,inset 0 0 7px var(--echo),0 0 6px var(--echo);}
+#mapPanel .hud-edge-light{inset:1px;}
+#bottom .skills :is([data-key=attack],[data-key=farm],[data-key=siege]):focus-visible{outline:2px solid #ffe4a6;outline-offset:2px;}
