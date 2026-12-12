@@ -1,10 +1,11 @@
+import {groundShadows} from "./follow-light.mjs?v=gloaming1";
 import {extent,routes,streams,jungles,homes,keeps,rushes,garden,banks,stoneLandmarks,huntingGrounds,floorHeight,riverbedHeight,waterDistance,along,measure} from "./estuary-map.mjs?v=riverlight2";
 import {addReeds} from "./river-reeds.mjs?v=astrolabe1";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
 import {terrainPaint} from "./field-mask.mjs?v=river-marching6";
 import {paintedSun} from "./painted-sun.mjs?v=celadon7";
 import {waveFragment} from "./combat-refraction.mjs?v=stagecraft1";
-import {spellVertex,battleLight} from "./surface-impact.mjs?v=laserloom1";
+import {spellVertex,battleLight} from "./surface-impact.mjs?v=gloaming1";
 // A periodic light field for sun refracted onto the bed. Its ridges converge
 // between bent wave fronts, with a narrow focus and a softer shoulder.
 export function riverCausticField(){
@@ -37,6 +38,108 @@ function riverCaustics(T){
   tile.minFilter=T.LinearMipmapLinearFilter;tile.magFilter=T.LinearFilter;
   tile.generateMipmaps=true;tile.needsUpdate=true;return tile;
 }
+// One 256 KiB periodic material. Red = broad drifts, green = broken leaf
+// shadows, blue = raised tips / grit, alpha = a sparse flower and stone mask.
+function meadowTile(T){
+  const n=256,data=new Uint8Array(n*n*4);
+  let seed=163;
+  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const grid=Float32Array.from({length:16384},rng);
+  function noise(x,y,k){
+    x*=k;y*=k;
+    const i=x|0,j=y|0,b=i+1&k-1,c=(j+1&k-1)*k;
+    let s=x-i,t=y-j;s*=s*(3-2*s);t*=t*(3-2*t);
+    return (grid[i+j*k]*(1-s)+grid[b+j*k]*s)*(1-t)+(grid[i+c]*(1-s)+grid[b+c]*s)*t;
+  }
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const x=i/n,y=j/n,p=(j*n+i)*4;
+    data[p]=255*(.51*noise(x,y,4)+.29*noise(x,y,8)+.14*noise(x,y,16)+.06*noise(x,y,32));
+    data[p+1]=255*(.47*noise(x,y,8)+.30*noise(x,y,16)+.15*noise(x,y,32)+.08*noise(x,y,64));
+    data[p+2]=94+noise(x,y,64)*42+rng()*23;
+  }
+  for(let i=0;i<1880;i++){
+    const x=rng()*n,y=rng()*n,h=2+rng()*4,lean=rng()*1.2-1;
+    const petal=i<62;
+    for(let t=0;t<h;t++){
+      const j=(y-t)&255,a=(x+t*lean)&255,p=(a+j*n)*4;
+      data[(((a+1)&255)+((j+1)&255)*n)*4+2]=49;
+      data[p+2]=85+166*t/h;
+      if(petal&&t>h*.46){data[p+3]=194;data[(((a+1)&255)+j*n)*4+3]=110;}
+    }
+  }
+  const t=new T.DataTexture(data,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;
+  t.generateMipmaps=true;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.needsUpdate=true;
+  return t;
+}
+
+// Fine drifting pollen is lit by the same cast as the body and floor.
+// Seed coordinates wrap in world space, so camera tracking never drags the dust.
+function litPollen(T,scene,uniforms){
+  const g=new T.BufferGeometry(),xyz=new Float32Array(3*114);
+  for(let i=0;i<xyz.length;i++)xyz[i]=((i+3)*.61803399+Math.sin(i*14.56)*.24+1)%1;
+  g.setAttribute("position",new T.BufferAttribute(xyz,3));
+  const mat=new T.RawShaderMaterial({uniforms,glslVersion:T.GLSL3,transparent:true,blending:T.AdditiveBlending,
+    depthTest:true,depthWrite:false,toneMapped:false,
+    vertexShader:`precision highp float;
+      ${spellVertex}
+      uniform mat4 modelViewMatrix,projectionMatrix;uniform highp float time;
+      in vec3 position;out vec3 gleam;
+      void main(){
+        float cycle=time*.28+position.z*57.;
+        vec2 d=mod(position.xy*14.+vec2(sin(cycle)*.32+.13*time,.4*cos(cycle*.62))-heroLantern.xz+7.,14.)-7.;
+        float h=.23+2.35*fract(position.z+time*.058);
+        vec3 p=heroLantern.xyz+vec3(d.x,h,d.y);
+        vec3 bounce=spellAt(p,vec3(0.,1.,0.));
+        float gain=smoothstep(.18,.64,h)*(1.-smoothstep(1.72,2.58,h))*(1.-smoothstep(3.,6.7,length(d)));
+        gleam=heroLantern.w*gain*(.62+.38*sin(cycle*4.))*(vec3(.61,.44,.20)+1.16*bounce);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        gl_PointSize=clamp(3.+5.*position.z+3.*length(bounce),3.,11.);
+      }`,
+    fragmentShader:`precision mediump float;
+      in vec3 gleam;out vec4 col;void main(){
+        vec2 uv=gl_PointCoord*2.-1.;float f=dot(uv,uv);
+        col=vec4(gleam*(.83*exp(-23.*f)+.22*exp(-3.6*f)),.83);
+      }`});
+  const mesh=new T.Points(g,mat);mesh.frustumCulled=false;mesh.renderOrder=2;mesh.visible=false;
+  scene.add(mesh);return mesh;
+}
+
+// A single depth-tested fan. Rays narrow upwards and meet the same
+// world-space ellipse as the warm pool, so pan and zoom do not move the light.
+function sunShaft(T,scene,uniforms){
+  const g=new T.BufferGeometry();
+  g.setAttribute("position",new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
+  g.setIndex([0,1,2,0,2,3]);
+  const mat=new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms,transparent:true,
+    blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false,depthTest:true,toneMapped:false,
+    vertexShader:`precision highp float;
+      uniform highp vec4 heroLantern;uniform mat4 modelViewMatrix,projectionMatrix;
+      in vec3 position;out vec2 st;
+      void main(){
+        st=position.xy;float v=position.y;
+        vec3 p=heroLantern.xyz+vec3(-2.84*v, .035+5.7*v,-1.61*v);
+        p.x+=position.x*(2.38-.66*v);
+        p.z+=.25*position.x;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`precision highp float;
+      uniform highp vec4 heroLantern;uniform highp float time;uniform highp float motion;
+      uniform vec3 spellTintA;uniform vec4 spellPointA;
+      in vec2 st;out vec4 colour;
+      void main(){
+        float x=st.x+.037*sin(.68*time)*motion;
+        float rays=.44*exp(-4.*x*x)+.45*exp(-47.*(x+.28)*(x+.28))
+          +.52*exp(-920.*(x+.51)*(x+.51))+.38*exp(-147.*(x-.29)*(x-.29));
+        float fade=smoothstep(.0,.2,st.y)*(1.-smoothstep(.35,1.,st.y))*(1.-smoothstep(.76,.99,abs(st.x)));
+        float castEnergy=step(.0001,spellPointA.w)*(1.-smoothstep(1.,3.,length(spellPointA.xz-heroLantern.xz)));
+        vec3 hue=vec3(.99,.80,.46)+.47*castEnergy*min(spellTintA,vec3(1.));
+        colour=vec4(hue,fade*rays*.181*heroLantern.w);
+      }`});
+  mat.forceSinglePass=true;
+  const mesh=new T.Mesh(g,mat);mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=2;
+  scene.add(mesh);return mesh;
+}
+
 export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
   let filterLevel=1;
   const p=[],uv=[],kind=[],flat=[],ix=[],flow=[],n=73;
@@ -96,9 +199,11 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
   g.setAttribute("exposure",exposure);let lastField=null,fieldRevision=-1;
   const blank=new T.DataTexture(new Uint8Array([205,206,169,255]),1,1);blank.needsUpdate=true;
   let caustics=null;
-  const uniforms={field:{value:blank},ready:{value:0},flags:{value:blank},flagsReady:{value:0},
+  const mossTile=meadowTile(T);
+  const uniforms={meadowGrain:{value:mossTile},field:{value:blank},ready:{value:0},flags:{value:blank},flagsReady:{value:0},
     court:{value:blank},courtReady:{value:0},caustics:{value:null},
     time:{value:0},motion:{value:0},...lighting.uniforms};
+  const pollen=litPollen(T,scene,uniforms),shaft=sunShaft(T,scene,uniforms);
   const mat=new T.RawShaderMaterial({uniforms,glslVersion:T.GLSL3,toneMapped:false,
     vertexShader:`precision highp float;
     in vec3 position,fallback;in vec2 uv;in float river;
@@ -135,6 +240,8 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
     fragmentShader:`precision mediump float;
     ${spellVertex}
     ${waveFragment}
+    ${groundShadows}
+    uniform sampler2D meadowGrain;
     uniform sampler2D field;uniform float ready;
     uniform sampler2D flags,court;uniform float flagsReady,courtReady;
     uniform highp float time;uniform highp float motion;
@@ -146,6 +253,17 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       // Projected stone shadow shares the ordinary ground fetch. Alpha is
       // transmittance for the red channel; unshadowed terrain is exactly opaque.
       vec4 bed=ready>.5?texture(field,coord):vec4(base,1.);
+      highp vec2 terrain=groundXZ*.207;
+      vec4 grain=texture(meadowGrain,terrain);
+      vec4 drift=texture(meadowGrain,mat2(.32,-.19,.19,.32)*terrain+vec2(.21,.63));
+      // Continue the slope past the actual playable border in world space.
+      float outside=smoothstep(35.28,36.82,max(abs(groundXZ.x),abs(groundXZ.y)));
+      float ridge=drift.r*.74+grain.r*.26;
+      float crag=smoothstep(.48,.72,ridge);
+      vec3 moor=mix(vec3(.146,.243,.238),vec3(.52,.585,.36),smoothstep(.17,.76,ridge));
+      moor=mix(moor,vec3(.36,.405,.403)+.18*grain.g,.67*crag);
+      moor+=.10*(grain.b-.5)+.086*(grain.g-.5);
+      bed=mix(bed,vec4(moor,1.),outside*smoothstep(2.55,3.95,flowInk.z));
       vec3 colour=bed.rgb;vec2 paverSlope=vec2(0.);float polish=0.;
       // Nine repeats across 72 world units. Derivatives outside the branch keep
       // the same mip level across road edges, also when the whole map is visible.
@@ -208,6 +326,11 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
         *smoothstep(.01,.10,colour.g-colour.b);
       colour+=meadow*mix(vec3(-.008,-.008,.006),vec3(.013,.009,-.002),shoreInk.z);
       colour+=grass*tuft*mix(vec3(-.063,-.052,-.031),vec3(.058,.087,.042),smoothstep(-.14,.09,local.y));
+      float sprig=grain.b-.495;
+      float blush=smoothstep(.5,.8,grain.r*.52+drift.g*.48);
+      vec3 ecotone=mix(vec3(-.071,-.009,.048),vec3(.083,.029,-.009),blush);
+      colour+=meadow*(.62*ecotone+sprig*vec3(.25,.278,.13)+(drift.r-.47)*vec3(.21,.205,.176));
+      colour=mix(colour,vec3(1.,.856,.56),grain.a*meadow*(.51+.33*blush));
       // Both courts are cut into the terrain itself. Marks and unit feet
       // therefore keep their original depth and use the same shadow receiver.
       highp vec2 home=groundXZ.x<0.?vec2(-28.,26.):vec2(28.,-26.);
@@ -227,6 +350,12 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       float canopy=.5+.26*sin(sunPlane.x+sunPlane.y*1.83+.12*motion*sin(time*.37))
                         +.24*sin(sunPlane.x*2.27-sunPlane.y+.14*motion*cos(time*.29));
       vec3 daylight=colour*mix(vec3(1.055,1.015,.962),vec3(.79,.84,.96),shelterEdge*(.58+.42*canopy))+reflection;
+      highp vec2 breeze=vec2(.025*sin(.56*time),.018*cos(.47*time))*motion;
+      vec4 leaf=texture(meadowGrain,terrain*.54+breeze);
+      float dapple=smoothstep(.36,.59,.43*drift.r+.38*leaf.g+.19*grain.g);
+      float pools=(.24+.66*meadow+.17*shelterEdge)*smoothstep(2.5,4.1,flowInk.z);
+      daylight*=mix(vec3(1.),mix(vec3(.705,.792,.905),vec3(1.126,1.071,1.01),dapple),pools);
+      daylight+=vec3(.047,.032,.016)*dapple*meadow*smoothstep(.59,.75,leaf.g);
       float waterMask=1.-smoothstep(1.58,2.72,flowInk.z);
       float ripA=sin(groundXZ.x*3.23+groundXZ.y*1.18+time*.92*motion);
       float ripB=sin(groundXZ.y*4.12-groundXZ.x*.88-time*1.17*motion);
@@ -277,7 +406,16 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       float faceted=smoothstep(.916,.973,relief);
       float dampPaving=(1.-smoothstep(3.1,8.3,flowInk.z))*(1.-waterMask);
       daylight+=vec3(.091,.086,.069)*polish*faceted*dampPaving*bed.a;
-      vec3 castLight=spellAt(world,normalize(mix(stoneN,waterN,waterMask)));
+      float transmission;
+      vec3 receiver=normalize(mix(stoneN,waterN,waterMask));
+      vec3 castLight=floorRadiance(world,receiver,transmission);
+      // The focus is a feathered shaft with an offset sunlit shoulder, not a second selection ring.
+      vec2 rel=world.xz-heroLantern.xz;
+      float shaft=followFall(world)*(.59+.41*leaf.r);
+      float sunLine=rel.x+.51*rel.y+.18;
+      vec3 lightBreak=vec3(1.,.815,.514)*(.22+.78*exp(-1.2*sunLine*sunLine))*shaft;
+      daylight+=lightBreak*(1.-clamp(daylight,0.,1.))*.21;
+      daylight+=vec3(.135,.23,.265)*waterMask*shaft*smoothstep(.36,.76,shoreInk.y);
       float wet=(1.-smoothstep(1.7,2.9,flowInk.z));
       float glint=.35+.65*smoothstep(-.28,.69,shoreInk.y);
       vec3 reflectedCast=castLight*(.27+.56*colour+wet*glint*vec3(.33,.42,.51));
@@ -292,7 +430,7 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
       }
       // Reserve the brightest white for the beam itself. Compress irradiance in
       // the remaining highlight range so the stone joints and riverbed survive a hit.
-      daylight+=(1.-clamp(daylight,0.,.94))*(1.-exp(-reflectedCast*1.16));
+      daylight+=(1.-clamp(daylight,0.,.94))*(1.-exp(-reflectedCast*(.43+.87*transmission)));
       daylight=surfaceWaves(daylight,world.xz,wet);
       vec3 shade=daylight*vec3(.63,.64,.72)+vec3(.031,.028,.041);
       paint=vec4(mix(shade,daylight,smoothstep(0.,1.,sight)),1.);
@@ -374,8 +512,8 @@ export function estuaryFloor(T,scene,lighting=battleLight(T,floorHeight)){
     sun.tier(tier);
     if(tier===2&&caustics){caustics.dispose();caustics=null;uniforms.caustics.value=blank;}
   },
-  tick(time,tier){uniforms.time.value=time%2048;uniforms.motion.value=tier<2?1:0;},
-  dispose(){closed=true;mesh.removeFromParent();g.dispose();texture?.dispose();flagTexture?.dispose();courtTexture?.dispose();caustics?.dispose();blank.dispose();sun.dispose();mat.dispose();}};
+  tick(time,tier){pollen.visible=tier===0;shaft.visible=tier<2;uniforms.time.value=time%2048;uniforms.motion.value=tier<2?1:0;},
+  dispose(){closed=true;shaft.removeFromParent();shaft.geometry.dispose();shaft.material.dispose();pollen.removeFromParent();pollen.geometry.dispose();pollen.material.dispose();mossTile.dispose();mesh.removeFromParent();g.dispose();texture?.dispose();flagTexture?.dispose();courtTexture?.dispose();caustics?.dispose();blank.dispose();sun.dispose();mat.dispose();}};
 }
 export function estuaryStonework(T){
   const p=[],c=[],palette=new Map();
@@ -445,7 +583,7 @@ export function estuaryStonework(T){
   const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}));
   mesh.userData.cull=fieldVisibility(T,g);return mesh;
 }
-export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=laserloom1";
+export {growRiverGarden as estuaryGarden} from "./forest-volumes.mjs?v=gloaming1";
 export function fieldMini(ctx,width,height){
   const map=v=>(v+extent)/(2*extent),x=v=>map(v)*width,z=v=>map(v)*height,unit=width/(2*extent);
   const land=ctx.createRadialGradient(width*.45,height*.52,0,width*.5,height*.5,width*.71);

@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=laserloom1";
+import {bindImpact} from "./surface-impact.mjs?v=gloaming1";
 // A fixed-UV skull and bind-pose limbs for the martial artist. Both gallery
 // and field figures share the retargeted skeleton and keep the painted gi.
 const paintURL=new URL("./assets/fighter-paint.webp",import.meta.url).href;
@@ -156,6 +156,16 @@ export async function fighterSculpt(T,study,exhibit){
     vertex(v(x,y,z),white,[(9.5+699*h)/1024,1-(524.5+383*(1-t))/1024],[1,2,1-smooth(.603,.666,y)]);
   });
   for(const side of [-1,1]){
+    // A rolled, double-stitched neckline follows the painted wrap.
+    const line=[];
+    for(let i=0;i<11;i++){
+      const t=i/10,y=.686+.078*t,x=side*(.003+.048*t);
+      const [rx,f,b]=profile(tunic,y);
+      if(Math.abs(x)>rx*.97)break;
+      line.push([x,y,(f+b)/2+.5*(f-b)*Math.sqrt(1-(x/rx)**2)+.0019]);
+    }
+    tube(line,line.map(()=>[.0026,.0020]),"#ac4924",{sides:6,count:exhibit?22:10});
+    tube(line.map(([x,y,z])=>[x+.0022*side,y,z+.0006]),line.map(()=>[.0015,.0012]),"#fc9951",{sides:6,count:exhibit?22:10});
     const upper=side<0?4:7;
     const rows=[
       [.698,.123,-.010,.026,.032],[.702,.122,-.011,.029,.034],

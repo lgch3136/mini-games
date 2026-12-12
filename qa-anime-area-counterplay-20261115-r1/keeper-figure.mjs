@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=laserloom1";
+import {bindImpact} from "./surface-impact.mjs?v=gloaming1";
 import {footTrack} from "./river-roles.mjs?v=motionforge1";
 
 function animalSculptor(T,material){
@@ -53,11 +53,25 @@ function animalSculptor(T,material){
 export function keeperFigure(T,heightAt,ground=heightAt) {
   const root=new T.Group(),body=new T.Group();root.add(body);
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.11});
+  material.userData.sculptedShell=true;
+  material.userData.impactUniform={value:0};material.userData.fieldContact={value:new T.Vector3(0,.6,1)};
+  material.customProgramCacheKey=()=>"iridescent-keeper-shell";
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace("#include <tonemapping_fragment>",`
+      vec3 eyeDir=normalize(vViewPosition);
+      float shellEdge=pow(1.-clamp(dot(eyeDir,normal),0.,1.),2.);
+      vec3 specularDir=reflect(-eyeDir,normal);
+      float nacre=smoothstep(.57,.99,dot(specularDir,normalize(vec3(-.32,.64,.89))));
+      float jade=smoothstep(.02,.17,diffuseColor.g-diffuseColor.r);
+      gl_FragColor.rgb+=vec3(.06,.17,.19)*shellEdge+vec3(.24,.265,.22)*nacre*(.33+.67*jade);
+      #include <tonemapping_fragment>`);
+    bindImpact(shader,material);
+  };
   const sculpture=animalSculptor(T,material);
   const carapace=sculpture(({bead,stem,triangle})=>{
     const shellBands=[[.82,.39],[1,.62],[1.03,.70],[.90,.91],[.59,1.16],[.28,1.27]];
     const bandColour=[0x203d45,0xad8050,0x45665b,0x2e776d,0x469181];
-    const count=16;
+    const count=32;
     function shell(index,ring) {
       const angle=index*2*Math.PI/count, [scale,height]=shellBands[ring];
       const ridge=ring===2 && index%2===0?1.055:1;
@@ -68,9 +82,28 @@ export function keeperFigure(T,heightAt,ground=heightAt) {
       triangle(a,b,d,bandColour[r]);triangle(b,c,d,bandColour[r]);
     }
     for(let i=0;i<count;i++)triangle(shell(i,5),shell(i+1,5),[0,1.31,.025],0x61a08b);
+    for(let i=0;i<count;i++){
+      const a=shell(i,3),b=shell(i+1,3);
+      stem(a,b,.022,.024,i%4?0xd8b574:0xf1dfaa,5);
+      if(i%4===0){
+        const c=shell(i,4),d=shell(i,5);
+        stem(a,c,.033,.024,0x997543,5);stem(c,d,.024,.01,0xffdf98,5);
+        bead(c,[.057,.061,.05],0xf7d992,6);
+      }
+    }
+    // Separate facets catch the passing light at different angles.
+    const cusp=[0,1.59,.012];
+    for(let i=0;i<count;i+=4){
+      const a=shell(i,5),b=shell(i+4,5);
+      triangle(a,b,cusp,[0x59d4cd,0xc7fbdf,0x2e958f,0x257579][(i/4)%4]);
+      stem(a,b,.034,.031,0xecbe68,6);
+    }
     for(const side of [-1,1]) {
+      bead([side*.447,1.17,.79],[.019,.018,.02],0xfff2d7,6);
       for(let k=0;k<3;k++){
         const z=.32-.41*k,hip=[side*.71,.50,z],joint=[side*(1.28+.09*k),.57,z-.17],boot=[side*(1.49+.09*k),.07,z-.42];
+        bead(joint,[.133,.12,.126],0x774133,7);
+        stem(joint,[joint[0]+side*.113,.66,joint[2]-.13],.082,.01,0xffdfa0,6);
         stem(hip,joint,.14,.10,0x89503a);stem(joint,boot,.105,.045,0xca8959);
         stem(boot,[boot[0]+side*.12,.045,boot[2]-.09],.05,.011,0x5a3b32);
       }
@@ -89,7 +122,11 @@ export function keeperFigure(T,heightAt,ground=heightAt) {
       const knuckle=[side*.38,.15,.43];
       stem([0,0,0],[side*.44,.10,.12],.155,.19,0x8c543e);
       stem([side*.44,.10,.12],knuckle,.19,.165,0xc37b55);
-      bead(knuckle,[.24,.20,.30],0xc5905c,10);
+      bead(knuckle,[.24,.20,.30],0xc5905c,14);
+      for(let k=0;k<3;k++){
+        const t=(k-1)*.093;
+        stem([side*(.39+t),.311,.32],[side*(.42+t),.337,.565],.029,.008,0xf5d98c,6);
+      }
       stem([side*.47,.18,.51],[side*.61,.25,.76],.143,.09,0xd8a367);
       stem([side*.61,.25,.76],[side*.47,.31,.93],.089,.014,0xe5d3a0);
       stem([side*.31,.12,.52],[side*.20,.12,.72],.115,.065,0xb57752);
@@ -185,11 +222,28 @@ export function huntingBeast(T,species,heightAt=null,forms=null){
         }
       }
     }
+    for(const side of [-1,1]){
+      for(let i=0;i<7;i++){
+        const z=-.575+i*.151;
+        const h=y+(stag?.353:.443)-.315*z*z;
+        const x=side*(stag?.162:.188);
+        const tip=[x*1.25,h+(stag?.108:.207)+.042*Math.sin(i),z-.166];
+        const a=[x*.28,h,z+.104],b=[x*1.18,h-.094,z+.032],c=[x*.82,h-.05,z-.145];
+        triangle(a,b,tip,stag?0x7daaa2:0xa96340);
+        triangle(b,c,tip,stag?0x457d78:0x573933);triangle(c,a,tip,dark);
+        stem([x*.47,h+.019,z],tip,.028,.005,stag?0xe4cf88:0xd59660,5);
+      }
+      for(let i=0;i<4;i++){
+        const z=-.32+i*.187,x=side*(stag?.354:.452);
+        stem([x*.89,y+.211,z],[x*1.043,y+.015,z-.099],.045,.019,stag?0x91cec1:0xc58158,6);
+      }
+    }
     for(const leg of legs){
       const {upper,lower,x,y,z,kneeY,kneeZ,front}=leg;
       joint(upper);stem([x,y,z],[x,kneeY,kneeZ],stag?.123:.165,stag?.073:.094,fur);
       joint(lower);const ankle=[x,.14,z+(front?.024:-.01)];
       stem([x,kneeY,kneeZ],ankle,stag?.081:.104,.067,dark);
+      stem([x,.202,ankle[2]],[x,.146,ankle[2]],.087,.083,stag?0xe3c075:0xad7954,7);
       bead([x,.085,ankle[2]+.037],[stag?.078:.100,.073,stag?.121:.146],0x393a35,8);
     }
     joint(head);
@@ -200,6 +254,12 @@ export function huntingBeast(T,species,heightAt=null,forms=null){
     bead([0,stag?1.55:.745,stag?1.03:1.245],[stag?.11:.16,.083,.081],dark,10);
     for(const side of [-1,1]){
       const ex=stag?.178:.272;
+      stem([side*.042,eyeY+.089,eyeZ+.125],[side*(ex+.059),eyeY+.08,eyeZ-.07],.037,.014,stag?0xecd597:dark,6);
+      for(let i=0;i<3;i++){
+        const x=side*((stag?.156:.281)+i*.026);
+        const h=eyeY-.086+i*.045;
+        stem([x,h,eyeZ-.086],[x*1.22,h-.11,eyeZ-.223],.054,.005,i===0?belly:sun,6);
+      }
       bead([side*ex,eyeY,eyeZ],[.055,.060,.054],0xe4c48a,8);
       bead([side*(ex+.026),eyeY+.004,eyeZ+.020],[.034,.036,.032],0x172c2d,7);
       bead([side*(ex+.040),eyeY+.020,eyeZ+.033],[.012,.013,.011],0xf9efd3,6);
@@ -209,6 +269,9 @@ export function huntingBeast(T,species,heightAt=null,forms=null){
       if(stag){
         const a=[side*.12,1.77,.57],b=[side*.21,2.03,.48],c=[side*.36,2.22,.37];
         stem(a,b,.083,.059,0x8a977c);stem(b,c,.060,.036,0xc5ba8d);
+        stem(b,[side*.449,2.127,.485],.045,.021,0xdfb765,7);
+        stem([side*.449,2.127,.485],[side*.564,2.268,.475],.024,.003,0xffefa6,6);
+        stem([side*.146,1.83,.552],[side*.166,1.899,.530],.092,.079,0xeaab4a,8);
         stem(c,[side*.48,2.35,.31],.037,.010,0xe7dab2);
         stem(b,[side*.26,2.22,.58],.045,.011,0xe1cea2);
         stem(c,[side*.29,2.39,.41],.036,.008,0xeee1b9);
@@ -222,6 +285,9 @@ export function huntingBeast(T,species,heightAt=null,forms=null){
   if(!template){
     const colours=mesh.geometry.attributes.color,gloss=new Float32Array(colours.count);
     for(let i=0;i<gloss.length;i++)gloss[i]=colours.getX(i)>.53?.69:.22;
+    const finish=new Float32Array(colours.count);
+    for(let i=0;i<gloss.length;i++)finish[i]=gloss[i]>.5?4:3;
+    mesh.geometry.setAttribute("figureFinish",new T.BufferAttribute(finish,1));
     mesh.geometry.setAttribute("fieldGloss",new T.BufferAttribute(gloss,1));
     mesh.geometry.computeBoundingSphere();mesh.geometry.boundingSphere.radius+=.34;
     if(forms){mesh.geometry.userData.huntShared=true;forms.set(species,mesh.geometry);}

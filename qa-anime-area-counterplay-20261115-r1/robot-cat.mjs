@@ -1,5 +1,5 @@
 import {actorStrides,footTrack} from "./river-roles.mjs?v=motionforge1";
-import {articulate} from "./river-figure.mjs?v=motionforge1";
+import {articulate} from "./river-figure.mjs?v=gloaming1";
 
 const blue=0x079ed3,white=0xfffcf3,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -232,6 +232,18 @@ export function robotCat(T,team){
   cup.geometry.userData.figureFinish=1;cup.geometry.userData.fieldGloss=.17;
   const hanger=add(hip,new T.TorusGeometry(.031,.007,8,24),0xc89543);
   hanger.geometry.userData.figureFinish=4;hanger.position.set(0,1.072,.424);
+  for(const [y,r,t,color] of [[.982,.133,.005,0xf8df91],[.968,.129,.0038,0x945d26],[.933,.125,.0026,0xffd979]]){
+    const edge=add(hip,new T.TorusGeometry(r,t,5,40),color);
+    edge.rotation.x=Math.PI*.5;edge.position.set(0,y,.411);
+    edge.geometry.userData.figureFinish=4;edge.geometry.userData.fieldGloss=.88;
+  }
+  const seam=[];
+  for(let j=0;j<=24;j++){const a=j*Math.PI/12;seam.push([.503*Math.sin(a),1.065,.012+.42*Math.cos(a)]);}
+  path(hip,seam,0xb2253c,.008);
+  for(const side of [-1,1]){
+    const rivet=ball(hip,side*.238,.664,stitch(side*.238,.664)[2]+.006,.017,.017,.011,0xbdc5cc,9);
+    rivet.geometry.userData.figureFinish=4;rivet.geometry.userData.fieldGloss=.66;
+  }
   const tail=group(hip,0,.57,-.368);
   path(tail,[[0,0,0],[-.044,.044,-.133],[-.080,.159,-.253]],0x235b7c,.040);
   const pom=ball(tail,-.083,.203,-.289,.132,.127,.133,red,16);pom.geometry.userData.fieldGloss=.78;
@@ -304,7 +316,7 @@ export function robotCat(T,team){
   return {g,body,hip,head,arms,legs,teamRing,rotor,cannonElbow,wrist,gadget,muzzle,get spellMount(){return spellMount;},disposeSkin:rig.dispose,
     soles:legs,
     animate(time,moving,attack,face,action,phase=time*10,weight=moving?1:0,actor,clock=time,preview=null){
-      const walking=limit(weight||0),stride=Math.sin(phase),plant=Math.cos(phase);
+      const walking=limit(weight||0),stride=-Math.cos(phase+.40),plant=Math.cos(phase);
       const hover=Boolean(actor&&!actor.dead&&actor.copterUntil>clock);
       const lift=hover?limit(Math.min((actor.copterUntil-clock)/.25,(clock-(actor.copterStart??clock))/.19)):0;
       spellMount=action?.kind==="skill"&&action.skillIndex!==0?(action.skillIndex===1?rotor:wrist):muzzle;
@@ -367,7 +379,7 @@ export function robotCat(T,team){
       const movingWeight=walking*(1-.43*Math.max(fade,holding)),swing=stride*movingWeight;
       // The weight moves onto the back foot first. The forward shoulder remains outside the belly.
       hip.position.set(-.052*stride*movingWeight-.055*load+.041*reach,
-        (.012-.029*Math.cos(phase*2-.45))*movingWeight+lift*(.49+.035*Math.sin(time*8))-.071*load-.029*recoil,
+        (.012-.033*Math.cos(phase*2-1.51))*movingWeight+lift*(.49+.035*Math.sin(time*8))-.071*load-.029*recoil,
         -.058*load+.065*reach-.099*recoil);
       hip.position.x-=.145*gather+.075*returned;
       hip.position.y-=.155*gather+.096*returned;

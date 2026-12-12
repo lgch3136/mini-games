@@ -1,6 +1,6 @@
 import {lightShelter,roofReceiver,companyShadowVertex,companyShadowFragment} from "./eaves-light.mjs?v=eavespass1";
 import {footTrack,bendLeg} from "./river-roles.mjs?v=motionforge1";
-import {spellVertex} from "./surface-impact.mjs?v=laserloom1";
+import {spellVertex} from "./surface-impact.mjs?v=gloaming1";
 const barVertex=`precision highp float;
 in vec3 position;in vec4 anchor;in vec3 life;uniform vec4 playerRect;
 uniform mat4 modelViewMatrix,projectionMatrix;out vec2 uv;flat out vec3 status;
@@ -143,6 +143,32 @@ function marchingModel(T,role,compact=false) {
     oval(0,1.365,-.018,.122,.072,.125,steel,9,0,.53);
     limb([0,1.389,-.025],[0,1.510,-.115],.064,teal,9,.9,.18,.65);
     limb([0,1.49,-.108],[0,1.54,-.255],.051,coat,9,.88,.13,.18);
+    // Readable regiments even at the standard overhead distance. Crests
+    // ride the head pivot while the split embroidered train rides the cloth.
+    const pearl=0xffe7ae,lapis=0x1e384b,silk=role===0?0xe6b452:0xe9edce;
+    shell(0,1.229,-.006,.242,.25,.031,1.0,lapis,9,0,.58);
+    shell(0,1.284,-.012,.187,.218,.024,.965,bronze,9,0,.63);
+    shell(0,1.394,-.012,.084,.103,.050,.91,gold,9,0,.78);
+    for(const side of [-1,1]){
+      // Etched crown ribs with a tinted underside, swept ivory fletching for scouts.
+      limb([side*.18,1.256,.127],[side*.086,1.38,.047],.014,gold,9,0,.66,.66,5);
+      const end=[side*(role===0?.062:.243),role===0?1.517:1.578,role===0?-.40:-.32];
+      limb([0,1.422,-.06],[side*.037,1.557,-.182],.054,silk,9,0,.28,.88,6);
+      limb([side*.037,1.557,-.182],end,.048,silk,9,0,.31,.04,6);
+      if(compact)continue;
+      limb([side*.034,1.571,-.173],[end[0],end[1]+.015,end[2]],.023,pearl,9,0,.45,.08,5);
+      limb([side*.155,1.239,-.196],[side*.078,1.37,-.108],.016,gold,9,0,.72,.72,5);
+      for(let i=0;i<3;i++){
+        const y=1.196-i*.047,dx=side*(.207-.013*i);
+        plate([[dx,y+.036,-.083],[0,y+.036,-.238],[0,y-.04,-.239],[dx,y-.023,-.112]],-.022,9,i===2?gold:steel,0,.58);
+      }
+      plate([[side*.027,.899,-.216],[side*.167,.84,-.21],[side*.074,.61,-.27],[side*.037,.689,-.282]],-.009,12,role===0?gold:light,0,.53);
+      plate([[side*.057,.844,-.231],[side*.138,.821,-.233],[side*.066,.688,-.284]],-.006,12,lapis,.54,.28);
+      const arm=side<0?7:8;
+      for(let i=0;i<2;i++)shell(side*(.279+i*.017),.889-i*.065,.004,.134,.141,.041,.95,i?gold:steel,arm,0,.62,8);
+      limb([side*.259,.986,.063],[side*.168,.949,.167],.024,pearl,arm,0,.68,1,6);
+      if(role===0)limb([side*.066,1.145,.213],[side*.109,1.154,.194],.011,0xffde8b,9,0,.87,1,5);
+    }
     if(role===0){
       const panel=(h,w,z)=>[[-.333-w*.65,.784+h*.47,z],[-.332,.784+h*.61,z+.025],[-.332+w*.71,.784+h*.42,z],
         [-.332+w*.59,.784-h*.15,z],[-.332,.784-h*.59,z+.024],[-.332-w*.62,.784-h*.16,z]];
@@ -185,6 +211,16 @@ function marchingModel(T,role,compact=false) {
       }
       box(side*.285,.702,-.09,.13,.18,.64,coat,11,.86,.25);
     }
+    for(const side of [-1,1]){
+      box(side*.405,.667,-.085,.035,.102,.69,gold,11,0,.65);
+      box(side*.293,.803,-.093,.152,.026,.637,hem,11,.72,.47);
+      for(const z of [-.327,.13])box(side*.29,.819,z,.162,.028,.065,gold,11,0,.64);
+      if(!compact)for(let i=0;i<3;i++){
+        const x=side*(.218+i*.042);
+        limb([x,.772,-.29],[x,.778,.05],.014,light,11,0,.71,.85,5);
+      }
+    }
+    for(let i=0;i<3;i++)limb([0,.809+i*.043,-.25+i*.241],[0,.82+i*.043,-.191+i*.241],.171-i*.006,i===1?bronze:gold,11,0,.72,1,12);
     shell(0,.73,0,.22,.27,.21,.94,steel,11,0,.55);
     limb([0,.788,-.35],[0,.948,.542],.163,steel,11,0,.62,.81,12);
     limb([0,.926,.424],[0,.962,.595],.146,gold,11,0,.65,1,12);
@@ -289,6 +325,9 @@ const soldierFragment=`precision highp float;
     body+=(.035+.16*metal)*rim*(.36+.64*sky)*vec3(.52,.73,.88);
     vec3 spill=spellAt(worldPoint,n)*(.12+.56*cloth);
     if(metal>.015)spill+=metal*spellSheen(worldPoint,n,eye,.32+.61*metal)*.68;
+    float edge=smoothstep(.04,.81,dot(n,vec3(.62,.31,-.71)))*rim;
+    body+=edge*vec3(.12,.23,.32)*(.61+.58*metal);
+    body+=metal*vec3(.135,.118,.077)*smoothstep(.72,.93,ndh)*visibility;
     body+=spill/(1.+.85*max(spill.r,max(spill.g,spill.b)));
     ink=vec4(clamp(mix(body,vec3(1.,.88,.72),hitFlash*.31),0.,1.),1.);
   }`;

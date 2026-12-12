@@ -1,6 +1,6 @@
 export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=overture3";
 import {actorStrides,footTrack} from "./river-roles.mjs?v=motionforge1";
-import {bindImpact} from "./surface-impact.mjs?v=laserloom1";
+import {bindImpact} from "./surface-impact.mjs?v=gloaming1";
 import {elasticHands} from "./elastic-arm.mjs?v=astrolabe1";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
@@ -480,8 +480,8 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     elastic?.reset(action?.kind==="skill"&&(action.skillIndex===0||action.skillIndex===2));
     if(ribcage)upperMotion(beat,w,action,coil,release);
     if(hero!==1)for(let j=0;j<2;j++){
-      const side=j?1:-1,carry=Math.cos(phase-.44)*side;
-      const running=hero===0?-.32-.18*carry:hero===2?-.68-.22*carry:-1.02-.33*carry;
+      const side=j?1:-1,carry=Math.cos(phase+.09)*side;
+      const running=hero===0?-.32-.18*carry:hero===2?-.68-.22*carry:-1.06-.23*carry;
       const joint=joints[j];joint.rotation.x+=(running-joint.rotation.x)*w*(1-stance);
     }
 

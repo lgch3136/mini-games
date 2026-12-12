@@ -1,5 +1,5 @@
-import {armillaryDial} from "./armillary-dial.mjs?v=starwheel2";
-import {paintHall} from "./harbour-dusk.mjs?v=starwheel2";
+import {armillaryDial} from "./armillary-dial.mjs?v=gloaming1";
+import {paintHall} from "./harbour-dusk.mjs?v=gloaming1";
 import {moonCurrent} from "./moon-current.mjs?v=nocturne1";
 // The skyline is rasterised once per layout. Only the small transparent sky canvas repaints.
 export function observatorySky(menu,stage){

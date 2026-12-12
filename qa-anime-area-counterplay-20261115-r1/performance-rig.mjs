@@ -112,6 +112,46 @@ export function combatPose(T,model,study,skin){
     if(leg)c.quaternion.slerp(joint.setFromAxisAngle(sweep.set(1,0,0),roll).premultiply(turn),weight);
     else c.quaternion.slerp(b.quaternion,weight);
   }
+  // Solve the *visible* arm chain in metres. The support leg drives the
+  // opposite shoulder, the elbow catches up, then the hand rolls past the hip.
+  const running=[ // forward pitch, upper arm rest, stroke, elbow flex, spread
+    [.325,.84,.31,.36,.18],null,[.138,.26,.47,.91,.085],
+    [.219,.27,.64,1.20,.19],[.215,.28,.67,1.09,.115],[.228,.25,.59,1.19,.084]
+  ][id];
+  const lateral=v().set(1,0,0),rollAxis=v().set(0,0,1),temp=q();
+  function runCycle(gait){
+    const weight=gait.blend*ease(travel/.69);
+    if(!running||weight<.002)return;
+    const [pitch,rest,stroke,flex,spread]=running;
+    const phase=gait.phase,step=Math.cos(phase+.39),load=Math.cos(2*phase-1.76);
+    const lean=pitch+.021*load+.218*gait.push,bank=gait.bank;
+    turn.setFromAxisAngle(up,face);inv.copy(turn).invert();
+    twist.setFromAxisAngle(up,face-.155*step+.108*bank)
+      .multiply(temp.setFromAxisAngle(lateral,lean))
+      .multiply(temp.setFromAxisAngle(rollAxis,-.119*bank+.034*Math.cos(phase-.86)));
+    const chest=bones[2],head=bones[3];
+    chest.quaternion.slerp(twist,weight);
+    for(const k of [3,4,7]){
+      pos.subVectors(bind[k],bind[2]).applyQuaternion(chest.quaternion).add(chest.position);
+      bones[k].position.lerp(pos,weight);
+    }
+    head.quaternion.slerp(twist.setFromAxisAngle(up,face+.24*bank-.035*step)
+      .multiply(temp.setFromAxisAngle(lateral,.17*lean-.018*load))
+      .multiply(temp.setFromAxisAngle(rollAxis,-.055*bank)),weight);
+    for(let j=0;j<2;j++){
+      const side=j?1:-1,chain=joints[j],{i,A,B,first,last}=chain;
+      const drive=side*step,lag=side*Math.cos(phase+.077);
+      const upper=rest-stroke*drive+.091*gait.push;
+      const lower=upper-flex-lag*(id===0?.083:.248);
+      const a=bones[i],b=bones[i+1],c=bones[i+2];
+      bend.set(side*(spread+.068*(1-drive)),-Math.cos(upper),-Math.sin(upper)).applyQuaternion(turn);
+      thrust.set(-side*(.079+.159*(1+lag)),-Math.cos(lower),-Math.sin(lower)).applyQuaternion(turn);
+      align(a,bend,first,weight);align(b,thrust,last,weight);
+      b.position.copy(a.position).addScaledVector(next.copy(first).applyQuaternion(a.quaternion),A);
+      c.position.copy(b.position).addScaledVector(next.copy(last).applyQuaternion(b.quaternion),B);
+      c.quaternion.slerp(temp.copy(b.quaternion).multiply(joint.setFromAxisAngle(lateral,.107*side*Math.sin(phase-.19))),weight);
+    }
+  }
   const stretch={},elastic=[4,7].map(()=>[0,1,2].map(()=>({p:v(),q:q()})));
   const result={
     update(a,f,speed){
@@ -127,6 +167,8 @@ export function combatPose(T,model,study,skin){
       }
     },
     solve(){
+      const gait=model.body.userData.fieldGait;
+      if(gait)runCycle(gait);
       if(!action)return;
       const slot=action.kind==='skill'?action.skillIndex+1:0,notes=book[slot];if(!notes)return;
       const [start,end]=notes,wind=Math.max(.01,action.windup),after=action.elapsed-wind,

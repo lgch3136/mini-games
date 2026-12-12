@@ -3,7 +3,7 @@ const turn = Math.PI * 2;
 const outerPeriod = 48000, innerPeriod = 70000;
 export function dialGeometry(width,height,pivot){
   const portrait=pivot===.5;
-  return {x:width*pivot,y:height*(portrait?.41:.43),r:Math.min(height*.505,width*(portrait?.53:.37)),floor:height*.775};
+  return {x:width*pivot,y:height*(portrait?.43:.478),r:Math.min(height*.494,width*(portrait?.53:.268)),floor:height*.925};
 }
 function engrave(canvas,outer,diameter,density){
   const pixels=Math.ceil(diameter*density);

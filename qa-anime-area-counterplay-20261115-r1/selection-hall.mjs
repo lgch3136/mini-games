@@ -1,4 +1,5 @@
 // The first image and the live figure share a camera pivot and a transparent background.
+import {playMedal,primeTakes} from "./audio-takes.mjs?v=gloaming1";
 export function selectionHall(menu){
   const ranges=menu.querySelector("#hall-range"),health=menu.querySelector("#hall-life");
   let standin=menu.querySelector("#draft-standin");
@@ -22,13 +23,11 @@ export function selectionHall(menu){
       const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
       if(!chime)chime=new Audio();
       chime.resume().catch(()=>{});
-      const t=chime.currentTime,osc=chime.createOscillator(),env=chime.createGain();
-      if(tone)tone.gain.setTargetAtTime(.0001,t,.012);tone=env;lastTone=now;
-      osc.type="sine";osc.frequency.setValueAtTime([659,740,831,659,554,740,831][id],t);
-      osc.frequency.exponentialRampToValueAtTime(osc.frequency.value*1.495,t+.048);
-      env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(.048,t+.008);
-      env.gain.exponentialRampToValueAtTime(.0001,t+.13);osc.connect(env).connect(chime.destination);
-      osc.onended=()=>{osc.disconnect();env.disconnect();if(tone===env)tone=null;};osc.start(t);osc.stop(t+.14);
+      const source=chime,env=source.createGain();
+      if(tone)tone.gain.setTargetAtTime(.0001,source.currentTime,.012);tone=env;lastTone=now;
+      primeTakes(source).then(()=>{
+        if(tone===env&&source===chime&&performance.now()-now<380&&!document.hidden)playMedal(source,id,env);
+      });
     }catch{}
   }
   return {

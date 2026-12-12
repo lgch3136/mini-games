@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=laserloom1";
+import {bindImpact} from "./surface-impact.mjs?v=gloaming1";
 // Low-power opaque geometry shares vertex lighting. The ordinary texture, fog and colour pipeline stays intact.
 export function riverLight(T) {
   const saved=new WeakMap();
@@ -44,7 +44,7 @@ export function riverLight(T) {
       #endif`);
   let active=false;
   function update(mat){
-    if(!mat||(!mat.isMeshStandardMaterial&&!mat.isMeshLambertMaterial)||mat.map&&!mat.userData.riverFigure||mat.transparent||mat.emissiveMap)return;
+    if(!mat||mat.userData.sculptedShell||(!mat.isMeshStandardMaterial&&!mat.isMeshLambertMaterial)||mat.map&&!mat.userData.riverFigure||mat.transparent||mat.emissiveMap)return;
     const original=saved.get(mat);
     if(active&&!original){
       saved.set(mat,{compile:mat.onBeforeCompile,key:mat.customProgramCacheKey});

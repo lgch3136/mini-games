@@ -1,9 +1,10 @@
 import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=prismcourt1";
-import {refineBind,combatPose} from "./performance-rig.mjs?v=motionforge1";
-import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=laserloom1";
-import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=motionforge1";
-import {fittedSoles} from "./field-gait.mjs?v=passage1";
-import {bindLitSurface} from "./surface-impact.mjs?v=laserloom1";
+import {tailor} from "./tailoring.mjs?v=gloaming1";
+import {refineBind,combatPose} from "./performance-rig.mjs?v=gloaming1";
+import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=gloaming1";
+import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=gloaming1";
+import {fittedSoles} from "./field-gait.mjs?v=gloaming1";
+import {bindLitSurface} from "./surface-impact.mjs?v=gloaming1";
 
 const shapes=new Map(), ready=new Map();
 let recent=0, exhibitLimit=2;
@@ -109,6 +110,7 @@ function getStudy(T,id,exhibit){
       try{result.fighter=await fighterSculpt(T,result,exhibit);}
       catch(error){console.warn("角色雕塑暂不可用",error); }
     }
+    tailor(T,result,exhibit);
     refineBind(result,id);
     Object.assign(result,{exhibit,users:0,last:++recent});
     if(exhibit)galleryResident(id,true);ready.set(key,result);if(exhibit)trimGallery(exhibitLimit?key:null);return result;

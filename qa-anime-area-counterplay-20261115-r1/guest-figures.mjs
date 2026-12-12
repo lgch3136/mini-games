@@ -1,4 +1,4 @@
-import {articulate} from "./river-figure.mjs?v=motionforge1";
+import {articulate} from "./river-figure.mjs?v=gloaming1";
 import {footballGeometry} from "./guest-props.mjs?v=overture3";
 
 export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
@@ -23,6 +23,19 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
   }
   // Profiles are drawn around the front axis. Optional dye follows the skin through animation.
   function profile(parent,rows,color,kind=1,dye=null,gloss=.18,steps=showroom?48:30){
+    if(parent===head&&!child){
+      // Resample both radial sections and their centre. This keeps the cheek
+      // and temple continuous through the turn into profile.
+      const refine=showroom?4:2,end=rows.length-1,source=rows;
+      steps=showroom?72:36;
+      rows=Array.from({length:end*refine+1},(_,j)=>{
+        const i=Math.floor(j/refine),t=j/refine-i;
+        return source[i].map((b,k)=>{
+          const a=source[Math.max(0,i-1)][k],c=source[Math.min(i+1,end)][k],d=source[Math.min(i+2,end)][k];
+          return b+.5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)));
+        });
+      });
+    }
     const p=[],rgb=[],ix=[],pigment=new T.Color();
     for(let j=0;j<rows.length;j++)for(let i=0;i<steps;i++){
       const [y,rx,rz,z=0,x=0]=rows[j],a=i*2*Math.PI/steps,s=Math.sin(a),c=Math.cos(a);
@@ -204,6 +217,18 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
     const timerY=.573,timerZ=surface(0,timerY)[2];
     oval(hip,[0,timerY,timerZ+.006],[.059,.061,.018],0x596d7b,4,.63);
     oval(hip,[0,timerY,timerZ+.018],[.053,.055,.019],0xc4d3d9,4,.71);
+    for(const [radius,z,width,dye] of [[.059,.012,.0038,0x4a5c6c],[.049,.027,.0048,0xe1eaf1],[.042,.037,.003,0x42779a]]){
+      const band=part(hip,new T.TorusGeometry(radius,width,showroom?8:5,showroom?40:22),dye,4,.81);
+      band.position.set(0,timerY,timerZ+z);
+    }
+    for(const side of [-1,1]){
+      const seam=[];
+      for(let i=0;i<=16;i++){
+        const t=side*(.18+i*.075);
+        const p=surface(t,chestBottom(t));seam.push([p[0]*1.009,p[1],p[2]*1.009]);
+      }
+      pipe(hip,seam,.004,0x99afbe,4,.65);
+    }
     oval(hip,[0,timerY,timerZ+.031],[.041,.044,.022],0x3298d9,5,.85);
     oval(hip,[-.010,timerY+.014,timerZ+.050],[.012,.013,.004],0xc2f6ff,7,.65);
     profile(head,[[-.089,.047,.079,.056],[-.059,.112,.116,.052],[-.005,.160,.150,.043],[.064,.192,.182,.025],[.15,.223,.202,.011],[.24,.230,.202,0],[.34,.213,.195,-.012],[.431,.164,.167,-.020],[.496,.077,.095,-.030],[.51,.019,.035,-.030]],silver,4,null,.66);
@@ -299,11 +324,11 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
   function animate(time,moving,attack,face,action,phase=0,w=0,actor={},clock=time){
     body.rotation.y=face||0;currentSlot=action?.kind==="skill"?action.skillIndex:-1;
     const ride=child&&!!actor&&!actor.dead&&actor.skateUntil>clock,weight=ride?0:settle(w||0),breath=Math.sin(time*1.85+id);
-    hip.position.set(-Math.sin(phase)*.027*weight,.825+.008*breath-weight*(.048+.017*Math.cos(phase*2-.44)),0);
+    hip.position.set(-Math.sin(phase)*.027*weight,.825+.008*breath*(1-weight)-weight*(.050+.026*Math.cos(phase*2-1.57)),0);
     hip.rotation.set((child?.082:.035)+(child?.115:.078)*weight,.065*Math.cos(phase)*weight,-.030*Math.sin(phase)*weight);
     head.rotation.set(-hip.rotation.x*.62,.055*Math.sin(time*.72+id),-.013*breath);
     for(let j=0;j<2;j++){
-      const s=j?1:-1;arms[j].position.copy(anchors[j]);arms[j].rotation.set(-.19-s*(child?.47:.53)*Math.cos(phase-.13)*weight,0,s*.14);
+      const s=j?1:-1;arms[j].position.copy(anchors[j]);arms[j].rotation.set(-.19+(.34-s*(child?.50:.59)*Math.cos(phase+.42))*weight,0,s*.14);
       legs[j].position.copy(legRoots[j]);legs[j].rotation.set(s*Math.sin(phase)*.47*weight,0,s*.05);
     }
     rig.pose(phase,weight,action,time);

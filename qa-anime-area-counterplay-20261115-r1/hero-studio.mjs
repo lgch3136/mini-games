@@ -1,15 +1,15 @@
 import {pistol,barrage} from "./rubber-strike.mjs?v=astrolabe1";
-import {spellTraces} from "./spell-traces.mjs?v=motionforge1";
+import {spellTraces} from "./spell-traces.mjs?v=gloaming1";
 import {gadgetEffects} from "./robot-gadgets.mjs?v=canyon-armory2";
 import {rehearsalTarget} from "./rehearsal-target.mjs?v=prismcourt1";
 import {presentHero} from "./pose-playback.mjs?v=motionforge1";
-import {foyerIdle} from "./foyer-idle.mjs?v=tidefall1";
+import {foyerIdle} from "./foyer-idle.mjs?v=gloaming1";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
 import {heroActions} from "./hero-codex.mjs?v=astrolabe1";
-import {arcEmission} from "./arc-emission.mjs?v=astrolabe1";
-import {celestialCourt} from "./celestial-court.mjs?v=nocturne1";
+import {arcEmission} from "./arc-emission.mjs?v=gloaming1";
+import {celestialCourt} from "./celestial-court.mjs?v=gloaming1";
 import {spellRibbons} from "./spell-ribbons.mjs?v=nocturne1";
-import {battleLight} from "./surface-impact.mjs?v=laserloom1";
+import {battleLight} from "./surface-impact.mjs?v=gloaming1";
 
 // Only the single exhibition figure gets an external ink contour. Its hull
 // borrows the posed geometry and skeleton, and never enters the shadow map.
@@ -73,7 +73,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   let playing=motionButton.getAttribute("aria-pressed")!=="false";
   let model=null,hero=-1,angle=0,frame=0,active=false,start=0,last=0,until=0,skill=-1,drag=null;
   let onRelease=null,onContact=null;
-  let nextDraw=0,oldPeriod=0,slowTicks=0,coolUntil=0,lastClock=0,sceneClock=0,actingClock=0,lightingClock=0,zoom=0,near=false;
+  let nextDraw=0,oldPeriod=0,slowTicks=0,coolUntil=0,lastClock=0,sceneClock=0,actingClock=0,lightingClock=0,zoom=1,near=true;
   const eyeAt=new T.Vector3(),zoomTarget=new T.Vector3();
   let poseNodes=[],studyNodes=[],hasRest=false;
   let studyKey="from",studyBlend=0;
@@ -207,7 +207,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       }
       model.studyCloth?.(seconds);
       presentHero(T,model,seconds,move);
-      model.g.rotation.y=facing+(timing?0:entrance*.30);model.g.updateMatrixWorld(true);
+      model.g.rotation.y=facing+(timing?0:entrance*.40+.027*Math.sin(seconds*.78)*(playing?1:0));model.g.updateMatrixWorld(true);
       if(model.plantsFeet&&!model.study)soleOffset=0;
       if(soleOffset===null){
         const skin=model.g.getObjectByName("骨架角色");
@@ -231,7 +231,11 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       if(model.study)model.study.userData.headPivot.getWorldPosition(eyeAt);
       const blend=zoom*zoom*(3-2*zoom)*(1-framing);
       target.set(0,level,0).lerp(eyeAt,blend);target.y+=entrance*.13;target.x+=framing*.18;target.y-=framing*.10;
-      const closeSize=[.64,1.12,.65,.75,.66,.60,.68][hero];
+      // Portrait follows the chest and head through the idle, then hands the
+      // frame back to the full-body combat camera for the entire demonstration.
+      const closeSize=[.79,1.19,.84,.86,.81,.677,.83][hero];
+      target.y-=[.26,.05,.28,.138,.20,.01,.004][hero]*blend;
+      target.x-=.025*blend;
       const lens=T.MathUtils.lerp(half*(1.-.12*entrance),Math.max(closeSize,closeSize*.94/aspect),blend)+.16*framing+.18*airborne;
       camera.top=lens;camera.bottom=-lens;const offset=(pivot-.5)*2*lens*aspect;
       camera.left=-lens*aspect-offset;camera.right=lens*aspect-offset;
@@ -306,7 +310,10 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       ward.material.uniforms.strength.value=Math.min(1,Math.max(0,(.85-(seconds-wardStart))/.24));
       renderer.render(scene,camera);last=t;
       warmEffects();
-      if(zoomButton)zoomButton.hidden=false;
+      if(zoomButton&&zoomButton.hidden){
+        zoomButton.textContent=near?"看全身":"看近景";zoomButton.setAttribute("aria-pressed",String(near));
+        zoomButton.hidden=false;
+      }
       if(skill>=0&&dt>=wind+recover+(finishPose?.56:1.04)){
         const next=finishPose;finishPose=null;skill=-1;onRelease=null;
         if(model.displayBall)model.displayBall.visible=true;stagePhase("");next?.();
@@ -336,7 +343,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         if(n.material.userData?.riverFigure||n.material.userData?.studyFigure)n.material.userData.spellField=lamps;
       }});
       const skin=model.g.getObjectByName("骨架角色");if(skin&&!model.study)portraitContour(T,skin,pixelSize);
-      clearRehearsal();framing=0;soleOffset=null;model.g.position.y=0;scene.add(model.g);nextDraw=0;lastClock=0;oldPeriod=0;angle=[-.39,.27,.31,-.30,.24,-.30,.23][id];skill=-1;sent=false;onRelease=null;lamps.reset();flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();
+      clearRehearsal();framing=0;soleOffset=null;model.g.position.y=0;scene.add(model.g);nextDraw=0;lastClock=0;oldPeriod=0;angle=[.28,.25,.29,.30,.28,-.22,.26][id];skill=-1;sent=false;onRelease=null;lamps.reset();flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();
     }
     wake(reduced?0:600);
   }

@@ -2,7 +2,7 @@
 // vertex buffers, but stone establishes real depth before the fighters are drawn.
 import {garden,groundContact,riverbedHeight,stoneLandmarks} from "./estuary-map.mjs?v=riverlight2";
 import {fieldVisibility} from "./field-visibility.mjs?v=canyon-eaves-batch1";
-import {spellVertex} from "./surface-impact.mjs?v=laserloom1";
+import {spellVertex} from "./surface-impact.mjs?v=gloaming1";
 import {sceneryOcclusion} from "./scenery-occlusion.mjs?v=canyon-eave-batch1";
 
 // The two halves are a pine spray and a willow spray. Alpha cuts out the actual
@@ -370,6 +370,12 @@ export function growRiverGarden(T,lighting,hasStencil=false){
         if(finish>3.5){
           if(sampleInk.a<.31)discard;
           float fold=sampleInk.r-.5,vein=sampleInk.g-.5;
+          vec2 blade=vec2(fract(materialUv.x*2.),materialUv.y);
+          float stalk=abs(blade.x-.5);
+          float veinOrder=blade.y*14.-stalk*4.6;
+          float pin=(1.-smoothstep(.015,.11+fwidth(veinOrder),abs(fract(veinOrder)-.5)))*(1.-smoothstep(.18,.54,stalk));
+          float ridge=(1.-smoothstep(.018,.059,stalk));
+          fold+=pin*.14+ridge*.18-.10*stalk;
           coloured=albedo*(1.+fold*.71)+max(0.,vein)*vec3(.11,.13,.036);
         }else{
           float grain=sampleInk.b-.5;
@@ -383,8 +389,11 @@ export function growRiverGarden(T,lighting,hasStencil=false){
             float rim=(1.-smoothstep(width*.65,.060+width,abs(fract(layer)-.55)))*breaks;
             coloured*=1.-.28*cleft;
             coloured+=vec3(.075,.073,.061)*rim;
-            float lichen=smoothstep(.13,.25,grain+.061*sin(uv.x*5.+uv.y));
-            coloured=mix(coloured,coloured*vec3(.91,1.04,.79)+vec3(.021,.022,.001),lichen*.72);
+            float chips=texture(marks,materialUv*2.79+.136).b-.5;
+            float grit=texture(marks,materialUv*7.6+.37).b-.5;
+            coloured*=1.+.33*chips+.22*grit;
+            float lichen=smoothstep(.031,.19,grain+chips*.57+.061*sin(uv.x*5.+uv.y));
+            coloured=mix(coloured,coloured*vec3(.77,1.12,.53)+vec3(.046,.048,.004),lichen*.83);
           }
         }
         float covered=veil;

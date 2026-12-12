@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=laserloom1";
+import {bindImpact} from "./surface-impact.mjs?v=gloaming1";
 
 // The authoring mesh is already unwrapped and smoothed. No camera-relative
 // portrait blending, normal generation or three-view registration at runtime.
@@ -30,7 +30,7 @@ export function readCaptain(T,data) {
   return {geometry:g,anchors,height,captain:true};
 }
 export function captainMaterial(T,study) {
-  const mat=new T.MeshStandardMaterial({map:study.map,roughness:.82,metalness:.015,side:T.DoubleSide});
+  const mat=new T.MeshStandardMaterial({map:study.map,vertexColors:!!study.geometry.attributes.color,roughness:.82,metalness:.015,side:T.DoubleSide});
   mat.userData.studyFigure=true;mat.userData.impactUniform={value:0};mat.userData.fieldContact={value:new T.Vector3(0,1,0)};
   const portraitAtlas=study.id!==4;
   mat.customProgramCacheKey=()=>portraitAtlas?"fitted-portrait-finish-v2":"captain-woven-finish-v2";
@@ -43,8 +43,13 @@ export function captainMaterial(T,study) {
       float steel=step(325.,sheet)*(1.-step(432.,sheet))*(1.-step(.375,vMapUv.x));
       steel=max(steel,step(447.,sheet)*(1.-step(473.,sheet))*step(.10,vMapUv.x)*(1.-step(.22,vMapUv.x)));
       `:`float hair=.0;float steel=.0;float skin=.0;`;
+    shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`
+      vec4 wovenBase=diffuseColor;
+      #include <map_fragment>
+      if(vMapUv.x<0.)diffuseColor=wovenBase;
+    `);
     shader.fragmentShader=shader.fragmentShader.replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\n"+islands+
-      "roughnessFactor=clamp(.84-.32*hair-.48*steel-.13*skin,.28,.89);");
+      "if(vMapUv.x<0.){skin=0.;hair=0.;steel=vMapUv.y;}roughnessFactor=clamp(.84-.32*hair-.48*steel-.13*skin,.28,.89);");
     shader.vertexShader="varying vec3 dyeNormal;\n"+shader.vertexShader.replace("#include <project_vertex>","#include <project_vertex>\ndyeNormal=inverseTransformDirection(normalize(transformedNormal),viewMatrix);");
     shader.fragmentShader="varying vec3 dyeNormal;\n"+shader.fragmentShader.replace("#include <tonemapping_fragment>",`
       vec3 n=normalize(dyeNormal);float key=smoothstep(-.45,.8,dot(n,normalize(vec3(-.42,.72,.52))));
@@ -52,7 +57,18 @@ export function captainMaterial(T,study) {
       vec3 cameraRay=normalize(vViewPosition),viewN=normalize(normal);
       float grazing=pow(1.-abs(dot(viewN,cameraRay)),2.8);
       float back=smoothstep(-.08,.69,dot(n,normalize(vec3(.55,.39,-.65))));
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,dyed,.37);
+      vec3 reflection=reflect(-cameraRay,viewN);
+      float thread=dot(vMapUv,vec2(211.,-303.));
+      float weave=(1.-smoothstep(.19,.54,fwidth(thread)))*sin(thread*6.283);
+      float weftMask=(1.-max(skin,max(hair,steel)))*step(0.,vMapUv.x);
+      dyed*=1.+.064*weave*weftMask;
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,dyed,.31);
+      float roll=dot(n,normalize(vec3(-.32,.63,.70)));
+      float fibre=pow(max(0.,1.-abs(roll-.71)),7.);
+      vec3 glints=vec3(.096,.111,.151)*(.32+.68*key)*hair*fibre;
+      glints+=steel*(vec3(.20,.24,.31)*smoothstep(.29,.46,reflection.y)+vec3(.46,.33,.18)*smoothstep(.87,.978,reflection.z));
+      glints+=pow(1.-abs(dot(viewN,cameraRay)),3.)*(.035+.085*weftMask)*vec3(.54,.74,1.);
+      gl_FragColor.rgb+=glints*(1.-clamp(gl_FragColor.rgb,0.,1.));
       gl_FragColor.rgb+=grazing*back*(vec3(.058,.089,.125)*(.34+hair+steel)+vec3(.080,.033,.022)*skin);
       #include <tonemapping_fragment>`);
     bindImpact(shader,mat);

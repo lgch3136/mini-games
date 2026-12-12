@@ -83,7 +83,7 @@ function studyControls(model,hero){
     function sample(name,delay,out){
       const t=phase-lead-delay;
       const arrive=ramp((t-.66)/.90),leave=ramp((t-1.69)/.92);
-      return out.copy(poses[0][name]).slerp(poses[1][name],arrive).slerp(poses[2][name],leave);
+      return out.copy(poses[0][name]).slerp(poses[1][name],arrive).slerp(poses[2][name],leave).slerp(poses[0][name],ramp((t-2.94)/1.2));
     }
     oldTop.subVectors(b.position,a.position);oldLower.subVectors(w.position,b.position);
     oldA.copy(a.quaternion);oldB.copy(b.quaternion);oldW.copy(w.quaternion);
@@ -167,7 +167,7 @@ export function foyerIdle(model,hero){
     }
     const hand=(j,x,y,z,w)=>{const h=handTargets[j];h[0]=x;h[1]=y;h[2]=z;h[3]=w;if(study)study.hands[j]=h;};
     if(hero===0){
-      hand(0,-.010,.662,.153,lift);hand(1,.011,.683,.156,contact);
+      hand(0,-.010,.662,.153,.56*g+.44*lift);hand(1,.011,.683,.156,.33*g+.67*contact);
       head.rotation.x+=.13*contact;chest.rotation.x+=.074*contact;
     }else if(hero===1){
       const wave=Math.sin((phase-1.02)*10.4)*beat(phase,.92,1.16,1.94,2.18)*g;
@@ -176,12 +176,12 @@ export function foyerIdle(model,hero){
       hip.updateMatrix();compensation.copy(hip.matrix).invert();
       for(let j=0;j<2;j++){const leg=model.legs[j];leg.matrix.multiplyMatrices(compensation,shoeRest[j]);leg.matrix.decompose(leg.position,leg.quaternion,leg.scale);}
     }else if(hero===2){
-      hand(1,.074,.843,.126,contact);hand(0,-.16,.47,.035,.56*lift);head.rotation.x+=.14*contact;
+      hand(1,.074,.843,.126,.51*g+.42*contact);hand(0,-.16,.47,.035,.56*lift);head.rotation.x+=.14*contact;
     }else if(hero===3){
-      hand(0,-.124,.605,.119,lift*.78);hand(1,.100,.731,.132,contact);
+      hand(0,-.124,.605,.119,.46*g+.36*lift);hand(1,.100,.731,.132,.48*g+.52*contact);
       chest.rotation.y-=.19*follow;head.rotation.x+=.063*lift;
     }else if(hero===4){
-      hand(1,.071,.936,.064,contact);hand(0,-.135,.466,.054,.49*lift);
+      hand(1,.071,.936,.064,.38*g+.59*contact);hand(0,-.135,.466,.054,.49*lift);
       head.rotation.x-=.13*follow;head.rotation.y+=.21*follow;
     }else if(hero===5){
       hand(1,.02,.815,.187,contact*(1-.78*follow));hand(0,-.027,.574,.206,follow);

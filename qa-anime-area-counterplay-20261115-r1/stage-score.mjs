@@ -1,6 +1,6 @@
 // A shared melody and two independently orchestrated parts phase-lock to the media clock.
-const theme=new URL("./assets/undertow-run.m4a",import.meta.url).href;
-const parts=new URL("./assets/undertow-drums.m4a",import.meta.url).href;
+const theme=new URL("./assets/aurora-battle.m4a",import.meta.url).href;
+const parts=new URL("./assets/aurora-pulse.m4a",import.meta.url).href;
 const loopSeconds=8*4*60/144;
 export function stageScore(){
   let ctx,player,source,bed,colour,drumLevel,buffer,loading,voice,controller;
@@ -20,7 +20,7 @@ export function stageScore(){
     if(voice){
       const half=loopSeconds/2;
       const delta=((stemOffset+now-stemStart-phase+half)%loopSeconds+loopSeconds)%loopSeconds-half;
-      if(Math.abs(delta)<.095)return;
+      if(Math.abs(delta)<.048)return;
       stopStem();
     }
     stemStart=now;stemOffset=phase;
@@ -45,10 +45,10 @@ export function stageScore(){
     const now=ctx.currentTime,g=gains();
     // Casting and repeated contacts move only the extra instruments. The lead
     // holds its level through a fight and retains its own spectral space.
-    bed.gain.setTargetAtTime(fallen?.48:.78,now,fallen?.95:.58);
+    bed.gain.setTargetAtTime(fallen?.42:.69,now,fallen?.95:.58);
     colour.frequency.setTargetAtTime(fallen?2200:14500,now,.62);
     quietLevel.gain.setTargetAtTime((fallen?.22:.63)*Math.cos(g*Math.PI/2),now,.29);
-    drumLevel.gain.setTargetAtTime(.71*Math.sin(g*Math.PI/2),now,.29);
+    drumLevel.gain.setTargetAtTime(.75*Math.sin(g*Math.PI/2),now,.29);
     syncStem();
   }
   function mount(context,bus){

@@ -1,6 +1,6 @@
 import {spellContacts} from "./spell-contacts.mjs?v=eavespass1";
 import {spellChoreography,strokeSurface} from "./spell-handwriting.mjs?v=motionforge1";
-import {spellTint} from "./surface-impact.mjs?v=laserloom1";
+import {spellTint} from "./surface-impact.mjs?v=gloaming1";
 
 // Each recipe describes a different path in space. Launches and actual contacts
 // are separate instances so a missed shot cannot flash at an imaginary victim.

@@ -2,6 +2,9 @@
 const tau=Math.PI*2;
 const rooms=new WeakMap();
 export const foleyTakes=Object.freeze({
+  down:[.46,101,41,810,214], deflect:[.4,231,152,2440,760], fracture:[.38,131,49,1840,680],
+  select:[.26,0,0,710,2170], learn:[.26,0,0,810,2840], coin:[.22,0,0,1530,3020], buy:[.28,0,0,950,2260],
+  ward:[.26,0,0,870,1950], danger:[.26,0,0,1340,790], blink:[.24,0,0,3050,490],
   swish:[.23,0,0,1450,3600], spool:[.31,142,338,840,3100], chamber:[.25,125,51,780,180],
   vortex:[.38,280,91,2680,740], lens:[.30,438,312,3600,1270], ki:[.34,225,70,2350,630],
   snap:[.24,159,66,1420,411], spring:[.34,103,249,590,1470], kickball:[.23,116,51,940,221],
@@ -54,9 +57,9 @@ export function castSound(play,hero,slot,charging=false){
   if(slot===2&&hero===4)emit("snap",.18,.104,1.29);
 }
 export function impactSound(play,hero,target,personal,space,guard=false){
-  const type=guard?"plate":target==="tower"||target==="core"?"rubble":target==="minion"?"plate":"knuckle";
+  const type=guard?"deflect":target==="tower"||target==="core"?"rubble":target==="minion"?"plate":"knuckle";
   const priority=personal?3:1, gain=personal?.37:.19;
   const emit=(take,level,delay,rate)=>play(rate,foleyTakes[take][0]/rate,take,level,"hit",priority,delay,0,space);
   emit(type,gain,0,hero===5?.94:1.02);
-  if(personal)emit(guard?"static":hero===2||hero===6?"lens":hero===5?"kickball":target==="tower"||target==="core"?"plate":"snap",.115,.028,1.22);
+  if(personal)emit(guard?"static":hero===2||hero===6?"lens":hero===5?"kickball":target==="tower"||target==="core"?"fracture":"snap",.127,.033,1.15);
 }
