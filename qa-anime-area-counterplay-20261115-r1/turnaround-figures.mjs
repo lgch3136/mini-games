@@ -1,10 +1,10 @@
 import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=prismcourt1";
 import {tailor} from "./tailoring.mjs?v=gloaming1";
-import {refineBind,combatPose} from "./performance-rig.mjs?v=gloaming1";
-import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=gloaming1";
-import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=gloaming1";
-import {fittedSoles} from "./field-gait.mjs?v=gloaming1";
-import {bindLitSurface} from "./surface-impact.mjs?v=gloaming1";
+import {refineBind,combatPose} from "./performance-rig.mjs?v=sculpt2";
+import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=sculpt2";
+import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=sculpt2";
+import {fittedSoles} from "./field-gait.mjs?v=sculpt2";
+import {bindLitSurface} from "./surface-impact.mjs?v=sculpt2";
 
 const shapes=new Map(), ready=new Map();
 let recent=0, exhibitLimit=2;

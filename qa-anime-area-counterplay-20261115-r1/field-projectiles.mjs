@@ -1,6 +1,7 @@
-import {guestFlights,footballGeometry} from "./guest-props.mjs?v=overture3";
+import {guestFlights,footballGeometry} from "./guest-props.mjs?v=sculpt2";
+import {shuttleGeometry} from "./shuttle.mjs?v=sculpt2";
 import {shotCourse,airTrails,FlightHistory} from "./flight-course.mjs?v=nocturne1";
-import {spellTint} from "./surface-impact.mjs?v=gloaming1";
+import {spellTint} from "./surface-impact.mjs?v=sculpt2";
 // Directional bolts, cart shells and hero shots follow the same live simulation positions.
 // Each shape occupies at most one instanced draw regardless of the size of the wave.
 function laneShotGeometry(T,kind){
@@ -81,7 +82,7 @@ export function fieldProjectiles(T,scene,floor,applyLight){
   function group(kind){
     let b=batches.get(kind);
     if(!b){
-      const geometry=kind==="football"?footballGeometry(T,.14):laneShotGeometry(T,kind);
+      const geometry=kind==="shuttle"?shuttleGeometry(T,.72):kind==="football"?footballGeometry(T,.14):laneShotGeometry(T,kind);
       const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:kind==="bolt"?.55:.32,
         metalness:kind==="bolt"?.26:.16,emissive:kind==="orb"?0x6a6862:kind==="tower"?0x302d29:0x11100e,emissiveIntensity:.52});
       b={kind,geometry,material,used:0};batches.set(kind,b);allocate(b,12);
@@ -96,7 +97,7 @@ export function fieldProjectiles(T,scene,floor,applyLight){
     for(const shot of shots){
       if(shot.kind==="ki")continue;
       const visual=shot.visual,form=visual?.formation;
-      const kind=visual?.sourceKind==="hero"&&visual.hero===5?"football":visual?.muzzleHeight!=null&&visual.sourceKind==="tower"?"tower":form==="ranged"?"bolt":form==="siege"?"shell":"orb";
+      const kind=visual?.sourceKind==="hero"&&visual.hero===7?"shuttle":visual?.sourceKind==="hero"&&visual.hero===5?"football":visual?.muzzleHeight!=null&&visual.sourceKind==="tower"?"tower":form==="ranged"?"bolt":form==="siege"?"shell":"orb";
       if(!visual||shot.delay>0)continue;
       let origin=origins.get(shot.id);
       if(!origin){
@@ -111,7 +112,7 @@ export function fieldProjectiles(T,scene,floor,applyLight){
       shotCourse(path,shot,units.find(u=>u.id===shot.target&&!u.sceneryOnly),floor,origin.socket);
       bounds.center.set(path.x,path.y,path.z);
       if(frustum&&!frustum.intersectsSphere(bounds)){origin.history.count=0;continue;}
-      const b=group(kind),slot=b.used++,hex=kind==="football"?0xffffff:kind==="orb"?shot.color:kind==="tower"?(shot.team?0xffae90:0x8cf0da):shot.team?0xffd2be:0xe2f7e8;
+      const b=group(kind),slot=b.used++,hex=(kind==="football"||kind==="shuttle")?0xffffff:kind==="orb"?shot.color:kind==="tower"?(shot.team?0xffae90:0x8cf0da):shot.team?0xffd2be:0xe2f7e8;
       pose.makeRotationFromEuler(rotation.set(kind==="football"?-path.pitch-path.travel*4.1:-path.pitch,path.yaw,0,"YXZ")).setPosition(path.x,path.y,path.z);
       b.mesh.setMatrixAt(slot,pose);b.mesh.setColorAt(slot,tint.set(hex??0xece6d5));
       if(!visual.unknownOrigin&&!visual.sceneryOnly){
@@ -220,9 +221,18 @@ export function kiFlight(T,scene,land,palmOf){
       entry.frame=frame;
       const t=Math.min(1,travel/2.25),weight=1-t*t*(3-2*t);
       point.set(shot.x+entry.ox*weight,land(shot.x,shot.z)+.95+entry.oy*weight,shot.z+entry.oz*weight);
+      // Carry the height of a jump smash down the lane before it drops.
+      // The cork follows the tangent even when a target sidesteps the shot.
+      let pitch=0;
+      if(shot.skin==="shuttle"||shot.skin==="smash"){
+        const smash=shot.skin==="smash",length=smash?6.7:5.2;
+        const u=Math.min(1,travel/length),arc=smash?.14:.22;
+        point.y=land(shot.x,shot.z)+.95+entry.oy*(1-u)*(1-u)+arc*4*u*(1-u);
+        pitch=u<1?Math.atan((2*entry.oy*(1-u)+4*arc*(2*u-1))/length):0;
+      }
       if(shot.skin==="football")point.y-=.40*(1-weight)-.13*Math.sin(travel*1.7);
       entry.point.copy(point);
-      if(shot.skin){guests.place(shot.skin,point,Math.atan2(shot.dx,shot.dz),time-(shot.launchedAt||0));continue;}
+      if(shot.skin){guests.place(shot.skin,point,Math.atan2(shot.dx,shot.dz),time-(shot.launchedAt||0),pitch);continue;}
       add(point.x,point.y,point.z,.19+.013*Math.sin(travel*1.8),shot.dx,shot.dz,
         Math.min(.90,travel*.64),time*14,.99);
     }

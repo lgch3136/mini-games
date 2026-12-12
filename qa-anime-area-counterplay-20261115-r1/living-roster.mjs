@@ -19,7 +19,7 @@ export function livingRoster(menu,choices){
     if(!animate){for(const effect of effects)effect.cancel();effects=[];}
     const id=active?(hover??selected):-1;if(id===owner)return;
     image.remove();image.removeAttribute("src");owner=id;
-    if(id<0)return;
+    if(id<0||!clips[id])return;
     image.src=clips[id];const box=choices.querySelector('[data-hero="'+id+'"] .roster-window');
     image.decode().then(()=>{if(owner===id&&available()&&box)box.append(image);},()=>{});
   }

@@ -50,6 +50,7 @@ export function followUp(match,u,book){
       slot=1;until=u.grapple.until;life=2.6;label="牵引";break;}
     case 5: if(!(u.bootTravel>=5))return null;
       until=u.bootUntil;life=4.6;label="穿透";break;
+    case 7: slot=2;until=u.rallyUntil;life=4;label="重扣 +52";break;
     case 6: if(!(u.solar>0))return null;
       slot=2;until=u.solarUntil;life=6;label="蓄光 "+Math.round(u.solar);break;
     default:return null;

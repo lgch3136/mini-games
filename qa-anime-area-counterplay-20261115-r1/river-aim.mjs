@@ -1,4 +1,4 @@
-import {palm} from "./duel-footwork.mjs?v=eavespass1";
+import {palm} from "./duel-footwork.mjs?v=sculpt2";
 import {projectedStrips} from "./field-warning.mjs?v=tidefall1";
 const slots = {q: 0, e: 1, r: 2};
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
@@ -7,6 +7,7 @@ const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 export function pickShape(actor, key, areaFor, lineFor) {
   if (!actor || actor.dead || !(key in slots)) return null;
   const slot = slots[key];
+  if(actor.hero===7&&slot===1)return {kind:"line",range:4.2,width:.45};
   if(actor.hero===1&&slot===2)return {kind:"area",range:7.6,radius:.9};
   if(slot===1&&(actor.hero===0||actor.hero===3||actor.hero===4)){
     if(actor.hero===0&&actor.shadowStep)return null;

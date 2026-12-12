@@ -1,4 +1,4 @@
-import {summoners,recovery} from "./summoner-spells.mjs?v=stagecraft1";
+import {summoners,recovery} from "./summoner-spells.mjs?v=sculpt2";
 // Each seal has its own silhouette, drawn once per choice at HUD resolution.
 const marks={
  flash:"M37 5 L14 29 L26 28 L20 44 L42 18 L30 20 Z",

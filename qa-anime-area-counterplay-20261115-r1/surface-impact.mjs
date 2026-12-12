@@ -1,6 +1,6 @@
 import {followLight,keyShader,groundShadows} from "./follow-light.mjs?v=gloaming1";
 import {groundWaves,waveFragment} from "./combat-refraction.mjs?v=stagecraft1";
-import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=gloaming1";
+import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=sculpt2";
 // One uniform belongs to each skinned hero; program code stays shared by all ten.
 // Surface character stays in the existing skinned draw. A coat absorbs light, skin keeps a soft shoulder, enamel catches a small crisp reflection.
 const fieldSunUniform={value:new Float32Array([-13,30,10])};
@@ -8,8 +8,13 @@ export function bindFigureFinish(shader,material){
   if(!material.userData.riverFigure)return;
   shader.uniforms.studioEdge=material.userData.studioRim||{value:new Float32Array(3)};
   shader.uniforms.figureKey=material.userData.figureKey||fieldSunUniform;
+  if(material.userData.courtGaze){
+    shader.uniforms.courtGaze=material.userData.courtGaze;
+    shader.uniforms.courtLid=material.userData.courtLid;
+    shader.fragmentShader="uniform vec2 courtGaze;uniform float courtLid;\n"+shader.fragmentShader;
+  }
   shader.vertexShader="attribute float fieldGloss,figureFinish;\nvarying float finishKind;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.vertexShader.replace(
-    "#include <project_vertex>","#include <project_vertex>\nfinishKind=figureFinish;clothThread=position.xy*vec2(47.,37.)+position.z*vec2(15.,-19.);\n#ifdef USE_MAP\nif(fieldGloss<0.){clothThread=uv*vec2(52.,36.);vMapUv=vec2(5./6.,.625);}\n#endif\nfigureSurface=vec4(normalMatrix*objectNormal,fieldGloss);figureEye=isOrthographic?vec3(0.,0.,1.):-mvPosition.xyz;");
+    "#include <project_vertex>","#include <project_vertex>\nfinishKind=figureFinish;clothThread=position.xy*vec2(47.,37.)+position.z*vec2(15.,-19.);\n#ifdef COURT_JUNIOR\nif(figureFinish>7.5)clothThread=uv;\n#endif\n#ifdef USE_MAP\nif(fieldGloss<0.){clothThread=uv*vec2(52.,36.);vMapUv=vec2(5./6.,.625);}\n#endif\nfigureSurface=vec4(normalMatrix*objectNormal,fieldGloss);figureEye=isOrthographic?vec3(0.,0.,1.):-mvPosition.xyz;");
   shader.fragmentShader="uniform vec3 studioEdge,figureKey;\nvarying float finishKind;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
       roughnessFactor=mix(.90,.29,smoothstep(.16,.90,figureSurface.w));`)
@@ -59,6 +64,65 @@ export function bindFigureFinish(shader,material){
       finalPaint+=enamel*vec3(.11,.13,.14)*smoothstep(.86,.94,reflected);
       float rim=(1.-lightSide)*smoothstep(.05,.25,1.-facing)*(1.-smoothstep(.18,.40,facing));
       finalPaint+=rim*(dye*.17+vec3(.014,.018,.027))*(1.-.78*linework);
+      #ifdef COURT_JUNIOR
+        // Broad key and reflected warm light on the face, cool kicker in the hair.
+        vec3 halfV=normalize(eyeFig+keyFig);
+        float cheekLight=pow(max(0.,dot(halfV,nFig)),23.);
+        float penumbra=smoothstep(-.58,.88,incidence);
+        float edgeLight=pow(1.-facing,2.6);
+        vec3 skinTone=dye*mix(vec3(.70,.44,.46),vec3(1.08,1.015,.965),penumbra);
+        skinTone*=mix(1.,shadow,.46);
+        skinTone+=vec3(.065,.045,.028)*cheekLight+vec3(.08,.031,.023)*chinBounce;
+        skinTone+=edgeLight*vec3(.12,.07,.045)+studioEdge*flank*.14;
+        finalPaint=mix(finalPaint,skinTone,skin*.9);
+        vec3 locks=dye*(.52+.9*penumbra);
+        locks+=vec3(.045,.051,.073)*pow(max(0.,dot(nFig,halfV)),14.);
+        locks+=vec3(.115,.153,.222)*edgeLight*max(.0,nFig.y+.28)+studioEdge*.25*flank;
+        // Streaks bend with the hair. Clamp their contrast at battle scale.
+        vec2 pitch=fwidth(clothThread);
+        if(abs(finishKind-10.)<.49){
+          float x=abs(clothThread.x),y=clothThread.y;
+          float fold=y+.13*x+.013*sin(10.*x);
+          float hems=1.-smoothstep(.106,.27,fold);
+          float vents=smoothstep(.50,.90,x)*(1.-smoothstep(.33,.48,y));
+          float weft=sin((x+y)*131.)*sin((x-y)*131.);
+          float weave=1.-smoothstep(.005,.02,pitch.x+pitch.y);
+          finalPaint*=1.+weave*(.026+.13*vents)*weft;
+          finalPaint*=mix(vec3(1.),vec3(.52,.30,.70),hems);
+          finalPaint+=vec3(.14,.018,.007)*smoothstep(.55,.7,y)*(1.-x);
+          finalPaint+=studioEdge*flank*.11;
+        }
+        if(abs(finishKind-9.)<.49){
+          float across=clothThread.x+.13*sin(clothThread.y*4.);
+          float glossBand=exp(-pow(abs((clothThread.y-.47-.067*across)*7.),2.));
+          float tex=(.5+.5*cos(34.*across))*(.68+.32*cos(77.*across));
+          locks+=vec3(.019,.022,.04)*glossBand*(.24+tex)*(1.-smoothstep(.045,.2,pitch.x));
+          locks*=.78+.24*(1.-smoothstep(.04,.4,pitch.x))*tex;
+          hair=1.;
+        }
+        finalPaint=mix(finalPaint,locks,hair*.90);
+        if(abs(finishKind-8.)<.49){
+          // The eyelid mesh closes about y=.143. Sample the iris in unscaled
+          // face space so it disappears under the lids without flattening.
+          vec2 p=vec2(clothThread.x,(clothThread.y-.028)*courtLid+.028)-courtGaze;
+          float r=length(p),h=clamp(length(pitch)*.48,.012,.19);
+          float theta=atan(p.y,p.x+.00001);
+          float low=1.-smoothstep(-.98,.34,p.y);
+          float fibers=.86+(.09*sin(29.*theta)+.05*sin(57.*theta))*(1.-smoothstep(.03,.14,h));
+          float band=smoothstep(.50,.66,r)*(1.-smoothstep(.81,1.,r));
+          vec3 iris=vec3(.012,.007,.014)+vec3(.50,.212,.048)*band*(.135+.865*low)*fibers;
+          iris+=vec3(.046,.055,.08)*exp(-4.*length((p-vec2(-.22,.45))*vec2(.6,2.)));
+          iris+=vec3(.14,.075,.037)*low*smoothstep(.44,.89,r);
+          vec2 catchOne=p-vec2(-.32,.42)+.30*courtGaze;
+          float sparkle=1.-smoothstep(.20-h,.20+h,length(catchOne));
+          sparkle+=.80*(1.-smoothstep(.086-h,.086+h,length(p-vec2(.429,-.405))));
+          sparkle+=.18*exp(-5.*length(catchOne));
+          iris+=vec3(1.42,1.51,1.65)*sparkle;
+          finalPaint=mix(iris,dye*(.89+.11*penumbra),smoothstep(.983-h,.983+h,r));
+          finalPaint=mix(vec3(.032,.017,.021),finalPaint,smoothstep(.025,.16,courtLid));
+        }
+        finalPaint=mix(finalPaint,dye*(.81+.21*penumbra),linework*.88);
+      #endif
       #ifdef CLASSIC_ULTRA
         // Painted rubber and the silver mask carry broad reflections around the
         // curvature; the eye diffuser and timer keep their distinct finishes.
@@ -180,10 +244,10 @@ const vortex=[.24,.70,1.],mist=[.52,.74,.89],wind=[.40,.84,.96];
 const pressure=[.29,.83,1.],bamboo=[.92,.79,.36],doorPink=[1.,.34,.63];
 const azure=[.28,.64,1.],barrier=[.49,.83,1.],violet=[.75,.32,1.];
 const ki=[1.,.80,.34],flash=[1.,.87,.49],beam=[.40,.85,1.],leather=[.91,.58,.34];
-const basic=[[1.,.59,.24],[.32,.79,1.],[.49,.57,1.],[1.,.67,.22],[1.,.45,.23],[.44,.77,1.],[.62,.86,1.]];
+const basic=[[1.,.59,.24],[.32,.79,1.],[.49,.57,1.],[1.,.67,.22],[1.,.45,.23],[.44,.77,1.],[.62,.86,1.],[1,.78,.42]];
 const towerInks=[[.36,.87,.76],[1.,.48,.25]];
 const strokes=[[vortex,mist,wind],[pressure,bamboo,doorPink],[azure,barrier,violet],
-  [ki,flash,beam],[leather,leather,leather],[[.93,.70,.37],[.29,.74,.90],[.48,.88,1.]],[[.46,.80,1.],[.28,.76,.91],[.56,.88,1.]]];
+  [ki,flash,beam],[leather,leather,leather],[[.93,.70,.37],[.29,.74,.90],[.48,.88,1.]],[[.46,.80,1.],[.28,.76,.91],[.56,.88,1.]],[[1,.68,.19],[.34,.94,.96],[1,.32,.11]]];
 export function spellTint(hero,slot){return strokes[hero]?.[slot]??null;}
 export function battleLight(T,height){
   const lamps=followLight(T,height),waves=groundWaves(T);

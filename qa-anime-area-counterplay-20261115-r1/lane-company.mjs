@@ -1,6 +1,6 @@
 import {lightShelter,roofReceiver,companyShadowVertex,companyShadowFragment} from "./eaves-light.mjs?v=eavespass1";
-import {footTrack,bendLeg} from "./river-roles.mjs?v=motionforge1";
-import {spellVertex} from "./surface-impact.mjs?v=gloaming1";
+import {footTrack,bendLeg} from "./river-roles.mjs?v=sculpt2";
+import {spellVertex} from "./surface-impact.mjs?v=sculpt2";
 const barVertex=`precision highp float;
 in vec3 position;in vec4 anchor;in vec3 life;uniform vec4 playerRect;
 uniform mat4 modelViewMatrix,projectionMatrix;out vec2 uv;flat out vec3 status;

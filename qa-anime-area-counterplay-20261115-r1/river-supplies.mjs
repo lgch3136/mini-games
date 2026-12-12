@@ -1,6 +1,6 @@
 import {visibleTo} from "./river-reeds.mjs?v=astrolabe1";
 
-import {gear,shelves,buildFor,describe,recipe,nextGoal,offer,gearTotals,equip} from "./gear-catalog.mjs?v=overture3";
+import {gear,shelves,buildFor,describe,recipe,nextGoal,offer,gearTotals,equip} from "./gear-catalog.mjs?v=sculpt2";
 const ascent = [0,30,74,126,192,270,360,464,580,710,856,1018,1196,1390,1600];
 const alive = u => u && !u.dead && u.hp > 0;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
@@ -368,9 +368,10 @@ export function fieldScoreboard(getMatch,playing,definitions,releaseInput) {
             rank=el("small","score-rank"),items=el("span","score-items"),figures=el("span","score-numbers"),
             kda=el("b","score-kda"),gold=el("small","score-gold");
           // At 25–30 CSS pixels each hero needs the eyes, brim or blindfold inside the tile.
+          if(hero.hero===7){const src=document.querySelector('[data-hero="7"]').dataset.still;face.style.background="center / cover url("+src+")";}else{
           const [x,y,w,h]=scoreFaceCrop[hero.hero];
-          const atlasWidth=224*definitions.length;face.style.backgroundSize=(atlasWidth/w*100)+"% "+(224/h*100)+"%";
-          face.style.backgroundPosition=((hero.hero*224+x)/(atlasWidth-w)*100)+"% "+(y/(224-h)*100)+"%";
+          const atlasWidth=224*scoreFaceCrop.length;face.style.backgroundSize=(atlasWidth/w*100)+"% "+(224/h*100)+"%";
+          face.style.backgroundPosition=((hero.hero*224+x)/(atlasWidth-w)*100)+"% "+(y/(224-h)*100)+"%";}
           face.setAttribute("aria-hidden","true");
           setText(upper,definitions[hero.hero].name+(hero.id===match.playerId?" · 你":""));
           legend.append(upper,rank);figures.append(kda,gold);row.append(face,legend,items,figures);list.append(row);

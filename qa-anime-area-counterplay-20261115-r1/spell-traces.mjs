@@ -1,6 +1,6 @@
-import {spellContacts} from "./spell-contacts.mjs?v=eavespass1";
-import {spellChoreography,strokeSurface} from "./spell-handwriting.mjs?v=motionforge1";
-import {spellTint} from "./surface-impact.mjs?v=gloaming1";
+import {spellContacts} from "./spell-contacts.mjs?v=sculpt2";
+import {spellChoreography,strokeSurface} from "./spell-handwriting.mjs?v=sculpt2";
+import {spellTint} from "./surface-impact.mjs?v=sculpt2";
 
 // Each recipe describes a different path in space. Launches and actual contacts
 // are separate instances so a missed shot cannot flash at an imaginary victim.
@@ -11,7 +11,8 @@ export const signatures=[
   [9,.43,.23],[10,.43,.36],[11,.68,.48],
   [12,.36,.22],[13,.51,.35],[14,.77,.33],
   [15,.47,.34],[16,.69,.32],[17,.36,.18],
-  [18,.48,.32],[19,.82,.56],[20,.68,.39]
+  [18,.48,.32],[19,.82,.56],[20,.68,.39],
+  [21,.36,.30],[22,.50,.37],[23,.52,.54]
 ];
 export function spellTraces(T,scene,ground){
   const limit=18,steps=36,strands=6,vertices=[],index=[];
@@ -54,6 +55,14 @@ export function spellTraces(T,scene,ground){
             return mix(a,b,u)+r*(k>=4.?w:v)*wing*pulse*(.6+.52*control.y+.18*sin(u*12.-t*21.));
           }
         }
+        // The shuttle leaves six fine feather ribs with a tapered wake.
+        // A scoring smash spreads those ribs into a wider gilded fan.
+        if(phase==3&&(mode==21||mode==23)){
+          float flare=mode==23?.52+.29*control.y:.26;
+          float angle=ph+u*(mode==23?3.4:.83)-TAU*t;
+          float feather=flare*r*(.11+.89*sqrt(max(0.,1.-u)))*(.51+.49*pulse);
+          return mix(a,b,u)+feather*(w*cos(angle)+v*sin(angle))+v*r*.17*pulse;
+        }
         if(phase==3){
           float ang=ph+u*(mode==17?1.2:7.5)-t*4.;
           float wake=r*(mode==17?.10:mode==18?.42:.34)*(.14+.86*u);
@@ -91,6 +100,11 @@ export function spellTraces(T,scene,ground){
           float reach=sin(3.14159*clock);return mix(a,b,u*reach)+r*pulse*(w*(k-2.5)*.20+v*.57*sin(ph+u*4.));}
         if(mode==17){return track+r*(w*cos(ph)+v*sin(ph))*(.14+.20*pulse)*(1.-s);}
         if(mode==10){float zig=floor(u*5.)+1.;return track+w*r*.21*sin(zig*2.31+ph)*pulse+v*r*(k-2.5)*.10;}
+        if(mode==22){
+          float side=mod(k,2.)*2.-1.,row=floor(k*.5);
+          return track+w*r*side*(.24+(.68+.23*row)*sin(3.14159*s))
+            +vec3(0.,.033+.08*row+.18*s*s*(1.-t),0.);
+        }
         if(mode==16){float height=.07+.034*k;return mix(a,b,s)+vec3(0.,height,0.)+w*r*(k-2.5)*.25;}
         float bow=mode==13?sin(3.14159*s):sin(s*TAU+ph);
         return track+w*r*(k-2.5)*.24+v*r*bow*(mode==13?.87:.33);
@@ -103,7 +117,8 @@ export function spellTraces(T,scene,ground){
         if(mode==11||mode==20)width*=phase==1?.54:1.22;
         if(phase==0)width*=mix(.82,1.62,t*t);
         if(phase==1&&(mode==1||mode==10||mode==13||mode==16))width*=1.24;
-        if(phase==3)width*=1.16;
+        if(phase==3)width*=mode==23?1.12+.39*control.y:1.16;
+        if(mode==22&&phase==1)width*=1.28;
         if(phase==2)width*=mode==17?.72:(1.40-.58*t);
         if(phase==3)taper*=.22+.78*u;
         flow=vec4(u,k,t,0.);profile=vec2(float(mode),float(phase));
@@ -134,13 +149,13 @@ export function spellTraces(T,scene,ground){
       const slot=e.skillIndex??e.skill,inkColor=spellTint(e.hero,slot);
       if(!inkColor||e.unknownOrigin||e.sceneryOnly)continue;
       const laser=(e.hero===3||e.hero===6)&&slot===2;
-      const release=laser?e.type==="burst"&&e.shape==="line":e.type==="skill";
+      const release=e.hero===7&&slot===1?e.type==="dash":laser?e.type==="burst"&&e.shape==="line":e.type==="skill";
       const echo=e.type==="burst"&&e.echoDoor;
       const secondary=e.type==="dash"&&(e.grapple||e.returning)||e.type==="burst"&&e.convergence;
       const phase=e.type==="windup"?0:release||echo||secondary?1:e.type==="hit"&&e.damage>0?2:-1;
       if(phase<0)continue;
       const [mode,duration,radius]=signatures[e.hero*3+slot];
-      if(phase===1&&[9,15,17,18].includes(mode))continue;
+      if(phase===1&&[9,15,17,18,21,23].includes(mode))continue;
       const endX=e.targetX??e.x,endZ=e.targetZ??e.z;
       let x=e.fromX??e.x,z=e.fromZ??e.z;
       if(!Number.isFinite(x+z+endX+endZ))continue;
@@ -152,11 +167,11 @@ export function spellTraces(T,scene,ground){
       else {const node=handOf?.(e.source);if(node){node.getWorldPosition(socket);x=socket.x;y=socket.y;z=socket.z;}}
       let bx=endX,bz=endZ,by=toY;
       if(phase===2){bx=x+Math.sin(e.face??0);bz=z+Math.cos(e.face??0);by=y+.16;}
-      if(mode===16&&phase===1){y=ground(x,z)+.08;by=ground(bx,bz)+.08;}
+      if((mode===16||mode===22)&&phase===1){y=ground(x,z)+.08;by=ground(bx,bz)+.08;}
       const start=e.time??now,life=phase===0?(e.windup??.26):phase===2?(mode===17?.23:mode===8||mode===20?.50:.34):duration;
       if(start+life<=now)continue;
       const f=pool[cursor++%limit];
-      const power=e.powerKick||echo||secondary||e.grapple||e.refund||e.convergence?1:Math.max((e.solar||0)/100,(e.cells||0)/2);
+      const power=e.winner||e.powerKick||echo||secondary||e.grapple||e.refund||e.convergence?1:Math.max((e.solar||0)/100,(e.cells||0)/2);
       Object.assign(f,{power,source:e.source,start,end:start+life,x,y,z,bx,by,bz,mode,phase,r:radius*(view.rehearsal?.93:1.28),inkColor});
     }
     let n=0;
@@ -179,7 +194,7 @@ export function spellTraces(T,scene,ground){
     for(const shot of view.projectiles??[]){
       const hero=shot.visual?.hero,slot=shot.visual?.skillIndex,inkColor=spellTint(hero,slot);
       if(!inkColor||shot.visual.unknownOrigin||shot.visual.sceneryOnly||shot.kind!=="ki"||n>=limit)continue;
-      const [mode,,radius]=signatures[hero*3+slot];if(![9,15,17,18].includes(mode))continue;
+      const [mode,,radius]=signatures[hero*3+slot];if(![9,15,17,18,21,23].includes(mode))continue;
       const point=flightPoint?.(shot.id);if(!point)continue;
       if(frustum){sphere.center.copy(point);sphere.radius=1.3;if(!frustum.intersectsSphere(sphere))continue;}
       let tail=flights.get(shot.id);
@@ -189,7 +204,7 @@ export function spellTraces(T,scene,ground){
       tail.x+=(point.x-tail.x)*follow;tail.y+=(point.y-tail.y)*follow;tail.z+=(point.z-tail.z)*follow;tail.time=now;
       if(Math.hypot(point.x-tail.x,point.z-tail.z)<.018)continue;
       origins.setXYZW(n,tail.x,tail.y,tail.z,now%1);ends.setXYZW(n,point.x,point.y,point.z,mode);
-      inks.setXYZW(n,...inkColor,radius);control.setXYZW(n++,3,shot.visual.powerKick?1:0,0,0);
+      inks.setXYZW(n,...inkColor,radius);control.setXYZW(n++,3,shot.visual.powerKick||shot.visual.winner?1:0,0,0);
     }
     for(const [id,tail] of flights)if(tail.serial!==serial)flights.delete(id);
     contacts.draw(pool,now,frustum,sphere);

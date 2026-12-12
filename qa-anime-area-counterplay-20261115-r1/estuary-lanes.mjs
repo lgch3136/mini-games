@@ -1,12 +1,12 @@
 import {reachBands, strikeDistance, inBasicReach} from "./attack-reach.mjs?v=astrolabe1";
 import {keepPassage} from "./keep-passage.mjs?v=eavespass1";
-import {basicDamage} from "./river-supplies.mjs?v=astrolabe1";
+import {basicDamage} from "./river-supplies.mjs?v=sculpt2";
 import {commissionRam} from "./river-keeper.mjs?v=astrolabe1";
 import {routes,homes,keeps,along,measure,nearestLane} from "./estuary-map.mjs?v=riverlight2";
 import {visibleTo,groundSeen} from "./river-reeds.mjs?v=astrolabe1";
 const alive=u=>u&&!u.dead&&u.hp>0;
 const far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const labels=["上路","中路","下路"],names=["外塔","二塔","高地塔"],lanes=[-1,1,0,0,1,1,-1];
+const labels=["上路","中路","下路"],names=["外塔","二塔","高地塔"],lanes=[-1,1,0,0,1,1,-1,1];
 const lockedUnits=new WeakMap();
 export function placeKeeps(match,spawn){
   match.fieldKeeps=[Array.from({length:3},()=>[]),Array.from({length:3},()=>[])];
@@ -27,7 +27,7 @@ export function assignHeroLane(hero,slot){
     return;
   }
   // Keep the whole party visible around the fountain while each lane starts inside its healing court.
-  const places=[[-2.72,-2.82],null,[2.82,-2.93],[-2.60,1.65],[.06,3.44]];
+  const places=[[-2.72,-2.82],null,[2.82,-2.93],[-2.60,1.65],[.06,3.44],[-.3,-3.2],[-3.2,-.2],[1.56,2.81]];
   const [x,z]=places[hero.hero]||places[slot%places.length]||places[0];
   hero.homeX=hero.x=base.x+sign*x;
   hero.homeZ=hero.z=base.z+z;

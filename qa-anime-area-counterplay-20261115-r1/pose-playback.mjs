@@ -33,6 +33,7 @@ function fittedPlayback(T,skin){
  };
 }
 function nativePlayback(model){
+ if(model.rallyIdle)return ()=>{}; // The continuous racket path is sampled at contact, including wrist roll.
  const rig=model.g.getObjectByName("骨架角色");
  const nodes=[model.head,...model.arms,...(rig?.skeleton.bones.slice(7,9)||[]),...["左手腕","右手腕"].map(id=>rig?.skeleton.bones.find(n=>n.name===id))].filter(Boolean);
  const previous=nodes.map(n=>n.quaternion.clone());

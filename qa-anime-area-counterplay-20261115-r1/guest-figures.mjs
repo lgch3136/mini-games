@@ -1,5 +1,5 @@
-import {articulate} from "./river-figure.mjs?v=gloaming1";
-import {footballGeometry} from "./guest-props.mjs?v=overture3";
+import {articulate} from "./river-figure.mjs?v=sculpt2";
+import {footballGeometry} from "./guest-props.mjs?v=sculpt2";
 
 export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
   const child=id===5,root=new T.Group(),body=new T.Group(),hip=new T.Group(),head=new T.Group();

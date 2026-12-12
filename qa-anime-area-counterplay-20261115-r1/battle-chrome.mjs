@@ -1,5 +1,5 @@
-import {followUp} from "./skill-link.mjs?v=motionforge1";
-import {heroActions} from "./hero-codex.mjs?v=astrolabe1";
+import {followUp} from "./skill-link.mjs?v=sculpt2";
+import {heroActions} from "./hero-codex.mjs?v=sculpt2";
 // A single short-lived highlight lives on each HUD frame. Simulation events decide when it lights.
 const colors={wind:"#ffcf89",cast:"#95dfe5",hit:"#ffe8b3",hurt:"#ff8973",ready:"#a3f0d4",guard:"#96d3fd"};
 export function battleChrome(doc){

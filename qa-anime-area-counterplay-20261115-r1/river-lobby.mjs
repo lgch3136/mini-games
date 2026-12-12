@@ -1,18 +1,18 @@
-import {selectionHall} from "./selection-hall.mjs?v=gloaming1";
+import {selectionHall} from "./selection-hall.mjs?v=sculpt2";
 import {primeGallery} from "./gallery-catalog.mjs?v=prismcourt1";
-import {livingRoster} from "./living-roster.mjs?v=passage1";
-import {skillGuide} from "./skill-guide.mjs?v=astrolabe1";
-import {supportDraft} from "./summoner-controls.mjs?v=orrery1";
+import {livingRoster} from "./living-roster.mjs?v=sculpt2";
+import {skillGuide} from "./skill-guide.mjs?v=sculpt2";
+import {supportDraft} from "./summoner-controls.mjs?v=sculpt2";
 import {draftScore} from "./draft-score.mjs?v=gloaming1";
-import {skillIcon} from "./skill-icon.mjs?v=orrery1";
-import {observatorySky} from "./observatory-sky.mjs?v=gloaming1";
-import {heroDefinitions} from "./hero-codex.mjs?v=astrolabe1";
-import {buildFor,gear} from "./gear-catalog.mjs?v=overture3";
+import {skillIcon} from "./skill-icon.mjs?v=sculpt2";
+import {observatorySky} from "./observatory-sky.mjs?v=sculpt2";
+import {heroDefinitions} from "./hero-codex.mjs?v=sculpt2";
+import {buildFor,gear} from "./gear-catalog.mjs?v=sculpt2";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
 const hall=selectionHall(document.getElementById("menu"));
-const runtime = new URL("./game.min.js?v=gloaming1",import.meta.url);
+const runtime = new URL("./game.min.js?v=sculpt2",import.meta.url);
 let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 
@@ -74,9 +74,10 @@ const signaturePaths=[
  ["M34 100 Q78 73 140 90 Q149 94 137 100 Q88 118 37 107 Q30 106 34 100 Z","M58 90 C60 63 69 51 92 52 C110 54 117 70 123 86 M59 80 Q93 84 117 76 M63 76 Q88 79 114 73"]
 ,
  ["M38 88 C34 56 73 52 80 76 C84 103 45 117 38 88 Z M91 78 C97 53 136 55 136 81 C136 111 96 111 91 78 Z M79 76 Q85 68 92 76","M48 110 L84 98 L120 111 L86 116 Z"],
- ["M81 36 L93 48 L89 76 Q109 49 132 60 Q126 84 97 91 L87 120 L76 93 Q51 88 44 65 Q62 52 78 78 Z","M70 111 L85 123 L101 108"]
+ ["M81 36 L93 48 L89 76 Q109 49 132 60 Q126 84 97 91 L87 120 L76 93 Q51 88 44 65 Q62 52 78 78 Z","M70 111 L85 123 L101 108"],
+ ["M48 102 Q29 110 45 128 Q61 139 73 117 L128 86 L122 65 L104 54 L81 47 Z","M48 102 L73 117 M56 105 L104 54 M65 111 L122 65 M59 86 L90 105"]
 ];
-const sealInks=["#ffda8b","#cfecdf","#e4d3ff","#ffcc85","#f3c788","#b6deeb","#d1eafa"];
+const sealInks=["#ffda8b","#cfecdf","#e4d3ff","#ffcc85","#f3c788","#b6deeb","#d1eafa","#ffd59c"];
 function paintSeal(id){
   const ctx=seal.getContext("2d");if(!ctx)return;
   ctx.setTransform(2,0,0,2,-12,-7);ctx.clearRect(0,0,180,180);
@@ -152,7 +153,8 @@ const tactics=[
  "命中气弹或定身蓄气普攻积气。用气刷新气弹追击，或留给龟派气功。",
  "手枪先抓住前排，再用火箭贴身。目标退入草中能切断牵引。",
  "出脚后横移，等兵线让出射角。滑行五格后的强踢可穿过首名小兵，麻醉针留给追兵。",
- "开盾接住火力。六秒内交出光线，把计时器储存的能量还给敌人。"
+ "开盾接住火力。六秒内交出光线，把计时器储存的能量还给敌人。",
+ "侧跨救球，找准空隙打出平抽。命中英雄或小兵后，在四秒内跳起扣杀。"
 ];
 function updateGear(id){
  const list=document.getElementById("draft-gear"),hunts=document.getElementById("opening-role").value==="hunt";
@@ -171,7 +173,8 @@ const combinations=[
   [[0,"命中积气"],[1,"消耗气刷新"],[0,"再次发射"]],
   [[0,"抓住前排"],[1,"牵引贴身"]],
   [[1,"滑行五格"],[0,"强踢穿兵"]],
-  [[1,"开盾蓄光"],[2,"增强光束"]]
+  [[1,"开盾蓄光"],[2,"增强光束"]],
+  [[1,"滑步抢位"],[0,"平抽得分"],[2,"凌空重扣"]]
 ];
 function chainReady(id){
   chain.setAttribute("aria-pressed","false");
@@ -220,7 +223,7 @@ function openingLabels(button){
   if(labels?.length>=2)for(let slot=0;slot<2;slot++)openingSkill.querySelector('option[value="'+slot+'"]').textContent=labels[slot].trim();
   const name=document.getElementById("draft-name");
   name.textContent=button.querySelector("b").textContent;document.getElementById("plan-hero").textContent=name.textContent;name.classList.toggle("long",id===4);
-  document.getElementById("menu").style.setProperty("--hero-tint",["#edc479","#93d9dd","#cbbaee","#f8bb75","#e7bd87","#a8d9eb","#b6dce8"][id]);
+  document.getElementById("menu").style.setProperty("--hero-tint",["#edc479","#93d9dd","#cbbaee","#f8bb75","#e7bd87","#a8d9eb","#b6dce8","#ffc789"][id]);
   document.getElementById("draft-role").textContent=button.querySelector("em").textContent;
   const kitBox=document.getElementById("draft-kit");kitBox.replaceChildren();
   const planSkills=document.getElementById("plan-abilities");planSkills.replaceChildren();
@@ -252,6 +255,7 @@ function openingLabels(button){
 const boot={};
 document.dispatchEvent(new CustomEvent("crossroads-foyer-ready",{detail:boot}));
 const firstChoice=choices.querySelector("[aria-pressed=true]");
+if(firstChoice.dataset.hero!=="0")firstChoice.scrollIntoView({block:"nearest",inline:"nearest"});
 selected=Number(firstChoice.dataset.hero);
 openingLabels(firstChoice);
 choices.addEventListener("click",choose);

@@ -26,6 +26,10 @@ export function spellContacts(T,scene){
         else if(m<=11){width*=1.54;p.x*=1.20;depth=-.87;}
         else if(m<=14){width*=1.88;p*=.87+.15*cos(6.*angle)*r;depth=-.56;}
         else if(m==15){width*=1.62;depth=.64;p.y*=.77;}
+        else if(m==21||m==23){
+          width*=m==23?1.72:1.25;depth=-.59;
+          p*=.88+.15*cos(6.*angle-1.3*t)*r;
+        }
         else if(m==17){width*=.82;depth=-.25;}
         else {width*=1.57;depth=-.54;p*=.92+.13*cos(4.*angle)*r;}
         float size=(m==6?1.-.74*unfold:.24+.83*unfold);
@@ -56,6 +60,11 @@ export function spellContacts(T,scene){
         }else if(m==15){
           vein=.78*line(r-.63,.039)+smoothstep(.83,.99,cos(5.*a+4.*r))*.38*smoothstep(.38,.66,r);
           body=.16*(1.-r);hot=vec3(1.,.96,.80);
+        }else if(m==21||m==23){
+          float ribs=cos(6.*a+2.1*t+1.4*r);
+          vein=line(r-.48-.12*ribs,.037)+.46*line(1.-ribs,.046)*smoothstep(.35,.64,r);
+          rim*=.42+.58*max(0.,ribs);body=.31*(1.-r)*(1.-t);
+          hot=vec3(1.,.96,.73);tone=mix(pigment,vec3(1.,.65,.13),.45*r);
         }else if(m==17){
           vein=line(disc.x,.055)*(1.-smoothstep(.17,.67,r));rim*=.24;body=.08;
         }else{

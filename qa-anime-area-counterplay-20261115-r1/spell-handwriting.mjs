@@ -6,6 +6,12 @@ vec3 gather(vec3 a,vec3 d,vec3 w,vec3 v,float u,float k,float t,int m,float r){
   // Inhale, coil and release. The six strands share the existing draw call.
   float odd=mod(k,2.)*2.-1.,halfTurn=3.14159*u;
   vec3 ring=w*cos(h)+v*sin(h);
+  if(m==21||m==23){
+    float sweep=(u-.52)*2.5+.16*t+.038*k;
+    float scale=m==21?.80:.95+.21*e;
+    return a+r*scale*(w*sin(sweep)*(.85+.065*k)+v*(cos(sweep)-.66+.12*k-.23*e)+d*(.46-.092*k)*(1.-e));
+  }
+  if(m==22)return a+r*(w*odd*(.24+.34*s)+v*(.16*floor(k*.5)-.16)+d*(u-1.)*(1.8-1.42*e));
   if(m==1||m==10||m==16){
     float side=mod(k,2.)*2.-1.,row=floor(k*.5)-1.;
     float cut=(m==10?1.18:m==16?.83:1.);
@@ -44,6 +50,11 @@ vec3 gather(vec3 a,vec3 d,vec3 w,vec3 v,float u,float k,float t,int m,float r){
 }
 vec3 touch(vec3 a,vec3 d,vec3 w,vec3 v,float u,float k,float t,int m,float r){
   float h=k*1.04719755,s=sin(u*3.14159),open=1.-(1.-t)*(1.-t);
+  if(m==21||m==23){
+    float split=m==21?.49:1.,p=h+.38*s+.32*t;
+    vec3 vane=w*cos(p)+v*sin(p);
+    return a+r*(vane*(.09+open*(.41+split*1.24*u))+d*(.34-.99*u*u)*open+v*.27*s);
+  }
   if(m==2){
     float p=h+u*3.54+t*4.4;
     return a+r*((w*cos(p)+d*sin(p))*(.3+.63*open+.16*s)+v*(u*1.44-.51+t*.49));}
@@ -86,6 +97,9 @@ vec4 strokeInk(vec3 hue,vec3 film,vec4 flow,vec2 profile){
   if(m==8.)edge=mix(vec3(.07,.27,.92),vec3(.95,.12,.38),mod(k,2.));
   if(m==11.)edge=mix(hue*.47,vec3(.12,.73,1.),tooth);
   if(m==15.)edge=mix(vec3(.07,.68,.89),vec3(.95,.65,.28),mod(k,2.));
+  if(m==21.)edge=mix(vec3(.99,.39,.06),vec3(1.,.92,.55),tooth);
+  if(m==22.)edge=mix(vec3(.05,.52,.94),vec3(.45,1.,.89),tooth);
+  if(m==23.)edge=mix(vec3(.92,.06,.015),vec3(1.,.72,.11),tooth);
   vec3 color=mix(edge,hue,.18+.62*soft);
   float spark=1.-smoothstep(.018,.11,abs(u-fract(.29*k+t*1.45)));
   color+=edge*(.22+.34*tooth)*spark*soft;

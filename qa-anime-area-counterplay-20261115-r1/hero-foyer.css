@@ -333,6 +333,7 @@ body:has(#menu:not(.hidden)) #field-support,body:has(#end:not(.hidden)) #field-s
 .observatory .sky-silk{display:none}.observatory .sky-mist{inset:0;width:100%;height:100%;z-index:1;background:radial-gradient(ellipse 25% 39% at var(--pivot) 44%,color-mix(in srgb,var(--hero-tint) 16%,transparent),transparent 90%);opacity:.68;animation:hall-air 12s ease-in-out infinite alternate;}.observatory .sky-stars{z-index:2;}
 @keyframes hall-air{to{opacity:.29}}
 .foyer-showcase::after{background:linear-gradient(90deg,#0b1729ee 0%,#0b1829d6 13%,#0d1c3085 31%,transparent 50%),linear-gradient(0deg,#101c2c49,transparent 12%);}
+#draft-stage[data-hero="7"] #draft-standin{top:45%;width:clamp(96px,22vmin,194px);height:auto;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #ffdfa3;box-shadow:0 0 0 5px #111e32,0 0 0 6px #d4b1789c,0 0 72px #ffbb5644;}
 #draft-standin{display:block;position:absolute;left:var(--pivot);top:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);object-fit:contain;}
 .draft-insignia,#menu.court-running #draft-prelude::after{display:none;}
 #draft-status{top:auto;bottom:5%;padding:4px 12px;background:#0b192bc9;border:1px solid #ab96704f;border-radius:20px;letter-spacing:.06em;}
@@ -527,8 +528,8 @@ body #field-supplies,#mapPanel #shop-open{position:relative;}
  #menu .foyer-cast{grid-area:stage;position:relative;z-index:4;justify-self:start;display:flex;align-items:stretch;align-self:stretch;
   background:none;border:0;margin:0 0 0 max(2.3vw,env(safe-area-inset-left));width:clamp(152px,15.6vw,245px);min-height:0;padding:0;overflow:visible;}
  #menu .foyer-cast .cast-step{display:none;}
- #menu #choices{--medal:clamp(44px,min(5.2vw,8.8dvh),82px);
-  width:100%;max-width:none;min-height:0;max-height:none;height:auto;box-sizing:border-box;padding:9px;display:flex;flex-direction:column;gap:clamp(3px,1.19dvh,16px);align-items:stretch;justify-content:center;overflow:visible;scroll-snap-type:none;}
+ #menu #choices{--medal:clamp(37px,min(5vw,7.8dvh),79px);
+  width:100%;max-width:none;min-height:0;max-height:none;height:auto;box-sizing:border-box;padding:9px;display:flex;flex-direction:column;gap:clamp(3px,.72dvh,12px);align-items:stretch;justify-content:center;overflow:visible;scroll-snap-type:none;}
  #menu #choices::before{content:"";position:absolute;left:calc(9px + var(--medal)*.5);top:7%;bottom:7%;width:1px;background:linear-gradient(transparent,#c4a56e 22% 79%,transparent);}
  #menu #choices button,#menu #choices button.selected{
   width:100%;height:calc(var(--medal) + 4px);min-height:0;max-height:calc(var(--medal) + 4px);min-width:0;max-width:none;flex:0 1 auto;position:relative;

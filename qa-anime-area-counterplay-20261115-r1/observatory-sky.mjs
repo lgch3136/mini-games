@@ -6,7 +6,7 @@ export function observatorySky(menu,stage){
   const view=stage.querySelector(".observatory"),land=view.querySelector(".sky-terrain"),sky=view.querySelector(".sky-stars");
   const pen=sky.getContext("2d"),motion=document.getElementById("draft-motion"),plan=document.getElementById("draft-plan");
   const gentle=matchMedia("(prefers-reduced-motion: reduce)");
-  const dyes=["#e1a58a","#a5d5df","#b9a4df","#e2a770","#e6b389","#9ebfdc","#a3c6e9"];
+  const dyes=["#e1a58a","#a5d5df","#b9a4df","#e2a770","#e6b389","#9ebfdc","#a3c6e9","#fba97f"];
   const dial=armillaryDial(view),light=moonCurrent(pen);let pivot=.38;
   let w=0,h=0,phase=1.4,last=0,frame=0,timer=0,hero=0,visible=false,inPage=true;
   // The control is live while the 3D performer is still streaming.

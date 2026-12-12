@@ -1,4 +1,4 @@
-import {bindLitSurface} from "./surface-impact.mjs?v=gloaming1";
+import {bindLitSurface} from "./surface-impact.mjs?v=sculpt2";
 
 // An evening sky, layered mountain silhouettes and an engraved brass astrolabe.
 export function celestialCourt(T,scene,field){
@@ -7,7 +7,7 @@ export function celestialCourt(T,scene,field){
   const stars={value:0},lastHue=new T.Color(),targetHue=new T.Color();
   let lastId=-1,lastTime=0,colourMix=1;
   const performanceLight={value:0},rimDirection={value:new T.Vector3()},keyDirection=new T.Vector3();
-  const palettes=[0x76b6db,0x78d2de,0xb99ee9,0xeeb575,0xe9a779,0x77c1dd,0x92c7f1];
+  const palettes=[0x76b6db,0x78d2de,0xb99ee9,0xeeb575,0xe9a779,0x77c1dd,0x92c7f1,0xff956d];
   const metal=new T.MeshStandardMaterial({color:0xc7985b,metalness:.48,roughness:.42});
   const edge=new T.MeshStandardMaterial({color:0x796846,metalness:.35,roughness:.55});
   const basalt=new T.MeshStandardMaterial({color:0x182d3a,metalness:.24,roughness:.60});
@@ -148,7 +148,7 @@ export function celestialCourt(T,scene,field){
     };
     material.needsUpdate=true;
   }
-  const metals=[0xdabd88,0xa7cad7,0xb8a6cf,0xdeab76,0xdbb086,0xb1c9dc,0xbacdda];
+  const metals=[0xdabd88,0xa7cad7,0xb8a6cf,0xdeab76,0xdbb086,0xb1c9dc,0xbacdda,0xf4be78];
   return {set(id,ratio,feet,time=0,entrance=0,scale=1,daisScale=1,energy=0){
       dais.scale.set(daisScale,1,daisScale);
       const phase=time*.58,turn=Math.sin(phase);

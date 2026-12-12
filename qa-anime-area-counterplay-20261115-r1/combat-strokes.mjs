@@ -1,5 +1,5 @@
-import {spellTint} from "./surface-impact.mjs?v=gloaming1";
-export const basicInks=[[.98,.72,.32],[.39,.83,1.],[.57,.65,1.],[1.,.79,.29],[1.,.57,.33],[.60,.85,.99],[.71,.93,1.]];
+import {spellTint} from "./surface-impact.mjs?v=sculpt2";
+export const basicInks=[[.98,.72,.32],[.39,.83,1.],[.57,.65,1.],[1.,.79,.29],[1.,.57,.33],[.60,.85,.99],[.71,.93,1.],[1,.78,.45]];
 const melee=new Set([0,4,6]);
 
 // A single bounded strip batch follows the actual weapon discharge, projectile and contact.

@@ -1,7 +1,7 @@
 // Speed during the recovery of a released basic. Aim, cast wind-ups and actions
 // which plant or stretch a limb retain their own movement rules.
-const recover=[.60,.77,.49,.64,.40,.88,.37];
-const spacing=[0,.66,.77,.55,0,.84,0];
+const recover=[.60,.77,.49,.64,.40,.88,.37,.86];
+const spacing=[0,.66,.77,.55,0,.84,0,.83];
 export const palm={step:2,reach:1.48,width:.79,splash:1.22,damage:80,stun:.25};
 export function actionMovement(unit){
   const a=unit.action;if(!a)return 1;

@@ -1,7 +1,7 @@
 // Choreography is evaluated from a captured pose, in hero-local space. The feet
 // and face-contact targets use the proportions of the visible exhibition skin.
 const tau=Math.PI*2;
-const periods=[7.4,6.7,8.6,7.1,8.2,7.9,8.7];
+const periods=[7.4,6.7,8.6,7.1,8.2,7.9,8.7,6.2];
 const leads=[-1,1,1,-1,1,1,-1];
 const ramp=x=>{x=Math.min(1,Math.max(0,x));return x*x*x*(10+x*(-15+6*x));};
 const beat=(t,a,b,c,d)=>ramp((t-a)/(b-a))*(1-ramp((t-c)/(d-c)));
@@ -111,6 +111,7 @@ function studyControls(model,hero){
 }
 
 export function foyerIdle(model,hero){
+  if(model.rallyIdle)return model.rallyIdle;
   const rig=model.g.getObjectByName("动作骨架")||model.g.getObjectByName("骨架角色");
   const hip=model.hip,chest=model.g.getObjectByName("胸廓"),head=model.head;
   const elbows=rig?.skeleton.bones.slice(7,9)||[];

@@ -19,7 +19,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const valid=(target,me,r)=>alive(target)&&dist(target,me)<=r+(target.radius||0);
 const healUnit=(unit,amount)=>{unit.hp=Math.min(unit.maxHp,unit.hp+amount);};
 export function prepareSummoners(match,choice){
-  const roles=["execute","heal","sprint","rage","stun","cleanse","weaken"];
+  const roles=["execute","heal","sprint","rage","stun","cleanse","weaken","sprint"];
   for(const u of match.units){
     if(u.kind!=="hero")continue;
     const selected=u.id===match.playerId?(Object.hasOwn(summoners,choice)?choice:u.hunts?"smite":"flash"):u.hunts?"smite":roles[u.hero];

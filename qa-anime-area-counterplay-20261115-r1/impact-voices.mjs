@@ -2,6 +2,7 @@
 const tau=Math.PI*2;
 const rooms=new WeakMap();
 export const foleyTakes=Object.freeze({
+  netTap:[.15,466,190,3600,890], driveHit:[.21,430,153,3310,670], jumpSmash:[.32,344,91,2810,421], splitStep:[.21,0,0,1730,340],
   down:[.46,101,41,810,214], deflect:[.4,231,152,2440,760], fracture:[.38,131,49,1840,680],
   select:[.26,0,0,710,2170], learn:[.26,0,0,810,2840], coin:[.22,0,0,1530,3020], buy:[.28,0,0,950,2260],
   ward:[.26,0,0,870,1950], danger:[.26,0,0,1340,790], blink:[.24,0,0,3050,490],
@@ -19,7 +20,7 @@ export function foleyBuffer(ctx,type){
   const [seconds,lo,hi,f0,f1]=foleyTakes[type],rate=Math.min(24000,ctx.sampleRate||24000),frames=Math.ceil(seconds*rate);
   const buf=ctx.createBuffer(1,frames,rate),out=buf.getChannelData(0);
   let seed=type.split("").reduce((v,c)=>Math.imul(v,31)+c.charCodeAt(0)|0,19),fast=0,slow=0,phase=0,peak=.001;
-  const hit=["knuckle","plate","rubble","kickball","snap","chamber"].includes(type);
+  const hit=["knuckle","plate","rubble","kickball","snap","chamber","netTap","driveHit","jumpSmash"].includes(type);
   const rise=["swish","charge","spring","gate"].includes(type);
   for(let i=0;i<frames;i++){
     seed=(Math.imul(1664525,seed)+1013904223)|0;
@@ -43,16 +44,16 @@ export function foleyBuffer(ctx,type){
 }
 const releases=[
   ["vortex","swish","vortex"],["chamber","spool","gate"],["lens","gate","static"],["ki","swish","beam"],
-  ["spring","swish","snap"],["kickball","slide","tracer"],["tracer","lens","beam"]
+  ["spring","swish","snap"],["kickball","slide","tracer"],["tracer","lens","beam"],["driveHit","splitStep","jumpSmash"]
 ];
 const detail=[["slide","snap","ki"],["swish","slide","lens"],["static","lens","rubble"],["swish","slide","ki"],
-  ["snap","spring","spring"],["slide","swish","static"],["lens","gate","static"]];
+  ["snap","spring","spring"],["slide","swish","static"],["lens","gate","static"],["swish","slide","swish"]];
 export function castSound(play,hero,slot,charging=false){
   const take=releases[hero]?.[slot];if(!take)return;
   const group=charging?"charge":"skill",priority=slot===2?4:3;
   const emit=(type,amp,delay=0,rate=1)=>play(rate,foleyTakes[type][0]/rate,type,amp,group,priority,delay);
   if(charging){emit(hero===4?"spring":hero===5?"slide":slot===2?"charge":"swish",slot===2?.115:.083,0,slot===2?.89:1.16);return;}
-  emit(take,slot===2?.35:.29,0,slot===2?.90:1.04);
+  emit(take,slot===2?.35:.29,0,hero===7?1:slot===2?.90:1.04);
   emit(detail[hero][slot],slot===2?.16:.105,slot===2?.042:.020,1.18);
   if(slot===2&&hero===4)emit("snap",.18,.104,1.29);
 }

@@ -1,15 +1,15 @@
-import {pistol,barrage} from "./rubber-strike.mjs?v=astrolabe1";
-import {spellTraces} from "./spell-traces.mjs?v=gloaming1";
+import {pistol,barrage} from "./rubber-strike.mjs?v=sculpt2";
+import {spellTraces} from "./spell-traces.mjs?v=sculpt2";
 import {gadgetEffects} from "./robot-gadgets.mjs?v=canyon-armory2";
 import {rehearsalTarget} from "./rehearsal-target.mjs?v=prismcourt1";
-import {presentHero} from "./pose-playback.mjs?v=motionforge1";
-import {foyerIdle} from "./foyer-idle.mjs?v=gloaming1";
-import {guestBarrier,guestFlights} from "./guest-props.mjs?v=overture3";
-import {heroActions} from "./hero-codex.mjs?v=astrolabe1";
-import {arcEmission} from "./arc-emission.mjs?v=gloaming1";
-import {celestialCourt} from "./celestial-court.mjs?v=gloaming1";
+import {presentHero} from "./pose-playback.mjs?v=sculpt2";
+import {foyerIdle} from "./foyer-idle.mjs?v=sculpt2";
+import {guestBarrier,guestFlights} from "./guest-props.mjs?v=sculpt2";
+import {heroActions} from "./hero-codex.mjs?v=sculpt2";
+import {arcEmission} from "./arc-emission.mjs?v=sculpt2";
+import {celestialCourt} from "./celestial-court.mjs?v=sculpt2";
 import {spellRibbons} from "./spell-ribbons.mjs?v=nocturne1";
-import {battleLight} from "./surface-impact.mjs?v=gloaming1";
+import {battleLight} from "./surface-impact.mjs?v=sculpt2";
 
 // Only the single exhibition figure gets an external ink contour. Its hull
 // borrows the posed geometry and skeleton, and never enters the shadow map.
@@ -30,7 +30,7 @@ function portraitContour(T,skin,pixels){
 // Offset the posed vertices in world space: the clone can keep its place while
 // the shinobi springs forward. Its rig and vertex buffers are shared with the hero.
 function projectilePose(hero,slot){
-  return (hero===3||hero===6)&&slot===0||hero===5&&(slot===0||slot===2);
+  return (hero===3||hero===6)&&slot===0||(hero===5||hero===7)&&(slot===0||slot===2);
 }
 function rehearsalClone(T,skin){
   if(!skin?.isSkinnedMesh)return null;
@@ -61,7 +61,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   function stagePhase(next){if(phase!==next){phase=next;result.hidden=!next;result.textContent=readout[next]||"";if(next)slot.dataset.rehearsalPhase=next;else delete slot.dataset.rehearsalPhase;}}
   let finishPose=null,lessonStep=0;
   function clearRehearsal(){finishPose=null;onContact=null;charged=false;contacts=0;impact=releasedAt=-20;double?.set(0,0);traces.reset();gadgets.clear();dummy.reset();stagePhase("");}
-  const gadgets=gadgetEffects(T,scene,()=>0,()=>hand()),props=guestFlights(T,scene),ward=guestBarrier(T);scene.add(ward);
+  const gadgets=gadgetEffects(T,scene,()=>0,()=>hand()),props=guestFlights(T,scene,true),ward=guestBarrier(T);scene.add(ward);
   let flight=null,wardStart=-20;const flightPoint=new T.Vector3(),projectiles=[];
   const stageFlightPoint=id=>flight?.id===id?flightPoint:null;
   const zoomButton=document.getElementById("draft-zoom");
@@ -145,8 +145,8 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       const aspect=w/h,portrait=pivot===.5;
       const reach=T.MathUtils.clamp(aspect*1.03,.72,1.32);
       const defensive=skill===1&&(hero===2||hero===6);
-      const travelOnly=(hero===1&&(skill===1||skill===2))||(skill===1&&(hero===3||hero===5));
-      const dash=skill===1&&[0,3,4,5].includes(hero)||hero===1&&skill===2||hero===0&&skill===0;
+      const travelOnly=(hero===1&&(skill===1||skill===2))||(skill===1&&(hero===3||hero===5||hero===7));
+      const dash=skill===1&&[0,3,4,5,7].includes(hero)||hero===1&&skill===2||hero===0&&skill===0;
       const advance=timing?T.MathUtils.smoothstep(dt,wind,wind+.21)*(1-T.MathUtils.smoothstep(dt,wind+.63,wind+1.27)):0;
       const side=-.48*framing,drift=dash?advance*reach*(hero===0&&skill===0?.95:.84):0;
       const contactScale=hero===0&&skill===0?.67:hero===4&&skill===1?.71:projectilePose(hero,skill)?1.11:.86;
@@ -173,11 +173,11 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         resting=false;
         model.animate(seconds,false,0,0,move,0,0,actorPose,seconds);
       }
-      const level=[1.12,.90,1.12,1.12,1.12,.74,1.05][hero];
+      const level=[1.12,.90,1.12,1.12,1.12,.74,1.05,.93][hero];
       // Keep shoes and the rim in shot on narrow phones, including the two shorter heroes.
-      const daisScale=[1,.90,1,1,1,.76,1][hero]*(portrait?.92:1);
+      const daisScale=[1,.90,1,1,1,.76,1,.89][hero]*(portrait?.92:1);
       const fitWidth=portrait?1.19*daisScale:.93;
-      const half=Math.max(hero===5?1.20:hero===1?1.34:portrait?1.58:1.55,fitWidth/aspect);
+      const half=Math.max(hero===5?1.20:hero===7?1.25:hero===1?1.34:portrait?1.58:1.55,fitWidth/aspect);
       
       if(!move){
         if(!resting){
@@ -200,7 +200,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       }
       // A tap can trigger a short blink on recovery. A sleeping preview always rests with open eyes.
       if(model.setBlink){
-        const beat=move?(dt-wind-.09)/.19:-1;
+        const beat=move?(dt-wind-(hero===7?.30:.09))/.19:-1;
         if(move)model.setBlink(beat>0&&beat<1?Math.sin(beat*Math.PI)**2:0);
         else if(playing){const b=(seconds+1.31+hero*.37)%4.12;model.setBlink(b<.19?Math.sin(b*Math.PI/.19)**2:0);}
         else model.setBlink(0);
@@ -230,13 +230,13 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       eyeAt.lerp(zoomTarget,.70);eyeAt.y-=hero===1?.10:.19;
       if(model.study)model.study.userData.headPivot.getWorldPosition(eyeAt);
       const blend=zoom*zoom*(3-2*zoom)*(1-framing);
-      target.set(0,level,0).lerp(eyeAt,blend);target.y+=entrance*.13;target.x+=framing*.18;target.y-=framing*.10;
+      target.set(0,level,0).lerp(eyeAt,blend);target.y+=entrance*.13;target.x+=framing*.18;target.y+=framing*(hero===7&&skill===2?.28:-.10);
       // Portrait follows the chest and head through the idle, then hands the
       // frame back to the full-body combat camera for the entire demonstration.
-      const closeSize=[.79,1.19,.84,.86,.81,.677,.83][hero];
-      target.y-=[.26,.05,.28,.138,.20,.01,.004][hero]*blend;
+      const closeSize=[.79,1.19,.84,.86,.81,.677,.83,.746][hero];
+      target.y-=[.26,.05,.28,.138,.20,.01,.004,.071][hero]*blend;
       target.x-=.025*blend;
-      const lens=T.MathUtils.lerp(half*(1.-.12*entrance),Math.max(closeSize,closeSize*.94/aspect),blend)+.16*framing+.18*airborne;
+      const lens=T.MathUtils.lerp(half*(1.-.12*entrance),Math.max(closeSize,closeSize*(hero===7?1.17:.94)/aspect),blend)+(hero===7&&skill===2?.37:.16)*framing+.18*airborne;
       camera.top=lens;camera.bottom=-lens;const offset=(pivot-.5)*2*lens*aspect;
       camera.left=-lens*aspect-offset;camera.right=lens*aspect-offset;
       camera.position.set(target.x,target.y+T.MathUtils.lerp(1.03,.34,blend),6.25);
@@ -251,6 +251,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         const linked=lessonStep>0;
         if(linked){
           if(hero===6&&skill===2)source.solar=100;
+          if(hero===7&&skill===2)source.winner=true;
           if(hero===5&&skill===0)source.powerKick=true;
           if(hero===2&&skill===2)source.convergence=true;
           if(hero===4&&skill===1)source.grapple=true;
@@ -261,9 +262,11 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         if(dt>=wind&&!sent){
           releasedAt=seconds;sent=true;stagePhase("release");emit("skill");
           const beam=(hero===3||hero===6)&&skill===2,area=(hero===0&&skill===2)||(hero===2&&skill!==1);
-          const type=skill===1?["dash","takeCopter","shield","dash","dash","skate","shield"][hero]
+          const type=skill===1?["dash","takeCopter","shield","dash","dash","skate","shield","dash"][hero]
             :hero===1&&skill===2?"anywhereDoor":beam||area||hero===0&&skill===0||hero===1&&skill===0?"burst":null;
-          if(type)emit(type,{gadget:hero===1&&skill===0?"air":undefined,x:area?aim.x:palm.x,z:area?aim.z:palm.z,radius:hero===0&&skill===0?.65:.90,shape:beam||hero===1&&skill===0?"line":"round"});
+          if(hero===7&&skill===1){
+            emit("dash",{fromX:side,fromY:0,fromZ:0,targetX:side+.84*reach,targetY:0,targetZ:0});
+          }else if(type)emit(type,{gadget:hero===1&&skill===0?"air":undefined,x:area?aim.x:palm.x,z:area?aim.z:palm.z,radius:hero===0&&skill===0?.65:.90,shape:beam||hero===1&&skill===0?"line":"round"});
           if(linked&&hero===1&&skill===0){
             // The entry gate emits a second parallel wave. Never invent an
             // additional contact: only the target lane receives the hit event.
@@ -271,10 +274,10 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
               targetX:aim.x-.31,targetY:aim.y-.29,targetZ:aim.z-.56});
           }
           if(defensive)wardStart=seconds;
-          const skin=hero===5&&skill!==1?(skill===0?"football":"dart"):hero===6&&skill===0?"halo":hero===3&&skill===0?"ki":null;
+          const skin=hero===7&&skill!==1?(skill===0?"shuttle":"smash"):hero===5&&skill!==1?(skill===0?"football":"dart"):hero===6&&skill===0?"halo":hero===3&&skill===0?"ki":null;
           if(skin){
             const id=++eventId;
-            flight={id,kind:skin,from:palm.clone(),to:aim.clone(),start:seconds,shot:{id,kind:"ki",skin,dx:Math.sin(face),dz:Math.cos(face),visual:{hero,skillIndex:skill,powerKick:!!source.powerKick}}};
+            flight={id,kind:skin,from:palm.clone(),to:aim.clone(),start:seconds,shot:{id,kind:"ki",skin,dx:Math.sin(face),dz:Math.cos(face),visual:{hero,skillIndex:skill,powerKick:!!source.powerKick,winner:!!source.winner}}};
           }
           onRelease?.();onRelease=null;
         }
@@ -301,8 +304,12 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       props.begin();
       if(flight){
         const age=seconds-flight.start,progress=Math.min(1,age/.43);flightPoint.lerpVectors(flight.from,flight.to,progress);
+        const rise=flight.kind==="smash"?.064:flight.kind==="shuttle"?.088:0;
+        flightPoint.y+=rise*Math.sin(Math.PI*progress);
+        const pitch=rise?Math.atan2(flight.from.y-flight.to.y-rise*Math.PI*Math.cos(Math.PI*progress),
+          Math.hypot(flight.to.x-flight.from.x,flight.to.z-flight.from.z)):0;
         if(flight.kind==="football")flightPoint.y+=.17*Math.sin(Math.PI*progress);
-        if(flight.kind!=="ki")props.place(flight.kind,flightPoint,Math.atan2(flight.to.x-flight.from.x,flight.to.z-flight.from.z),age);
+        if(flight.kind!=="ki")props.place(flight.kind,flightPoint,Math.atan2(flight.to.x-flight.from.x,flight.to.z-flight.from.z),age,pitch);
         if(progress<1)projectiles.push(flight.shot);
         if(progress>=1)flight=null;
       }
@@ -342,8 +349,8 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         n.castShadow=true;n.receiveShadow=true;court.dress(n.material);if(n.material.userData?.figureKey){n.material.userData.figureKey.value=court.keyDirection;n.material.userData.studioRim=court.rimInk;}
         if(n.material.userData?.riverFigure||n.material.userData?.studyFigure)n.material.userData.spellField=lamps;
       }});
-      const skin=model.g.getObjectByName("骨架角色");if(skin&&!model.study)portraitContour(T,skin,pixelSize);
-      clearRehearsal();framing=0;soleOffset=null;model.g.position.y=0;scene.add(model.g);nextDraw=0;lastClock=0;oldPeriod=0;angle=[.28,.25,.29,.30,.28,-.22,.26][id];skill=-1;sent=false;onRelease=null;lamps.reset();flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();
+      const skin=model.g.getObjectByName("骨架角色");if(skin&&!model.study&&hero!==7)portraitContour(T,skin,pixelSize);
+      clearRehearsal();framing=0;soleOffset=null;model.g.position.y=0;scene.add(model.g);nextDraw=0;lastClock=0;oldPeriod=0;angle=[.28,.25,.29,.30,.28,-.22,.26,.15][id];skill=-1;sent=false;onRelease=null;lamps.reset();flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();
     }
     wake(reduced?0:600);
   }

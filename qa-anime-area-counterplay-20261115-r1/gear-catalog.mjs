@@ -41,7 +41,8 @@ const plans=[
  ["stride","warblade","breaker","bulwark","mantle","tome"],
  ["greaves","breaker","bulwark","mantle","warblade","standard"],
   ["stride","warblade","breaker","tome","mantle","bulwark"],
-  ["greaves","tome","bulwark","star","mantle","standard"]];
+  ["greaves","tome","bulwark","star","mantle","standard"],
+  ["stride","warblade","tome","breaker","mantle","bulwark"]];
 export function buildFor(hero){
   const usual=plans[hero.hero]??plans[0];
   return hero.hunts?["warden",...usual.filter(k=>k!=="standard")]:usual;

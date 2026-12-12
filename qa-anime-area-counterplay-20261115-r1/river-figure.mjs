@@ -1,7 +1,7 @@
 export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=overture3";
-import {actorStrides,footTrack} from "./river-roles.mjs?v=motionforge1";
-import {bindImpact} from "./surface-impact.mjs?v=gloaming1";
-import {elasticHands} from "./elastic-arm.mjs?v=astrolabe1";
+import {actorStrides,footTrack} from "./river-roles.mjs?v=sculpt2";
+import {bindImpact} from "./surface-impact.mjs?v=sculpt2";
+import {elasticHands} from "./elastic-arm.mjs?v=sculpt2";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
 
@@ -149,6 +149,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     if(!lids)return;
     const fraction=bound(amount);
     lids.scale.y=1-.985*fraction;lids.position.z=.0016*fraction;
+    if(model.expression?.lid)model.expression.lid.value=lids.scale.y;
   }
   // Shoe vertices rotate around the ankle, independently of shin pitch.
   const ankleY=[-.675,0,-.675,-.651,-.735][hero];
@@ -196,6 +197,9 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
         else if(geom.userData.uniformUV||geom.userData.strawWeave)out.uv.push(attr.uv.getX(j),attr.uv.getY(j));
         else if(geom.userData.faceUV)out.uv.push(attr.uv.getX(j),.5+.5*attr.uv.getY(j));
         else out.uv.push(5/6,.625);
+      }
+      if(!sheet&&model.detailUV){
+        out.uv.push(attr.uv?.getX(j)??0,attr.uv?.getY(j)??0);
       }
       const col=attr.color;
       const gloss=attr.fieldGloss?.getX(j) ?? geom.userData.fieldGloss ?? (geom.userData.faceUV ? .25 : geom.userData.uniformUV ? .11 : hero===1 ? .56 : .15);
@@ -268,7 +272,8 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
   }
   g.setIndex(out.idx);g.computeBoundingSphere();
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.76,metalness:.025,side:T.FrontSide});
-  if(sheet){g.setAttribute("uv",new T.Float32BufferAttribute(out.uv,2));material.map=sheet;}
+  if(sheet||model.detailUV)g.setAttribute("uv",new T.Float32BufferAttribute(out.uv,2));
+  if(sheet)material.map=sheet;
   material.userData.robotFaceSheet=hero===1&&Boolean(sheet);material.userData.riverFigure=true;material.userData.impactUniform={value:0};material.userData.fieldContact={value:new T.Vector3(0,.5,1)};
   material.userData.figureKey={value:new T.Vector3(-13,30,10).normalize()};
   material.onBeforeCompile=shader=>bindImpact(shader,material);material.customProgramCacheKey=()=>"field-celadon-finish-v2";
@@ -472,7 +477,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     }
     const breath=Number.isFinite(clock)?Math.sin(clock*2.18+hero):0;
     for(const cheek of smileBones){
-      const open=hero===4?.50+.16*breath+release*.70:hero===0?.08+.18*breath+release*.57:hero===2?.27+.16*breath-.25*coil:.09-.31*coil;
+      const open=model.expression?model.expression.smile:hero===4?.50+.16*breath+release*.70:hero===0?.08+.18*breath+release*.57:hero===2?.27+.16*breath-.25*coil:.09-.31*coil;
       cheek.bone.position.set(cheek.side*.016*open,(cheek.side>0&&hero===2?1.5:1)*.016*open-.010*coil,.004*open);
     }
     joints[0].rotation.set(ready[0]+beat*w*.17-coil*left*.72+release*left*.56,0,-.08);
@@ -486,5 +491,5 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     }
 
   }
-  return {pose,plant,feet,cloneSeal,joints,skin,palm,effectPalm,facePalm,setBlink:lids?setBlink:null,brace:elastic?.brace,strike:elastic?.strike,knuckles:elastic?.knuckles,dispose(){skeleton.dispose();}};
+  return {pose,plant,feet,wrists,cloneSeal,joints,skin,palm,effectPalm,facePalm,setBlink:lids?setBlink:null,brace:elastic?.brace,strike:elastic?.strike,knuckles:elastic?.knuckles,dispose(){skeleton.dispose();}};
 }

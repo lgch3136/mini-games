@@ -1,4 +1,4 @@
-import {punchPose} from "./rubber-strike.mjs?v=astrolabe1";
+import {punchPose} from "./rubber-strike.mjs?v=sculpt2";
 // Distances below are in thousandths of the figure's height, in the actor's
 // facing frame. The third coordinate is forward. The shoulder line is y=0.
 // Each beat describes BOTH hands. The last two values turn and lower the torso.

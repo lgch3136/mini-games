@@ -3,7 +3,7 @@ const styles=[
   {cycle:2.87,width:.155,lift:.286,stance:.316}, {cycle:2.22,width:.245,lift:.133,stance:.258},
   {cycle:2.91,width:.148,lift:.229,stance:.302}, {cycle:2.71,width:.164,lift:.234,stance:.294},
   {cycle:2.85,width:.165,lift:.284,stance:.315}, {cycle:2.21,width:.116,lift:.189,stance:.253},
-  {cycle:2.89,width:.15,lift:.257,stance:.303}
+  {cycle:2.89,width:.15,lift:.257,stance:.303}, {cycle:2.53,width:.127,lift:.222,stance:.29}
 ];
 const limit=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const smooth=v=>v*v*(3-2*v);

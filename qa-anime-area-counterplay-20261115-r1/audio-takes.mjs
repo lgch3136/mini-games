@@ -1,8 +1,9 @@
-import {cues,stride} from "./cue-map.mjs?v=gloaming1";
+import {cues,stride} from "./cue-map.mjs?v=sculpt2";
 // Both bundles share one stereo buffer. No fetch, decode or slice on a hit.
 const pool=Symbol.for("crossroads.aurora.takes.v1");
 const sheet=globalThis[pool]??={wave:null,pending:null,lastTry:-Infinity};
-const url=new URL("./assets/aurora-contact.m4a",import.meta.url).href;
+const audioPath=new URL("./assets/aurora-contact.m4a",import.meta.url).href;
+const url=audioPath.startsWith("data:")?audioPath:audioPath+"?v=sculpt2";
 export function primeTakes(context){
   if(sheet.wave||!context?.decodeAudioData||typeof window==="undefined")return Promise.resolve(sheet.wave);
   if(sheet.pending)return sheet.pending;
@@ -25,7 +26,7 @@ export function playMedal(context,id,env){
   const take=cueFor("select");
   if(!take||context.state==="closed")return;
   const node=context.createBufferSource(),t=context.currentTime;
-  node.buffer=take.wave;node.playbackRate.value=[1,1.12,.89,1,.75,1.12,1.33][id]||1;
+  node.buffer=take.wave;node.playbackRate.value=[1,1.12,.89,1,.75,1.12,1.33,1.19][id]||1;
   env.gain.setValueAtTime(.19,t);node.connect(env);env.connect(context.destination);
   node.onended=()=>{node.disconnect();env.disconnect()};
   node.start(t,take.offset,take.duration);

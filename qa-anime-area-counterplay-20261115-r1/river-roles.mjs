@@ -1,5 +1,5 @@
-import {signatureRead} from "./signature-play.mjs?v=motionforge1";
-export const actorStrides=[1.92,1.36,1.78,1.90,1.82,1.38,1.85];
+import {signatureRead} from "./signature-play.mjs?v=sculpt2";
+export const actorStrides=[1.92,1.36,1.78,1.90,1.82,1.38,1.85,1.57];
 const limitStride=(v,a,b)=>Math.max(a,Math.min(b,v));
 // During support the shoe travels backwards in model space at exactly the body's ground speed.
 // The return arc has continuous position and velocity at toe-off and heel strike.
@@ -46,6 +46,7 @@ export function roleRead(match,player) {
   const signature=signatureRead(match,player);if(signature)return signature;
   const hit=player.accentResult;
   if(hit?.until>match.time)return hit.label;
+  if(player.hero===7)return "平抽命中英雄或小兵后，4 秒内接扣杀 · 拖动救球可选落点方向";
   if(player.hero===5)return player.skating?"滑板疾行 · 加速中":"足球会被前排挡住，绕侧面寻找出脚角度";
   if(player.hero===6)return player.shield>0?"奥特屏障 · 护盾 "+Math.ceil(player.shield):"八分光轮打前排，斯派修姆光线可贯穿整条直线";
   if(player.hero===2){

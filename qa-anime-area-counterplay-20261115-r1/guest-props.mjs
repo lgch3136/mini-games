@@ -1,4 +1,5 @@
 // The 12 pentagons and 20 hexagons on the football share their trimmed icosahedron edges.
+import {shuttleGeometry} from "./shuttle.mjs?v=sculpt2";
 export function footballGeometry(T,radius=.23){
   const source=new T.IcosahedronGeometry(1,0),raw=source.attributes.position;
   const verts=[],faces=[],neighbours=[];
@@ -60,20 +61,22 @@ export function guestBarrier(T){
   dome.name="奥特屏障";dome.position.y=1.15;dome.scale.y=1.35;dome.visible=false;return dome;
 }
 
-export function guestFlights(T,scene){
+export function guestFlights(T,scene,preview=false){
   const batches=new Map(),matrix=new T.Matrix4(),rotation=new T.Quaternion(),axis=new T.Euler(),scale=new T.Vector3(1,1,1);
   function get(kind){
     if(batches.has(kind))return batches.get(kind);
     let g,m;
-    if(kind==="football"){g=footballGeometry(T);m=new T.MeshStandardMaterial({roughness:.66,vertexColors:true});}
+    if(kind==="shuttle"||kind==="smash"){g=shuttleGeometry(T,kind==="smash"?(preview?.47:.88):(preview?.35:.71),kind==="smash");m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});}
+    else if(kind==="football"){g=footballGeometry(T);m=new T.MeshStandardMaterial({roughness:.66,vertexColors:true});}
     else if(kind==="halo"){g=haloGeometry(T);m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});}
     else{g=new T.ConeGeometry(.066,.53,8);g.rotateX(Math.PI/2);m=new T.MeshBasicMaterial({color:0x9ee6fa});}
     const mesh=new T.InstancedMesh(g,m,24);mesh.frustumCulled=false;mesh.count=0;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    mesh.name={football:"旋转足球",halo:"八分光轮",dart:"腕表光针"}[kind];scene.add(mesh);batches.set(kind,mesh);return mesh;
+    mesh.name={shuttle:"追风平抽",smash:"凌空扣杀",football:"旋转足球",halo:"八分光轮",dart:"腕表光针"}[kind];scene.add(mesh);batches.set(kind,mesh);return mesh;
   }
-  return {begin(){for(const batch of batches.values())batch.count=0;},place(kind,point,face,age){
+  return {begin(){for(const batch of batches.values())batch.count=0;},place(kind,point,face,age,pitch=0){
     const batch=get(kind);if(batch.count>=24)return;
-    if(kind==="football")axis.set(-age*16,face,.14,"YXZ");
+    if(kind==="shuttle"||kind==="smash")axis.set(pitch,face,age*21,"YXZ");
+    else if(kind==="football")axis.set(-age*16,face,.14,"YXZ");
     else if(kind==="halo")axis.set(.19,age*15,-.10,"YXZ");
     else axis.set(0,face,0);
     rotation.setFromEuler(axis);matrix.compose(point,rotation,scale);batch.setMatrixAt(batch.count++,matrix);

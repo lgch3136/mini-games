@@ -1,8 +1,8 @@
-import {heroActions,heroDefinitions,areaSpells,kamehameha} from "./hero-codex.mjs?v=astrolabe1";
+import {heroActions,heroDefinitions,areaSpells,kamehameha} from "./hero-codex.mjs?v=sculpt2";
 import {cannon,doorReach} from "./robot-gadgets.mjs?v=canyon-armory2";
-import {kiBolt} from "./ki-bolt.mjs?v=astrolabe1";
+import {kiBolt} from "./ki-bolt.mjs?v=sculpt2";
 import {football,watchDart,ultraDisc,spacium} from "./guest-skills.mjs?v=overture3";
-import {pistol,barrage} from "./rubber-strike.mjs?v=astrolabe1";
+import {pistol,barrage} from "./rubber-strike.mjs?v=sculpt2";
 
 const wind=areaSpells["0:2"],blue=areaSpells["2:0"],purple=areaSpells["2:2"];
 // Damage and shield values below refer to skill rank one, before equipment or defence.
@@ -36,6 +36,10 @@ const entries=[
   ["方向 · 旋转飞轮","向前掷出光轮，击中第一个敌人。","沿直线预判。光轮向前飞行一次，前排可以挡住它。",`射程 ${ultraDisc.length} 格，基础伤害 ${ultraDisc.damage}，飞行速度每秒 ${ultraDisc.speed} 格。`,"先以光轮压低前排血量，再找机会靠近。"],
   ["自身 · 吸收伤害","双臂展开光幕。盾实际吸收的伤害给计时器充能，上限 100 点。","点按生效，护盾随英雄移动，适合在即将受击前开启。","吸收 145 点伤害，最长持续 3.4 秒。","开盾后 6 秒内，R 可释放蓄光，每点增加 0.54 伤害和 0.006 格半宽。空开盾没有收益。"],
   ["方向 · 贯穿光线","交叉双臂，向锁定方向贯穿整条直线。","调整射线，再开始蓄力。伤害按出手瞬间敌人的实际位置结算。",`射程 ${spacium.length} 格，基础伤害 ${spacium.damage}，眩晕 ${spacium.stun} 秒。`,"从河道口侧面斜射，同时覆盖敌方前排和后排。"]
+ ],[
+  ["直线 · 减速","平抽击中首个敌人。命中英雄或小兵后，4 秒内可打出强化扣杀。","瞄准对手即将经过的位置，射程 10.8 格。","基础伤害 78。命中英雄或小兵使其减速 45%，持续 1.1 秒，并让救球冷却缩短 2 秒。","先救球拉开角度，再平抽抢到扣杀机会。"],
+  ["位移 · 护盾","向指定方向跨出一大步，低身接球。","拖动选方向，点按沿当前朝向移动，最远 4.2 格。","获得 55 点护盾，维持 1.8 秒。","从兵线侧面切出，给平抽留出线路。也可以朝后拖动，躲开突进。"],
+  ["跳杀 · 溅射","跃起扣杀。平抽得分后 4 秒内出手，额外增加 52 点基础伤害。","瞄准直线上的首个敌人，射程 11.7 格。","基础伤害 155，命中英雄或小兵眩晕 0.36 秒。落点 2.2 格内的其他敌人受到 45% 伤害。","蓄力要 0.52 秒。瞄准聚在一起的敌人，在得分机会结束前挥拍。"]
  ]
 ];
 export function skillGuide(hero,slot){

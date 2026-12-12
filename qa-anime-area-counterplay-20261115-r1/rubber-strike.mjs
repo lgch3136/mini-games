@@ -1,4 +1,4 @@
-import {canTarget} from "./estuary-lanes.mjs?v=astrolabe1";
+import {canTarget} from "./estuary-lanes.mjs?v=sculpt2";
 
 // Distances are in battlefield units and times are seconds after the wind-up.
 // Side is the offset at full range. Each jab has its own hand and contact.
@@ -52,7 +52,7 @@ export function beginPunch(action,visual){
   action.punchVisual=visual;
 }
 
-import {incomingControl} from "./summoner-spells.mjs?v=stagecraft1";
+import {incomingControl} from "./summoner-spells.mjs?v=sculpt2";
 export function sweepPunches(match,caster,action,previous,damage,emit,interrupt){
   const move=rubberMove(action);
   if(!move||!action.punchVisual)return;

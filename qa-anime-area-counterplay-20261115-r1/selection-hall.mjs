@@ -1,5 +1,5 @@
 // The first image and the live figure share a camera pivot and a transparent background.
-import {playMedal,primeTakes} from "./audio-takes.mjs?v=gloaming1";
+import {playMedal,primeTakes} from "./audio-takes.mjs?v=sculpt2";
 export function selectionHall(menu){
   const ranges=menu.querySelector("#hall-range"),health=menu.querySelector("#hall-life");
   let standin=menu.querySelector("#draft-standin");
