@@ -1,4 +1,5 @@
-import {releasePaul} from "./paul-figure.mjs?v=courtface1";
+import {courtRate,courtStep,practiceSeries,courtFeed,approachLane,courtComposition} from "./court-rehearsal.mjs?v=rallypose1";
+import {releasePaul} from "./paul-figure.mjs?v=rallypose1";
 import {studioDensity} from "./river-phone.mjs?v=courtface1";
 import {installTurntable,portraitCamera} from "./turntable.mjs?v=courtface1";
 import {openStage,frameActor,entryYaw,daisSize} from "./court-frame.mjs?v=courtface1";
@@ -69,11 +70,25 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
   const readout={charge:"蓄力",release:"出手",contact:"命中",block:"格挡",travel:"位移"};
   const returnDemo=courtBeacons(T,scene,()=>.016),returnPoint=new T.Vector3();
   Object.assign(readout,{catch:"接回球",second:"第二拍",third:"决胜拍",pounce:"扑救接球",flat:"平抽追击"});
-  let lastStroke=0;
+  let lastStroke=0,series=null,courtSlot=0,fromYaw=0;
+  const stageLens={},attitude={};
+  const startBall=new T.Vector3(),feedFrom=new T.Vector3(),feedTo=new T.Vector3();
+  const takeoff=new T.Vector3();
+  function startPractice(index){
+    // Always prepare a quiet hand pose for the exit, even if a toss or
+    // another preview is interrupted before its final frame.
+    courtSlot=index;takeoff.copy(model.g.position);fromYaw=model.g.rotation.y;
+    const held=model.practiceShuttle;
+    if(held?.visible&&hasRest)held.getWorldPosition(startBall);
+    else startBall.set(.73,1.22,.02);
+    actingClock=heardTaps=0;
+    model.rallyIdle(0);storePose("rest");hasRest=true;
+    series=practiceSeries(T,model,index,heroActions[hero].skills[index],start);
+  }
   let double=null,framing=0,impact=-20,releasedAt=-20,contacts=0,charged=false,phase="";
   function stagePhase(next){if(phase!==next){phase=next;result.hidden=!next;result.textContent=readout[next]||"";if(next)slot.dataset.rehearsalPhase=next;else delete slot.dataset.rehearsalPhase;}}
-  let finishPose=null,lessonStep=0;
-  function clearRehearsal(){lastStroke=0;returnDemo.reset();finishPose=null;onContact=null;charged=false;contacts=0;impact=releasedAt=-20;double?.set(0,0);traces.reset();gadgets.clear();dummy.reset();stagePhase("");}
+  let finishPose=null,finishSound=null,lessonStep=0;
+  function clearRehearsal(){series=null;lastStroke=0;returnDemo.reset();finishPose=finishSound=null;onContact=null;charged=false;contacts=0;impact=releasedAt=-20;double?.set(0,0);traces.reset();gadgets.clear();dummy.reset();stagePhase("");}
   const gadgets=gadgetEffects(T,scene,()=>0,()=>hand()),props=guestFlights(T,scene,true),ward=guestBarrier(T);scene.add(ward);
   let flight=null,wardStart=-20;const flightPoint=new T.Vector3(),projectiles=[];
   const stageFlightPoint=id=>flight?.id===id?flightPoint:null;
@@ -176,37 +191,38 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       }
       if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setDrawingBufferSize(w,h,ratio);
       pixelSize.set(2.15/w,2.15/h);
-      const seconds=sceneClock,total=Math.max(0,seconds-start)*.83,timing=heroActions[hero]?.skills[skill];
+      const seconds=sceneClock,total=Math.max(0,seconds-start)*courtRate,timing=heroActions[hero]?.skills[skill];
       const playCourt=hero===7&&skill>=0, rallies=playCourt&&skill!==1;
-      const turns=!rallies?[0]:skill===0?[0,1.065]:[0,1.26,2.34];
-      const stroke=total>=turns[2]?2:total>=turns[1]?1:0;
+      const stroke=total>=series?.[2]?.at?2:total>=series?.[1]?.at?1:0;
+      const beat=series?.[stroke],lastHit=stroke===(series?.length??1)-1;
       if(stroke!==lastStroke){
         lastStroke=stroke;sent=false;flight=null;charged=false;contacts=0;releasedAt=-20;
-        storePose("from");
       }
-      const dt=total-turns[stroke],wind=stroke?(skill===0?.15:.33):timing?.windup??.38;
-      const recover=stroke?(skill===0?.22:.29):timing?.recover??.35;
+      const dt=total-(beat?.at??0),wind=beat?.wind??timing?.windup??.38;
+      const recover=beat?.recover??timing?.recover??.35;
       framing+=((timing?1:0)-framing)*(reduced?1:1-Math.exp(-8.0*tick));
       const aspect=w/h,portrait=pivot===.5;
-      const reach=T.MathUtils.clamp(aspect*1.03,.72,1.32);
+      const room=hero===7&&stageRoom?stageRoom.room:aspect;
+      const reach=T.MathUtils.clamp(room*1.03,.72,1.32);
+      if(hero===7)courtComposition(stageLens,courtSlot,reach,room);
       const defensive=skill===1&&(hero===2||hero===6);
       const travelOnly=(hero===1&&(skill===1||skill===2))||(skill===1&&(hero===3||hero===5||hero===7));
-      const dash=skill===1&&[0,3,4,5,7].includes(hero)||hero===1&&skill===2||hero===0&&skill===0;
+      const dash=skill===1&&[0,3,4,5].includes(hero)||hero===1&&skill===2||hero===0&&skill===0;
       const advance=timing?T.MathUtils.smoothstep(dt,wind,wind+.21)*(1-T.MathUtils.smoothstep(dt,wind+.63,wind+1.27)):0;
-      const side=-.48*framing,drift=dash?advance*reach*(hero===0&&skill===0?.95:.84):0;
+      const side=hero===7?0:-.48*framing,drift=dash?advance*reach*(hero===0&&skill===0?.95:.84):0;
       const contactScale=hero===0&&skill===0?.67:hero===4&&skill===1?.71:projectilePose(hero,skill)?1.11:.86;
-      aim.set(reach*contactScale,hero===5?.83:hero===1?.97:1.22,.02);
-      const stepBetween=(a,b)=>T.MathUtils.smoothstep(total,a-.295,a)*b;
-      let lane=0;
-      if(rallies){
-        lane=stepBetween(turns[1],1)-(skill===2?stepBetween(turns[2],1.46):0);
-        if(stroke===turns.length-1)lane*=1-T.MathUtils.smoothstep(dt,wind+.44,wind+.94);
-      }
-      model.g.position.x=side+drift+.38*lane;
-      model.g.position.z=.38*lane;
+      aim.set(reach*contactScale+(playCourt?.48:0),hero===5?.83:hero===1?.97:1.22,.02);
+      // Pan the lens to make room for the target instead of sliding his
+      // shoes across the dais. The only root travel is actual footwork.
+      const steps=playCourt?courtStep(skill,stroke,dt,wind,reach):null;
+      const carry=playCourt?1-T.MathUtils.smoothstep(total,0,Math.min(wind,.265)):0;
+      model.g.position.x=steps?steps.x+carry*takeoff.x:side+drift;
+      model.g.position.z=steps?steps.z+carry*takeoff.z:0;
       if(playCourt&&skill===0&&!stroke)aim.y=.24;
-      const angleDelta=Math.atan2(Math.sin(.96-angle),Math.cos(.96-angle));
-      const facing=angle+angleDelta*framing;
+      const initial=playCourt?fromYaw:angle;
+      const angleDelta=Math.atan2(Math.sin(.96-initial),Math.cos(.96-initial));
+      const faceWeight=playCourt?T.MathUtils.smoothstep(total,0,Math.min(.346,series[0].wind)):framing;
+      const facing=initial+angleDelta*faceWeight;
       const move=timing&&dt<wind+recover?{kind:"skill",skillIndex:skill,elapsed:dt,windup:wind,recover,duration:wind+recover,face:.96,targetX:aim.x,targetZ:aim.z,resolved:dt>=wind}:null;
       if(move&&playCourt)move.stroke=stroke+1;
       if(move&&hero===4&&skill!==1){
@@ -220,9 +236,9 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         });
       }
       model.g.rotation.y=facing;model.g.updateMatrixWorld(true);
-      const actorPose={x:0,z:0,dead:false,face:0};
+      const actorPose={x:0,z:0,dead:false,face:0,courtStep:steps};
       const airborne=hero===1&&skill===1?T.MathUtils.smoothstep(dt,wind*.42,wind+.2)*(1-T.MathUtils.smoothstep(dt,wind+.50,wind+.91)):0;
-      if(move){
+      if(move||playCourt){
         if(model.study)model.study.userData.exhibitSolve=null;
         resting=false;
         model.animate(seconds,false,0,0,move,0,0,actorPose,seconds);
@@ -232,7 +248,15 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       // The first frame on every device shares the baked platform.
       const daisScale=daisSize(hero,portrait)*(portrait||studying||reduced||!playing?1:.92+.08*T.MathUtils.smoothstep(seconds,0,.62));
       
-      if(!move){
+      if(playCourt){
+        // Each stroke starts and ends in the same ready stance. Only the
+        // first one comes from an exhibition. Blend the throw back in once.
+        if(carry>0)blendPose("from",1-total/Math.min(wind,.227));
+        if(steps.settle>0){
+          blendPose("rest",steps.settle);
+          model.pocketShuttle((steps.settle-.56)/.44);
+        }
+      }else if(!move){
         if(!resting){
           // Reset the simulation sockets after the rehearsal before resuming the held display pose.
           model.animate(0,false,0,0,null,0,0,actorPose,0);
@@ -289,7 +313,8 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       eyeAt.lerp(zoomTarget,.70);eyeAt.y-=hero===1?.10:.19;
       if(model.study)model.study.userData.headPivot.getWorldPosition(eyeAt);
       const blend=(studying?picture.close:zoom*zoom*(3-2*zoom))*(1-framing);
-      target.set(0,level,0).lerp(eyeAt,blend);target.y+=arrival*.022;target.x+=framing*.18;target.y+=framing*(hero===7&&skill===2?.28:-.10);
+      target.set(0,level,0).lerp(eyeAt,blend);target.y+=arrival*.022;target.x+=framing*(hero===7?stageLens.x:.18);
+      target.y+=framing*(hero===7?stageLens.y-level:-.10);
       // Portrait follows the chest and head through the idle, then hands the
       // frame back to the full-body combat camera for the entire demonstration.
       target.y-=[.173,.035,.202,.071,.123,.004,.00,0][hero]*blend;
@@ -298,12 +323,11 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       frameActor(standing,hero,false,aspect,pivot,stageRoom,model.g.rotation.y);
       target.x-=practice.x*blend+standing.x*Math.max(0,1-framing-blend);
       target.y+=practice.dy*blend;
-      const axis=practice.axis+(pivot-practice.axis)*framing;
+      const axis=hero===7?practice.axis:practice.axis+(pivot-practice.axis)*framing;
       const close=practice.half;
       // Use the unshifted lens to present the training target.
-      const base=hero===7?Math.max(1.25,(portrait?1.19*daisScale:.93)/aspect):standing.half;
-      const half=standing.half+(base-standing.half)*framing;
-      let lens=T.MathUtils.lerp(half*(1.-.038*arrival),close,blend)+(hero===7&&skill===2?.37:.16)*framing+.18*airborne;
+      const half=hero===7?T.MathUtils.lerp(standing.half,stageLens.half,framing):standing.half;
+      let lens=T.MathUtils.lerp(half*(1.-.038*arrival),close,blend)+(hero===7?0:.16)*framing+.18*airborne;
       if(studying){
         const gate=portraitCamera(portraitGate,hero,aspect,angle);
         (model.study?.userData.headPivot||model.head).getWorldPosition(portraitTarget);
@@ -319,6 +343,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
       if(timing){
         const node=hand();
         (node||model.g).getWorldPosition(palm);
+        if(rallies&&dt>=wind&&!sent)approachLane(palm,beat,stroke,.96);
         if(hero===5&&skill===0)palm.y=Math.max(.12,palm.y);
         const face=Math.atan2(aim.x-palm.x,aim.z-palm.z),source={source:1,sourceKind:"hero",hero,skillIndex:skill,face,
           fromX:palm.x,fromY:palm.y,fromZ:palm.z,target:2,targetX:aim.x,targetY:aim.y,targetZ:aim.z,time:seconds};
@@ -335,7 +360,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         const emit=(type,extra={})=>events.push({...source,id:++eventId,type,x:palm.x,z:palm.z,...extra});
         if(!charged){emit("windup",{windup:wind/.83});charged=true;stagePhase("charge");}
         if(dt>=wind&&!sent){
-          releasedAt=seconds;sent=true;stagePhase(stroke?(skill===0?"flat":stroke===1?"second":"third"):"release");emit("skill");
+          releasedAt=rallies?start+beat.hit/courtRate:seconds;sent=true;stagePhase(stroke?(skill===0?"flat":stroke===1?"second":"third"):"release");emit("skill");
           const beam=(hero===3||hero===6)&&skill===2,area=(hero===0&&skill===2)||(hero===2&&skill!==1);
           const type=skill===1?["dash","takeCopter","shield","dash","dash","skate","shield","dash"][hero]
             :hero===1&&skill===2?"anywhereDoor":beam||area||hero===0&&skill===0||hero===1&&skill===0?"burst":null;
@@ -352,9 +377,9 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
           const skin=hero===7&&skill!==1?(skill===0?"shuttle":"smash"):hero===5&&skill!==1?(skill===0?"football":"dart"):hero===6&&skill===0?"halo":hero===3&&skill===0?"ki":null;
           if(skin){
             const id=++eventId;
-            flight={id,kind:skin,from:palm.clone(),to:aim.clone(),start:seconds,shot:{id,kind:"ki",skin,dx:Math.sin(face),dz:Math.cos(face),visual:{hero,skillIndex:skill,powerKick:!!source.powerKick,winner:!!source.winner}}};
+            flight={id,kind:skin,from:palm.clone(),to:aim.clone(),start:releasedAt,shot:{id,kind:"ki",skin,dx:Math.sin(face),dz:Math.cos(face),visual:{hero,skillIndex:skill,powerKick:!!source.powerKick,winner:!!source.winner}}};
           }
-          onRelease?.();if(stroke===turns.length-1)onRelease=null;
+          onRelease?.();if(lastHit)onRelease=null;
         }
         const age=seconds-releasedAt;
         const projected=projectilePose(hero,skill);
@@ -365,7 +390,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         if(sent&&contacts<count&&age>=(combo?(combo.travel+combo.hits[contacts].delay)/.83:first)){
           if(!defensive&&!travelOnly){
             emit("hit",{x:aim.x,z:aim.z,damage:1,contactHeight:aim.y,punchIndex:count>1?contacts:undefined,contactX:aim.x,contactZ:aim.z});
-            impact=seconds;stagePhase(stroke===turns.length-1?"contact":"catch");onContact?.();
+            impact=seconds;stagePhase(lastHit?"contact":"catch");onContact?.();
           }else stagePhase(playCourt?"pounce":defensive?"block":"travel");
           contacts++;
         }
@@ -384,7 +409,7 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         const pitch=rise?Math.atan2(flight.from.y-flight.to.y-rise*Math.PI*Math.cos(Math.PI*progress),
           Math.hypot(flight.to.x-flight.from.x,flight.to.z-flight.from.z)):0;
         if(flight.kind==="football")flightPoint.y+=.17*Math.sin(Math.PI*progress);
-        if(flight.kind!=="ki")props.place(flight.kind,flightPoint,Math.atan2(flight.to.x-flight.from.x,flight.to.z-flight.from.z),age,pitch);
+        if(flight.kind!=="ki"&&(!rallies||progress<1))props.place(flight.kind,flightPoint,Math.atan2(flight.to.x-flight.from.x,flight.to.z-flight.from.z),age,pitch);
         if(progress<1)projectiles.push(flight.shot);
         if(progress>=1)flight=null;
       }
@@ -396,15 +421,28 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
             returnPoint.set(x,.24+Math.max(0,.35-dt),.07);
             props.place("shuttle",returnPoint,0,dt,1.43);
           }
-        }else if(stroke<turns.length-1){
-          const incoming=(seconds-releasedAt-.43)*.83,end=turns[stroke+1]-turns[stroke]-wind-.43*.83;
-          const x=side+(stroke?-.18:.38),z=stroke?-.17:.38;
-          if(sent&&incoming>=0){
-            const u=Math.min(1,incoming/end);
-            returnDemo.plate(x,z,.46,seconds,1-u*.91,skill===2?1:0,1);
-            returnPoint.set(aim.x+(x-aim.x)*u,aim.y+(.61-aim.y)*u+2.16*u*(1-u),aim.z+(z-aim.z)*u);
-            props.place(skill===2?"smash":"shuttle",returnPoint,Math.atan2(x-aim.x,z-aim.z),incoming,1.37*(2*u-1));
-          }else if(skill===0)returnDemo.plate(aim.x,aim.z,.44,seconds,Math.min(1,dt/(wind+.36)),2,.98);
+        }else{
+          // At impact the outgoing cork becomes the incoming one. Keep
+          // the preceding drop's low rebound until the very next contact.
+          const i=sent?stroke+1:stroke,next=series[i];
+          const begin=i?series[i-1].hit+.43*courtRate:0;
+          if(next&&total>=begin&&total<next.hit){
+            const target=courtStep(skill,i,0,next.wind);
+            const u=(total-begin)/(next.hit-begin);
+            if(i){
+              feedFrom.set(aim.x,skill===0?.24:1.22,aim.z);
+              returnDemo.plate(target.x,target.z,.46,seconds,1-u*.91,skill===2?1:0,1);
+            }else feedFrom.copy(startBall);
+            approachLane(feedTo,next,i,.96);
+            // Keep the apex in frame if the flight begins in mid-toss.
+            const peak=skill===2?Math.min(.645,.46*(2.89-feedFrom.y)):(i?.57:.179);
+            // Let the opening lift travel outside the cheek in the
+            // prepared stance, clear of both the eyes and the string rim.
+            courtFeed(returnPoint,attitude,feedFrom,feedTo,total,begin,next.hit,Math.max(0,peak),!i&&skill===0?.242:0);
+            props.place(skill===2?"smash":"shuttle",returnPoint,attitude.yaw,total-begin,attitude.pitch);
+          }
+          if(skill===0&&!stroke&&total<beat.hit+.43*courtRate)
+            returnDemo.plate(aim.x,aim.z,.44,seconds,Math.min(1,dt/(wind+.36)),2,.98);
         }
       }
       returnDemo.end();
@@ -416,9 +454,9 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
         zoomButton.textContent=near?"看全身":"看近景";zoomButton.setAttribute("aria-pressed",String(near));
         zoomButton.hidden=false;
       }
-      if(skill>=0&&stroke===turns.length-1&&dt>=wind+recover+(finishPose?.56:1.04)){
-        const next=finishPose;finishPose=null;skill=-1;onRelease=null;
-        if(model.displayBall)model.displayBall.visible=true;stagePhase("");next?.();
+      if(skill>=0&&lastHit&&(playCourt?steps.settle>=1:dt>=wind+recover+(finishPose?.56:1.04))){
+        const next=finishPose,fade=finishSound;finishPose=finishSound=series=null;skill=-1;onRelease=null;
+        if(model.displayBall)model.displayBall.visible=true;stagePhase("");fade?.();next?.();
       }
       if(!slot.classList.contains("studio-ready")){
         slot.dataset.renderedHero=String(hero);slot.dataset.modelTriangles=String(model.g.getObjectByName("骨架角色")?.geometry.index?.count/3||0);slot.classList.add("studio-ready");slot.setAttribute("aria-busy","false");slot.tabIndex=0;
@@ -450,7 +488,18 @@ export function heroStudio(T,renderer,makeHero,restoreSize){
     }
     wake(reduced?0:600);
   }
-  function pose(index,release,contact,after,step=0){if(!active||!model)return;picture?.reset();clearRehearsal();finishPose=after;lessonStep=step;slot.dataset.rehearsalSkill=String(index);if(resting)storePose("rest");storePose("from");flight=null;wardStart=-20;ward.visible=false;props.reset();ribbons.reset();aura.reset();lamps.reset();sent=false;onRelease=release;onContact=contact;skill=index;start=sceneClock;const timing=heroActions[hero].skills[index];wake((timing.windup+timing.recover+1.08)*1000/.83);}
+  function pose(index,release,contact,after,step=0,finish=null){
+    if(!active||!model)return;
+    picture?.reset();clearRehearsal();finishPose=after;finishSound=finish;lessonStep=step;
+    slot.dataset.rehearsalSkill=String(index);
+    if(resting&&hero!==7)storePose("rest");
+    storePose("from");flight=null;wardStart=-20;ward.visible=false;
+    props.reset();ribbons.reset();aura.reset();lamps.reset();sent=false;
+    onRelease=release;onContact=contact;skill=index;start=sceneClock;
+    if(hero===7)startPractice(index);
+    const timing=heroActions[hero].skills[index];
+    wake((timing.windup+timing.recover+1.08)*1000/courtRate);
+  }
   function hide(){
     picture?.reset();
     releasePaul(T);

@@ -470,7 +470,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     f.center.multiplyScalar(1/Math.max(1,count));
   }
   const stanceWidth=[.180,0,.160,.239,.192],restDepth=[.158,0,.070,.206,.127];
-  function plant(phase,w,action,ground,exhibit=false){
+  function plant(phase,w,action,ground,exhibit=false,between=null){
     if(!feet.length)return;
     if(elastic&&action?.kind==="skill"&&(action.skillIndex===0||action.skillIndex===2))return;
     hip.updateWorldMatrix(true,false);body.updateWorldMatrix(true,false);
@@ -485,12 +485,14 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     for(let j=0;j<feet.length;j++){
       const f=feet[j],side=j?1:-1,leg=f.leg,scale=leg.scale;
       const track=footTrack(f.track,phase/(2*Math.PI)+j*.5,stride,hero===2?.57:.54,hero===0?.25:.225);
-      const step=gait?.feet[j],pitch=track.roll*walk*(1-lock)+(step?.roll||0)*lock;
-      const lift=track.lift*walk*bodyY*(1-lock)+(step?.lift||0)*lock;
+      const step=gait?.feet[j],chasse=between?.feet[j];
+      const pitch=track.roll*walk*(1-lock)+(step?.roll||0)*lock+(chasse?.roll||0);
+      const lift=track.lift*walk*bodyY*(1-lock)+(step?.lift||0)*lock+(chasse?.lift||0);
       const toe=pitch>0?.208:.089;
       const ready=model.expression?.portrait&&exhibit;
       const z=-side*(ready?.148:restDepth[hero])*(1-walk)*(exhibit?1.22:1)+track.z*walk;
-      goal.set(side*((ready?.184:stanceWidth[hero])+.020*pushing+.014*(1-walk)),0,z).applyMatrix4(body.matrixWorld);
+      goal.set(side*((ready?.184:stanceWidth[hero])+(between?0:.020*pushing)+.014*(1-walk)),0,z).applyMatrix4(body.matrixWorld);
+      if(chasse){goal.x+=chasse.x;goal.z+=chasse.z;}
       if(lock){goal.x+=(step.x-goal.x)*lock;goal.z+=(step.z-goal.z)*lock;}
       const gx=goal.x,gz=goal.z,y=ground?ground(gx,gz):floor;
       // Approximate slope along travel with a single extra height sample. The

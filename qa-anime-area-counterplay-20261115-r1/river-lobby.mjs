@@ -12,7 +12,7 @@ const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
 const hall=selectionHall(document.getElementById("menu"));
-const runtime = new URL("./game.min.js?v=courtface1",import.meta.url);
+const runtime = new URL("./game.min.js?v=rallypose1",import.meta.url);
 let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 

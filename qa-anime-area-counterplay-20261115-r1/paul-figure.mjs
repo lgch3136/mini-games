@@ -3,7 +3,7 @@ import {gripSurface} from "./court-grip.mjs?v=courtface1";
 import {shuttleHand,makeGrip,courtElbows} from "./court-hand.mjs?v=courtface1";
 import {finishPaul} from "./court-bounce.mjs?v=courtface1";
 import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=courtface1";
-import {articulate,patchNormals} from "./river-figure.mjs?v=courtface1";
+import {articulate,patchNormals} from "./river-figure.mjs?v=rallypose1";
 import {shuttleGeometry} from "./shuttle.mjs?v=sculpt2";
 
 // Hold only the immutable CPU-side bind mesh while the selector is open.
@@ -866,7 +866,15 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     const recover=1-ease(t,wind+.07*rec,wind+rec);
     const backswing=ease(p,0,.748)*recover,swing=ease(p,.396,1.032)*recover,follow=ease(t,wind-.061*rec,wind+(smash?.534:.464)*rec)*recover;
     const load=ease(p,0,.37)*(1-ease(p,.37,.78)),jump=smash?ease(p,.36,.99)*(1-ease(t,wind,wind+.78*rec)):0;
+    // Anticipate the high return with both eyes. The non-playing hand
+    // locates it first, then draws into the ribs while the elbow leads.
+    const strength=smash?(action.stroke===2?.78:action.stroke===3?1.11:1):0;
+    const high=smash?ease(p,0,.52)*(1-ease(t,.77*wind,wind+.39*rec)):0;
+    const guide=smash?ease(p,.023,.548)*(1-ease(p,.548,1.063)):0;
+    const cock=smash?strength*ease(p,.113,.51)*(1-ease(p,.51,1.038)):0;
+    const sink=smash?strength*ease(t,wind+.42*rec,wind+.72*rec)*(1-ease(t,wind+.74*rec,wind+rec)):0;
     const step=lunge?ease(p,0,1)*recover:0;
+    const footwork=show?actor?.courtStep:null;
     const forehand=slot===0&&action.stroke>1;
     const run=clamp(w)*(1-backswing),cycle=cos(phase+.15),breath=sin(time*2.12),shift=sin(time*1.17);
     const showTap=ease(drill,.396,toss[1])*(1-ease(drill,toss[2],3.335));
@@ -887,11 +895,16 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     // a different time to plan a flight must not play an anticipatory tap.
     if(exhibit&&!sampling) courtMotion.taps=2*cycleId+Number(drill>=toss[1])+Number(drill>=toss[2]);
     const arc=sin(pi*beat)**2,tap=showTap*(.12-.177*arc);
-    hip.position.set(-.029*sin(phase)*run+(.021*shift-.024*(1-showTap))*Number(exhibit)*(1-run)-.07*step,.774+legGain+.005*breath-.039*run-.019*run*cos(phase*2-1.57)-.115*load*(smash?1:.26)-(.128+.124*step)*step,0);
-    hip.rotation.set(.071+.15*run-.21*jump+.22*step+.09*swing+.139*jump*follow,-.12-.105*cycle*run-(smash?.489:.39)*backswing+(smash?.814:.71)*swing+.14*follow+.078*shift,-.026*shift-.067*backswing+.11*swing-.09*step);
+    hip.position.set(-.029*sin(phase)*run+(.021*shift-.024*(1-showTap))*Number(exhibit)*(1-run)-.07*step,.774+legGain+.005*breath-.039*run-.019*run*cos(phase*2-1.57)-.115*load*(smash?1:.26)-.073*sink-(.128+.124*step)*step,0);
+    hip.rotation.set(.071+.15*run-.21*jump+.22*step+.09*swing+.139*jump*follow-.083*cock+.107*strength*follow+.053*sink,-.12-.105*cycle*run-(smash?.489:.39)*backswing+(smash?.814:.71)*swing+.14*follow+.078*shift,-.026*shift-.067*backswing+.11*swing-.09*step+.063*high-.106*strength*follow);
+    if(footwork){
+      hip.position.y+=footwork.flex;
+      hip.rotation.x+=footwork.pitch;
+      hip.rotation.y+=footwork.turn;
+    }
     head.rotation.set(
-      -hip.rotation.x*.79-.173*jump+.151*jump*follow-.259*arc+.106*showTap-.021*watching+.064*collecting+.046*nod-.055*delight,
-      .038*sin(time*.88)-hip.rotation.y*.87+(exhibit?.211:.042)-.815*watching+.043*(showTap-watching)-.125*delight,
+      -hip.rotation.x*.79-.161*jump-.375*high+.203*jump*follow-.259*arc+.106*showTap-.021*watching+.064*collecting+.046*nod-.055*delight,
+      .038*sin(time*.88)-hip.rotation.y*.87+(exhibit?.211:.042)-.137*high-.815*watching+.043*(showTap-watching)-.125*delight,
       -.011*breath+.104*showTap-.106*Number(exhibit)+.066*delight+.027*shift*Number(exhibit));
     for(let j=0;j<2;j++){arms[j].position.copy(anchors[j]);arms[j].rotation.set(-.31,0,j?.20:-.23);legs[j].position.copy(hips[j]);legs[j].rotation.set(0,0,0);}
     // Relax before the first tap and keep the lips together through the
@@ -906,11 +919,18 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     smileLevel.value=show?expression.smile:.67;
     const glance=exhibit?ease(drill,3.51,3.68)*(1-ease(drill,4.08,4.29)):0;
     gaze.set((exhibit?-.092:.007)+.023*shift-.215*followEye+.101*(showTap-followEye)+.09*glance+.10*swing,
-      .012-.196*showTap+.126*followEye+.269*arc+.13*jump-.029*glance);
+      .012-.196*showTap+.126*followEye+.269*arc+.105*jump+.215*high-.029*glance);
     rig.pose(phase,run,null,time);
     // Right handed, with an open elbow and the free arm counterbalancing the shoulder.
     let x=-.379-.026*shift-.06*run,y=.33+.024*breath+.058*cycle*run,z=.315+.16*cycle*run;
     let roll=.272+.046*shift+.48*run,pitch=.27+.29*run,twist=-.13+.18*breath;
+    if(footwork){
+      // Hold the racket out in front between exchanges. A vertical hoop
+      // would mask the eyes completely in the default three-quarter view.
+      const guard=1-ease(p,0,.59)*recover;
+      pitch+=.667*guard;roll-=.25*guard;
+      y-=.065*guard;z+=.084*guard;
+    }
     if(exhibit){
       const ready=1-showTap;
       x+=.181*showTap+.063*ready;y+=.125*showTap+tap-.134*ready;z+=.102*showTap+.135*ready;
@@ -918,11 +938,15 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
       roll=mix(roll-.264*ready,1.48+.15*arc,showTap);pitch=mix(pitch,.68,showTap);twist=mix(twist,1.479,showTap);
     }
     if(smash){
-      x+=-.304*backswing+.348*swing+.451*follow-.067*sin(pi*backswing)*(1-swing);
-      y+=.658*backswing+.244*swing-.726*follow;
-      z+=-.334*backswing+.386*swing+.157*follow;
-      roll+=.802*backswing-.638*swing-1.524*follow;
-      pitch+=-.546*backswing+.874*swing+1.178*follow;twist+=.76*backswing-.77*swing;
+      // A shorter cross-court return leaves time to get behind the third.
+      // Load the racket behind the shoulder and let the hand pass it at
+      // contact. Carry the striking hand down across the far pocket.
+      x+=-.304*backswing+.348*swing+(.444+.135*strength)*follow-.185*sin(pi*backswing)*(1-swing)-.046*cock;
+      y+=.658*backswing+.244*swing-(.726+.13*strength)*follow+.076*cock;
+      z+=-.334*backswing+.386*swing+.223*follow+.084*cock;
+      roll+=.802*backswing-.638*swing-1.524*follow-.257*cock+.26*(1-strength)*swing+.074*high;
+      pitch+=-.546*backswing+.874*swing+1.198*follow-.896*cock;
+      twist+=.76*backswing-.77*swing+.391*cock+.442*follow;
     }else if(lunge){
       x-=.066*step;y+=.102*step;z+=.249*step;roll+=1.28*step;pitch+=1.32*step;twist+=1.29*step;
     }else if(slot===0&&!forehand){
@@ -949,16 +973,16 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     // Start folding the elbow behind the hand before bringing the arm up.
     // The IK pole then stays away from the shoulder-to-wrist ray, including
     // when the follow-up smash starts at the back of the running stride.
-    const drawElbow=.52*backswing+(smash?.344*sin(pi*backswing):0);
+    const drawElbow=smash?.175*backswing+.624*sin(pi*backswing):.52*backswing;
     reach(0,x,y,z,exhibit?-.67:-1,-.82,exhibit?-.228:-.07-drawElbow+.28*swing);
     // The balancing hand reaches ahead before a smash and folds into
     // the ribs on landing. Keep it in front of its elbow during the change
     // of direction. A dive has a single opposing reach, not two added ones.
     const counter=ease(p,.13,.957)*recover;
     const sweep=smash?.32*backswing-.501*swing:lunge?-.811*step:-.285*counter;
-    reach(1,.234+.049*shift+.14*backswing-.185*showTap-.186*collecting+.206*step+.134*jump,
-      .223+.038*breath+.304*showTap-.041*collecting+.44*jump-.155*swing*jump-.031*step,
-      .368+.116*showTap-.188*run*cycle+sweep,1,-.89+.817*step,-.23-.45*counter-.24*step);
+    reach(1,.234+.049*shift+.14*backswing-.185*showTap-.186*collecting+.206*step+.134*jump-.098*guide,
+      .223+.038*breath+.304*showTap-.041*collecting+.39*jump-.155*swing*jump+.477*guide-.031*step,
+      .368+.116*showTap-.188*run*cycle+sweep+.056*guide,1,-.89+.817*step,-.23-.45*counter-.24*step);
     for(let j=0;j<2;j++){
       rig.shoulders[j].position.lerpVectors(anchors[j],arms[j].position,.5);
       rig.shoulders[j].quaternion.identity().slerp(arms[j].quaternion,.48);
@@ -969,7 +993,7 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
       freeHand.pose(exhibit?give:clamp(.41+.32*backswing+.24*jump+.085*cycle*run),Number(exhibit));
     }
     alignRacket(roll,pitch,twist);
-    rig.plant(phase,run,action,ground,exhibit);
+    rig.plant(phase,run,action,ground,exhibit,footwork);
     if(smash||lunge){
       const lift=smash?jump:step;
       body.position.y=.30*jump+.133*step;
@@ -998,7 +1022,7 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     }
     courtMotion.lift=body.position.y;
     if(cork&&!sampling){
-      cork.visible=exhibit;
+      cork.visible=exhibit;cork.scale.setScalar(1);
       if(exhibit){
         let bank=0,spin=0;
         if(drill<toss[0]||drill>toss[3]){
@@ -1044,7 +1068,16 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
       }
     }
   }
+  function pocketShuttle(weight){
+    if(!cork)return;
+    cork.visible=weight>0;
+    if(!cork.visible)return;
+    rig.wrists[1].localToWorld(local.copy(fingertip));
+    hip.worldToLocal(cork.position.copy(local));
+    cork.rotation.set(pi/2,0,0,"YXZ");
+    cork.scale.setScalar(ease(weight,0,1));
+  }
   const rallyIdle=(t,_amp,portrait=false,focus=0)=>animate(t,false,0,0,null,0,0,{},t,true,false,portrait,focus);
   return {g:root,body,hip,head,arms,legs,soles:rig.feet.map(f=>f.ankle),plantsFeet:true,teamRing:ring,
-    courtMotion,storeExpression,blendExpression,solveBends:flex?.pose,castPalm:sweet,effectPalm:sweet,spellMount:sweet,animate,rallyIdle,exhibit:rallyIdle,setBlink:rig.setBlink,disposeSkin(){disposePages?.();rig.dispose();}};
+    courtMotion,pocketShuttle,practiceShuttle:cork,storeExpression,blendExpression,solveBends:flex?.pose,castPalm:sweet,effectPalm:sweet,spellMount:sweet,animate,rallyIdle,exhibit:rallyIdle,setBlink:rig.setBlink,disposeSkin(){disposePages?.();rig.dispose();}};
 }
