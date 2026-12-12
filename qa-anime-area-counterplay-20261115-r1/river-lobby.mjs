@@ -35,14 +35,21 @@ function choose(event) {
   selected=next;gestureTicket++;hall.sound(next);
   const bio=document.querySelector(".foyer-bio");
   if(bio){bio.removeAttribute("data-arriving");void bio.offsetWidth;bio.setAttribute("data-arriving","");}
-  const card=button.getBoundingClientRect(),rail=choices.getBoundingClientRect();
-  if(card.left<rail.left||card.right>rail.right)choices.scrollLeft+=(card.left+card.right-rail.left-rail.right)/2;
-  if(card.top<rail.top||card.bottom>rail.bottom)choices.scrollTop+=(card.top+card.bottom-rail.top-rail.bottom)/2;
+  revealChoice(button);
   for (const other of choices.querySelectorAll("[data-hero]")) {
     other.classList.toggle("selected", other === button);
     other.setAttribute("aria-pressed", String(other === button));
   }
   openingLabels(button);showHero();
+}
+
+// Only scroll the roster. Rotating the screen can change both the
+// scroll axis and the number of cards that fit in a single row.
+function revealChoice(button){
+  if(opening||!button||!choices.clientWidth||!choices.clientHeight)return;
+  const card=button.getBoundingClientRect(),rail=choices.getBoundingClientRect();
+  if(card.left<rail.left||card.right>rail.right)choices.scrollLeft+=(card.left+card.right-rail.left-rail.right)/2;
+  if(card.top<rail.top||card.bottom>rail.bottom)choices.scrollTop+=(card.top+card.bottom-rail.top-rail.bottom)/2;
 }
 
 // Keep Tab and assistive technology in the hero picker until the match owns the screen.
@@ -255,7 +262,11 @@ function openingLabels(button){
 const boot={};
 document.dispatchEvent(new CustomEvent("crossroads-foyer-ready",{detail:boot}));
 const firstChoice=choices.querySelector("[aria-pressed=true]");
-if(firstChoice.dataset.hero!=="0")firstChoice.scrollIntoView({block:"nearest",inline:"nearest"});
+revealChoice(firstChoice);
+if(typeof ResizeObserver==="function"){
+  const railSize=new ResizeObserver(()=>revealChoice(choices.querySelector("[aria-pressed=true]")));
+  railSize.observe(choices);
+}
 selected=Number(firstChoice.dataset.hero);
 openingLabels(firstChoice);
 choices.addEventListener("click",choose);
