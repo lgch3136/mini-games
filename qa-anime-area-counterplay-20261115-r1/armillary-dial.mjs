@@ -8,7 +8,9 @@ export function dialGeometry(width,height,pivot){
 function engrave(canvas,outer,diameter,density){
   const pixels=Math.ceil(diameter*density);
   canvas.width=canvas.height=pixels;
-  const g=canvas.getContext("2d");
+  // Static artwork is read once when the first 3D frame is presented.
+  // Retain it in software while the compositor only animates its transform.
+  const g=canvas.getContext("2d",{willReadFrequently:true});
   g.setTransform(pixels/2.16,0,0,pixels/2.16,pixels/2,pixels/2);
   function ring(radius,width,ink,start=0,end=turn){
     g.beginPath();g.arc(0,0,radius,start,end);g.lineWidth=width;g.strokeStyle=ink;g.stroke();
@@ -71,6 +73,19 @@ function lightStamp(){
   for(const [offset,ink] of [[0,"#fff3d5"],[.075,"#ffeabbdb"],[.23,"#ffe0a567"],[.52,"#ffc48620"],[1,"#ffba7900"]])halo.addColorStop(offset,ink);
   g.fillStyle=halo;g.fillRect(0,0,96,96);return tile;
 }
+export function hasPaint(canvas,x,y){
+  if(canvas.width<3||canvas.height<3)return false;
+  const g=canvas.getContext("2d");
+  if(!g||g.isContextLost?.())return false;
+  try {
+    const patch=g.getImageData(Math.floor(x)-1,Math.floor(y)-1,3,3).data;
+    for(let i=3;i<patch.length;i+=4)if(patch[i])return true;
+    return false;
+  } catch {
+    // Browsers with canvas readback disabled can still display the artwork.
+    return true;
+  }
+}
 export function armillaryDial(view){
   const aperture=document.createElement("div"),bearing=document.createElement("div");
   aperture.className="dial-aperture";aperture.setAttribute("aria-hidden","true");
@@ -84,7 +99,9 @@ export function armillaryDial(view){
   const stoppedAt=[0,0];
   function resize(w,h,pivot){
     const {x,y,r}=dialGeometry(w,h,pivot),side=2.16*r;
-    const density=Math.min(devicePixelRatio||1,1.75,1080/side);
+    // The wheels are transparent square surfaces, even where the brass
+    // occupies only a few pixels. Bound them independently of phone DPR.
+    const density=Math.min(Math.max(1.3,devicePixelRatio||1),2048/Math.max(1,side));
     const next=[w,h,pivot,density].join("/");
     if(next===key)return;key=next;
     Object.assign(bearing.style,{left:(x-side*.5)+"px",top:(y-side*.5)+"px",width:side+"px",height:side+"px"});
@@ -135,6 +152,15 @@ export function armillaryDial(view){
     });
     animations=[];key="";
   }
-  return {resize,run,illuminate,release};
+  function checkArtwork(){
+    // The two inlaid lozenges at three o'clock are opaque irrespective
+    // of rotation, which lives in CSS and never touches the backing store.
+    if(!animations.length)return;
+    for(const [i,c] of rotors.entries()){
+      const x=c.width*(.5+(i?.889:.977)/2.16);
+      if(!hasPaint(c,x,c.height/2)){key="";break;}
+    }
+  }
+  return {resize,run,illuminate,release,checkArtwork,invalidate(){key="";}};
 }
 

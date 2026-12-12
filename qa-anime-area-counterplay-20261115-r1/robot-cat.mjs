@@ -1,5 +1,6 @@
-import {actorStrides,footTrack} from "./river-roles.mjs?v=sculpt2";
-import {articulate} from "./river-figure.mjs?v=sculpt2";
+import {enamelSmile} from "./enamel-smile.mjs?v=courtface1";
+import {actorStrides,footTrack} from "./river-roles.mjs?v=courtface1";
+import {articulate} from "./river-figure.mjs?v=courtface1";
 
 const blue=0x079ed3,white=0xfffcf3,ink=0x2e2833,red=0xe4373c,gold=0xf7bc2e;
 const limit=(n)=>Math.max(0,Math.min(1,n));
@@ -10,19 +11,12 @@ const smooth=t=>t*t*(3-2*t);
 const faceSheets=new WeakMap();
 function robotFace(T) {
   if(faceSheets.has(T))return faceSheets.get(T);
-  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=384;
-  const ctx=canvas.getContext('2d');ctx.scale(1.5,1.5);
+  const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=768;
+  const ctx=canvas.getContext('2d');ctx.scale(3,3);
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,256);
   const enamel=ctx.createLinearGradient(0,0,0,240);
   for(const [latitude,colour] of [[0,'#38bbe7'],[.16,'#139cd4'],[.36,'#069ed7'],[.53,'#098fc9'],[.69,'#126da8'],[.84,'#277ea9'],[1,'#315e83']])enamel.addColorStop(latitude,colour);
   ctx.fillStyle=enamel;ctx.fillRect(0,0,512,242);
-  function oval(x,y,w,h,colour) {
-    ctx.fillStyle=colour;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();
-  }
-  function whisker(side,root,tip) {
-    ctx.strokeStyle='#384049';ctx.lineWidth=.019;ctx.beginPath();
-    ctx.moveTo(side*.32,root);ctx.bezierCurveTo(side*.58,root+.017,side*.91,tip+.018,side*1.22,tip);ctx.stroke();
-  }
   for(const centre of [128,640]){
     ctx.save();ctx.translate(centre,120);ctx.scale(512/(2*Math.PI),-240/Math.PI);
     ctx.lineJoin='round';ctx.lineCap='round';
@@ -32,18 +26,6 @@ function robotFace(T) {
     ctx.bezierCurveTo(.48,.62,1.35,.38,1.61,-.04);ctx.bezierCurveTo(1.89,-.49,1.39,-1.03,.63,-1.23);
     ctx.bezierCurveTo(.31,-1.32,-.31,-1.32,-.63,-1.23);ctx.bezierCurveTo(-1.39,-1.03,-1.89,-.49,-1.61,-.04);
     ctx.bezierCurveTo(-1.35,.38,-.48,.62,0,.575);ctx.closePath();ctx.fill();ctx.lineWidth=.013;ctx.strokeStyle='#566570';ctx.stroke();
-    const mouth=ctx.createLinearGradient(0,-.15,0,-.69);
-    mouth.addColorStop(0,'#703942');mouth.addColorStop(.60,'#9b4850');mouth.addColorStop(1,'#bf5b56');ctx.fillStyle=mouth;
-    ctx.beginPath();ctx.moveTo(-.73,-.130);ctx.bezierCurveTo(-.46,-.247,.45,-.255,.73,-.121);
-    ctx.bezierCurveTo(.606,-.44,.285,-.684,0,-.679);ctx.bezierCurveTo(-.30,-.680,-.618,-.442,-.73,-.130);
-    ctx.closePath();ctx.fill();ctx.save();ctx.clip();const tongue=ctx.createLinearGradient(0,-.41,0,-.75);
-    tongue.addColorStop(0,'#ffa28d');tongue.addColorStop(1,'#db726c');
-    oval(.036,-.674,.419,.197,tongue);
-    ctx.strokeStyle='#cc726d';ctx.lineWidth=.014;ctx.beginPath();ctx.moveTo(.076,-.483);ctx.quadraticCurveTo(.087,-.502,.079,-.524);ctx.stroke();ctx.restore();
-    ctx.strokeStyle='#4a3c41';ctx.lineWidth=.032;ctx.beginPath();ctx.moveTo(0,.092);ctx.quadraticCurveTo(-.012,-.078,0,-.244);ctx.stroke();
-    for(const side of [-1,1]){
-      whisker(side,.006,.168);whisker(side,-.086,-.064);whisker(side,-.152,-.241);
-    }
     ctx.restore();
   }
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;
@@ -52,9 +34,9 @@ function robotFace(T) {
 
 // The face plate, pocket seam, whiskers and collar are actual curved surfaces.
 // The opaque parts share one skeleton and one vertex-coloured material per actor.
-export function robotCat(T,team){
+export function robotCat(T,team,near=false){
   const g=new T.Group(),body=new T.Group(),hip=new T.Group(),head=new T.Group();
-  g.add(body);body.add(hip);hip.add(head);head.position.set(0,1.54,.019);head.scale.set(1.028,1.004,1.005);
+  g.add(body);body.add(hip);hip.add(head);head.position.set(0,1.589,.019);head.scale.set(1.028,1.004,1.005);
   const colours=new Map(),arms=[],legs=[];
   let cannonElbow,wrist,look=0,hold=0,heldX=0,heldZ=0,lastPoseTime=null;
   const upperRest=new T.Vector3(.139,-.237,.030).normalize(),foreRest=new T.Vector3(.025,-.214,.093).normalize();
@@ -122,7 +104,7 @@ export function robotCat(T,team){
   }
   function ball(parent,x,y,z,sx,sy,sz,tint,n=16){
     const radius=Math.max(sx,sy,sz);
-    const segments=Math.min(radius<.085?12:radius<.18?20:48,Math.max(10,n));
+    const segments=near?Math.min(64,Math.max(radius<.03?12:radius<.1?18:radius<.22?30:48,n)):Math.min(radius<.085?12:radius<.18?20:48,Math.max(10,n));
     const m=add(parent,new T.SphereGeometry(1,segments,Math.max(5,Math.round(segments*.60))),tint);
     m.position.set(x,y,z);m.scale.set(sx,sy,sz);return m;
   }
@@ -148,7 +130,7 @@ export function robotCat(T,team){
   function sole(leg,side){
     const rows=[[-.155,.146,.226,.043],[-.143,.209,.287,.065],[-.119,.226,.296,.067],
       [-.094,.230,.288,.061],[-.040,.220,.263,.055],[.019,.175,.192,.026],[.055,.095,.084,-.010]];
-    const p=[],c=[],idx=[],n=18;
+    const p=[],c=[],idx=[],n=near?44:18;
     for(let j=0;j<rows.length;j++)for(let i=0;i<n;i++){
       const a=i*Math.PI*2/n,[y,rx,rz,z]=rows[j],toe=Math.max(0,Math.cos(a));
       p.push(rx*Math.sin(a)*(1+.09*toe)+side*.010*toe,y+.022*toe*(j===0?1:.2),z+rz*Math.cos(a));
@@ -160,44 +142,35 @@ export function robotCat(T,team){
     const geom=new T.BufferGeometry();geom.setIndex(idx);geom.setAttribute("position",new T.Float32BufferAttribute(p,3));
     geom.setAttribute("color",new T.Float32BufferAttribute(c,3));geom.computeVertexNormals();geom.userData.fieldGloss=.29;
     add(leg,geom,white);
+    // A short, rounded blue ankle bridges the shoe and belly through the stride.
+    ball(leg,-side*.018,.099,-.023,.174,.236,.186,blue,18);
   }
-  const shell=ball(head,0,0,0,rx,ry,rz,0xffffff,44);
-  shell.geometry.userData.robotFaceUV=true;shell.geometry.userData.fieldGloss=.46;
-  // Convex eye whites and pupils sit in each socket's tangent frame. A turn now
-  // changes the silhouette and moves the highlights across the eye and nose.
-  const gaze=[];
-  for(const side of [-1,1]){
-    const eye=group(head,side*.107,.258,.588);
-    eye.rotation.order="YXZ";eye.rotation.y=side*.12;eye.rotation.x=-.295;eye.rotateZ(-side*.072);
-    ball(eye,0,0,.013,.122,.198,.040,0x384450,24);
-    const whiteEye=ball(eye,0,.002,.023,.117,.193,.042,0xfffcf1,26);
-    whiteEye.geometry.userData.fieldGloss=.30;
-    const iris=group(eye,-side*.028,-.032,.062);gaze.push(iris);
-    const pupil=ball(iris,0,0,0,.033,.056,.009,0x132638,20);
-    pupil.geometry.userData.fieldGloss=.19;
-    ball(iris,-.009,.016,.009,.009,.014,.004,0xfffdf2,12);
-    ball(iris,.010,-.018,.009,.004,.004,.003,0xafdbf3,10);
-  }
-  ball(head,0,.078,.666,.106,.103,.085,0xe4383a,26);
-  ball(head,-.034,.118,.741,.023,.017,.005,0xffd9c6,12);
+  const {eyes,gaze,blink}=enamelSmile(T,head,near,{add,ball,group},[rx,ry,rz]);
   ball(hip,0,.67,-.023,.508,.554,.425,blue,24);
   ball(hip,0,.644,.275,.373,.377,.151,white,24);
   const belly=(x,y)=>.275+.151*Math.sqrt(Math.max(.018,1-(x/.373)**2-((y-.644)/.377)**2));
   const stitch=(x,y)=>[x,y,belly(x,y)+.011];
   // A hemispherical fabric pouch stands proud of the white belly. The rolled opening
   // and the shadow inside it follow the belly surface instead of floating in front.
-  const pouchPositions=[],pouchIndex=[],cols=25,rows=8;
+  const pouchPositions=[],pouchIndex=[],cols=near?52:25,rows=near?21:8;
   for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){
     const theta=k/cols*Math.PI,v=j/rows,x=-.247*Math.cos(theta),y=.67-.194*Math.sin(theta)*v;
-    pouchPositions.push(x,y,belly(x,y)+.006+.024*Math.sin(theta)*Math.sin(v*Math.PI*.84));
+    pouchPositions.push(x,y,belly(x,y)+.003+.029*Math.sin(theta)*Math.sin(v*Math.PI*.97));
     if(j&&k){const a=j*(cols+1)+k;pouchIndex.push(a-1,a-cols-2,a,a,a-cols-2,a-cols-1);}
   }
   const pouch=new T.BufferGeometry();pouch.setAttribute("position",new T.Float32BufferAttribute(pouchPositions,3));pouch.setIndex(pouchIndex);pouch.computeVertexNormals();
   const cloth=add(hip,pouch,0xf6f3e9);cloth.material.side=T.DoubleSide;
-  const pocket=[];for(let j=0;j<=12;j++){const a=j*Math.PI/12;pocket.push(stitch(-.249*Math.cos(a),.664-.192*Math.sin(a)));}
-  path(hip,pocket,0x747c86,.014);path(hip,[stitch(-.246,.666),stitch(0,.666),stitch(.246,.666)],0x707681,.014);
-  ball(hip,0,1.045,.005,.502,.096,.418,0xa3223e,24);
-  ball(hip,0,1.068,.012,.509,.083,.419,red,24);
+  const pocket=[];for(let j=0;j<=24;j++){const a=j*Math.PI/24;pocket.push(stitch(-.249*Math.cos(a),.664-.192*Math.sin(a)));}
+  path(hip,pocket,0x53657a,.008);
+  const rolled=[];
+  for(let j=0;j<=20;j++){
+    const x=.246*(j*.1-1),y=.669-.009*Math.sin(j*Math.PI/20);
+    rolled.push([x,y,belly(x,y)+.012]);
+  }
+  path(hip,rolled,0x5c5d68,.010);
+  if(near)path(hip,rolled.map(([x,y,z])=>[x,y-.014,z+.004]),0xfffaf3,.004);
+  ball(hip,0,1.026,.005,.495,.079,.418,0xa3223e,24);
+  ball(hip,0,1.04,.012,.506,.075,.421,red,24);
   const clasp=(x,y)=>[x,y,-.417*Math.sqrt(Math.max(.1,1-(x/.502)**2))-.005];
   path(hip,[clasp(-.154,1.087),clasp(0,1.096),clasp(.154,1.087)],0x801f31,.022);
   path(hip,[clasp(-.086,1.042),clasp(-.086,1.095),clasp(0,1.107),clasp(.086,1.095),clasp(.086,1.042),clasp(0,1.034),clasp(-.086,1.042)],0xcd994d,.020);
@@ -232,14 +205,14 @@ export function robotCat(T,team){
   cup.geometry.userData.figureFinish=1;cup.geometry.userData.fieldGloss=.17;
   const hanger=add(hip,new T.TorusGeometry(.031,.007,8,24),0xc89543);
   hanger.geometry.userData.figureFinish=4;hanger.position.set(0,1.072,.424);
-  for(const [y,r,t,color] of [[.982,.133,.005,0xf8df91],[.968,.129,.0038,0x945d26],[.933,.125,.0026,0xffd979]]){
-    const edge=add(hip,new T.TorusGeometry(r,t,5,40),color);
-    edge.rotation.x=Math.PI*.5;edge.position.set(0,y,.411);
+  for(const [y,r,t,color] of [[.982,.133,.005,0xf8df91],[.968,.129,.0038,0x945d26],[.933,.1252,.0026,0xffd979]]){
+    const edge=add(hip,new T.TorusGeometry(r,t,near?9:5,near?80:40),color);
+    edge.rotation.x=Math.PI*.5;edge.scale.y=.82;edge.position.set(0,y,.411);
     edge.geometry.userData.figureFinish=4;edge.geometry.userData.fieldGloss=.88;
   }
   const seam=[];
   for(let j=0;j<=24;j++){const a=j*Math.PI/12;seam.push([.503*Math.sin(a),1.065,.012+.42*Math.cos(a)]);}
-  path(hip,seam,0xb2253c,.008);
+  path(hip,seam,0xb2253c,.004);
   for(const side of [-1,1]){
     const rivet=ball(hip,side*.238,.664,stitch(side*.238,.664)[2]+.006,.017,.017,.011,0xbdc5cc,9);
     rivet.geometry.userData.figureFinish=4;rivet.geometry.userData.fieldGloss=.66;
@@ -249,7 +222,7 @@ export function robotCat(T,team){
   const pom=ball(tail,-.083,.203,-.289,.132,.127,.133,red,16);pom.geometry.userData.fieldGloss=.78;
   for(const side of [-1,1]){
     const arm=group(hip,side*.414,.895,0),leg=group(hip,side*.217,.215,-.004);arms.push(arm);legs.push(leg);
-    const upper=ball(arm,side*.074,-.10,.006,.131,.192,.149,blue,15);upper.rotation.z=side*.44;
+    const upper=ball(arm,side*.068,-.112,.006,.142,.205,.157,blue,16);upper.rotation.z=side*.44;
     if(side<0){
       ball(arm,-.139,-.250,.041,.153,.149,.156,white,18);
     }else{
@@ -288,7 +261,7 @@ export function robotCat(T,team){
   const tube=new T.Mesh(barrel,barrelMaterial);tube.rotation.x=Math.PI/2;gadget.add(tube);
   barrel.userData.fieldGloss=.84;barrel.userData.pocketProp=true;
   const muzzle=new T.Object3D();muzzle.position.z=profile[14][1];gadget.add(muzzle);
-  const rig=articulate(T,{root:g,body,hip,head,arms,legs},1,new Set([rotor]),[tail,cannonElbow,wrist,gadget,...gaze],robotFace(T),null);
+  const rig=articulate(T,{root:g,body,hip,head,arms,legs},1,new Set([rotor]),[tail,cannonElbow,wrist,gadget,...eyes,...gaze],robotFace(T),null);
   const boreMaterial=new T.MeshBasicMaterial({color:0xa3f4f4,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
   const bore=new T.Mesh(new T.RingGeometry(.062,.123,24),boreMaterial);
   bore.name="炮膛蓄压亮边";bore.position.z=-.022;bore.visible=false;muzzle.add(bore);
@@ -309,11 +282,12 @@ export function robotCat(T,team){
   const wakeMaterial=new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false});
   const wake=new T.Mesh(wakeGeometry,wakeMaterial);wake.name="竹蜻蜓叶片拖影";blades.add(wake);
   for(const m of colours.values())m.dispose();barrelMaterial.dispose();
+  blink(0);
   rotor.visible=false;gadget.visible=false;
   rig.skin.geometry.userData.setPocketProp(false);
   const walkFeet=[{},{}];
   let spellMount=muzzle;
-  return {g,body,hip,head,arms,legs,teamRing,rotor,cannonElbow,wrist,gadget,muzzle,get spellMount(){return spellMount;},disposeSkin:rig.dispose,
+  return {g,body,hip,head,arms,legs,teamRing,rotor,cannonElbow,wrist,gadget,muzzle,get spellMount(){return spellMount;},disposeSkin:rig.dispose,setBlink:blink,
     soles:legs,
     animate(time,moving,attack,face,action,phase=time*10,weight=moving?1:0,actor,clock=time,preview=null){
       const walking=limit(weight||0),stride=-Math.cos(phase+.40),plant=Math.cos(phase);
@@ -393,7 +367,7 @@ export function robotCat(T,team){
         hip.rotation.x+=.17*impulse;hip.rotation.z-=.08*impulse;
       }
       hip.rotation.z+=.205*gather-.15*drive+.18*returned;
-      head.position.set(-(.145+.075*farSide)*brace-.045*load-.060*openStance,1.54-.044*load-.025*openStance,.019-.105*brace);
+      head.position.set(-(.145+.075*farSide)*brace-.045*load-.060*openStance,1.589-.031*load-.025*openStance,.019-.105*brace);
       head.position.x-=.11*gather+.045*returned;
       head.position.y-=.038*gather;
       head.rotation.set(-.235-.040*movingWeight-.07*load+.051*reach-.11*recoil+.035*settle,
@@ -521,8 +495,9 @@ export function robotCat(T,team){
       // Both pupils share a focus. The glance leads the door and follows the propeller.
       for(let j=0;j<2;j++){
         const iris=gaze[j],look=shape*(door?-.018:point?.014:0)+.005*Math.sin(time*1.6);
-        iris.position.x=(j?-1:1)*.028+look;
-        iris.position.y=-.032+.050*fanOut-.012*load;
+        iris.position.x=(j?-1:1)*.021+look;
+        iris.position.y=-.023+.050*fanOut-.012*load;
+        iris.position.z=.064-.027*((iris.position.x/.114)**2+(iris.position.y/.19)**2);
         iris.scale.y=1-.20*recoil-.09*shape;
       }
       rotor.visible=hover||upcast;

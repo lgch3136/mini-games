@@ -1,4 +1,4 @@
-import {bindLitSurface} from "./surface-impact.mjs?v=sculpt2";
+import {bindLitSurface} from "./surface-impact.mjs?v=courtface1";
 
 // An evening sky, layered mountain silhouettes and an engraved brass astrolabe.
 export function celestialCourt(T,scene,field){
@@ -82,8 +82,8 @@ export function celestialCourt(T,scene,field){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(marks,3));g.setAttribute('color',new T.Float32BufferAttribute(colours,3));
   const chart=new T.LineSegments(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.40,depthWrite:false}));scene.add(chart);
   const key=new T.DirectionalLight(0xffead6,2.65);key.position.set(-3.7,4.2,3.2);key.target.position.set(0,1,0);scene.add(key,key.target);
-  key.castShadow=true;key.shadow.mapSize.set(512,512);
-  Object.assign(key.shadow.camera,{left:-1.68,right:1.68,top:2,bottom:-1.72,near:.1,far:12});key.shadow.camera.updateProjectionMatrix();key.shadow.bias=-.00065;key.shadow.normalBias=.014;key.shadow.radius=2.0;
+  key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+  Object.assign(key.shadow.camera,{left:-1.68,right:1.68,top:2,bottom:-1.72,near:.1,far:12});key.shadow.camera.updateProjectionMatrix();key.shadow.bias=-.00029;key.shadow.normalBias=.0042;key.shadow.radius=2.0;
   const rimLight=new T.DirectionalLight(0xb8c7ff,2.10);rimLight.position.set(2.5,2.9,-2.6);scene.add(rimLight);
   const fill=new T.DirectionalLight(0xc4d9ff,.41);fill.position.set(2,.4,3);scene.add(fill);
   scene.add(new T.HemisphereLight(0xcfdbf8,0x895442,.53));
@@ -114,11 +114,11 @@ export function celestialCourt(T,scene,field){
       compile.call(this,shader,renderer);
       shader.uniforms.courtKey={value:keyDirection};shader.uniforms.courtRim=rimDirection;
       shader.uniforms.courtDye=hue;shader.uniforms.courtPulse=performanceLight;shader.uniforms.courtClock=clock;
-      shader.vertexShader="varying vec3 courtNormal,courtPoint;\n"+shader.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
-        courtNormal=transformedNormal;courtPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
-      shader.fragmentShader="varying vec3 courtNormal,courtPoint;uniform vec3 courtKey,courtRim,courtDye;uniform float courtClock,courtPulse;\n"+shader.fragmentShader.replace("#include <tonemapping_fragment>",`
+      shader.vertexShader="varying vec3 courtPoint;\n"+shader.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>
+        courtPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
+      shader.fragmentShader="varying vec3 courtPoint;uniform vec3 courtKey,courtRim,courtDye;uniform float courtClock,courtPulse;\n"+shader.fragmentShader.replace("#include <tonemapping_fragment>",`
         {
-        vec3 cn=normalize(courtNormal),ck=normalize(mat3(viewMatrix)*courtKey),cr=normalize(mat3(viewMatrix)*courtRim);
+        vec3 cn=normalize(normal),ck=normalize(mat3(viewMatrix)*courtKey),cr=normalize(mat3(viewMatrix)*courtRim);
         vec3 ev=vec3(0.,0.,1.);
         float keySide=smoothstep(-.30,.58,dot(cn,ck)),faces=smoothstep(.04,.64,dot(cn,ev));
         float edge=pow(1.-clamp(dot(cn,ev),0.,1.),1.8)*smoothstep(-.30,.72,dot(cn,cr));
@@ -127,22 +127,36 @@ export function celestialCourt(T,scene,field){
         vec3 body=max(gl_FragColor.rgb,vec3(0.)),pigment=sqrt(clamp(diffuseColor.rgb,0.,1.));
         float value=dot(pigment,vec3(.23,.64,.13));
         vec3 shade=mix(vec3(.51,.61,.82),vec3(1.138,1.045,.933),keySide);
-        float nap=pow(max(0.,dot(cn,normalize(ck+ev))),mix(14.,56.,1.-roughnessFactor));
+        float clothResponse=.20+.80*(1.-smoothstep(.40,.87,roughnessFactor));
+        float nap=clothResponse*pow(max(0.,dot(cn,normalize(ck+ev))),mix(14.,56.,1.-roughnessFactor));
         float bounce=smoothstep(.12,.85,-cn.y)*smoothstep(-.08,.32,courtPoint.y);
         vec3 returnLight=vec3(.13,.068,.049)*(1.-keySide)*faces*smoothstep(-.20,.68,-cn.y);
         gl_FragColor.rgb=body*shade+pigment*(returnLight+vec3(.070,.041,.020)*bounce)+vec3(1.,.84,.68)*nap*(.018+.076*(1.-roughnessFactor));
-        gl_FragColor.rgb+=mix(vec3(.61,.78,1.),courtDye,.53)*edge*(.165+.42*value+.31*courtPulse);
+        gl_FragColor.rgb+=mix(vec3(.61,.78,1.),courtDye,.53)*edge*(.15+.39*value+.29*courtPulse)*(.61+.39*clothResponse);
         float contour=pow(1.-abs(dot(ev,cn)),2.);
         float bevel=pow(max(0.,dot(cn,normalize(cr+ev*.54))),6.);
         float separation=smoothstep(.08,.97,dot(cn,normalize(vec3(.81,.30,-.37))));
         vec3 foil=mix(vec3(.56,.78,1.),courtDye,.29);
-        gl_FragColor.rgb+=foil*(.23*bevel+.21*separation*contour)*(.48+.48*value);
+        gl_FragColor.rgb+=foil*(.23*bevel+.21*separation*contour)*(.48+.48*value)*(.61+.39*clothResponse);
         vec3 spec=reflect(-ev,cn);
         float softbox=smoothstep(.65,.94,dot(spec,normalize(vec3(-.76,.38,.49))));
-        gl_FragColor.rgb+=vec3(1.,.80,.54)*(.016+.145*(1.-roughnessFactor))*softbox;
+        gl_FragColor.rgb+=vec3(1.,.80,.54)*(.016+.145*(1.-roughnessFactor))*softbox*clothResponse;
         float contrast=dot(gl_FragColor.rgb,vec3(.21,.72,.07));
         gl_FragColor.rgb=max(vec3(.002),mix(vec3(contrast),gl_FragColor.rgb,1.085)*1.035-.009);
         gl_FragColor.rgb+=vec3(1.,.76,.46)*silk*(.008+.074*value)*(.35+.65*faces);
+        #ifdef COURT_JUNIOR
+          // Preserve the cornea, lashes, fine dental wire and warm complexion
+          // under the moving exhibition softbox, especially in side views.
+          float fine=step(3.5,finishKind)*(1.-step(8.5,finishKind));
+          float skinLit=step(10.5,finishKind)+1.-step(.49,abs(finishKind-2.));
+          vec3 warm=body*mix(vec3(.883,.726,.787),vec3(1.087,1.012,.979),keySide);
+          warm+=vec3(.081,.044,.024)*edge+vec3(.101,.062,.047)*nap;
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,warm,.879*skinLit);
+          float hairThread=1.-step(.49,abs(finishKind-9.));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,body,.958*hairThread);
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,body,.94*fine);
+          gl_FragColor.rgb=mix(body,gl_FragColor.rgb,clothAccess);
+        #endif
         }
         #include <tonemapping_fragment>`);
     };

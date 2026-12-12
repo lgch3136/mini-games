@@ -1,8 +1,10 @@
+import {cutCostume,cutLine,patternTools} from "./pattern-room.mjs?v=courtface1";
 // Pattern pieces are built in thousandths of stature, then sewn into the
 // shared skinned buffer once per LOD. No added children, textures or draws.
 export function tailor(T,study,near){
   if(!study.captain)return;
   const {geometry:g,id}=study,a=g.attributes,n=a.position.count;
+  const scale=near?65535:255;
   const points=[],normals=[],indices=[],uv=[],colors=[],bones=[],weights=[],rgb=new T.Color();
   const v=(...p)=>new T.Vector3(...p),tau=2*Math.PI,segments=near?40:18;
   function sew(shape,origin,size,dye,gloss=.2,bone=2){
@@ -13,19 +15,18 @@ export function tailor(T,study,near){
       p.fromBufferAttribute(m.position,i).multiply(size).add(origin).multiplyScalar(.001);
       sn.fromBufferAttribute(m.normal,i).divide(size).normalize();
       points.push(p.x,p.y,p.z);normals.push(Math.round(127*sn.x),Math.round(127*sn.y),Math.round(127*sn.z));
-      bones.push(bone,0,0,0);weights.push(255,0,0,0);
-      colors.push(Math.round(rgb.r*255),Math.round(rgb.g*255),Math.round(rgb.b*255));
-      uv.push(-1,gloss);
+      if(typeof bone==='function'){
+        const [a,b,t]=bone(p.x*1000,p.y*1000,p.z*1000);
+        const w=Math.min(255,Math.max(0,Math.round(255*t)));bones.push(a,b,0,0);weights.push(w,255-w,0,0);
+      }else{bones.push(bone,0,0,0);weights.push(255,0,0,0);}
+      const tone=m.tint?.getX(i)??1;
+      colors.push(Math.min(scale,Math.round(rgb.r*scale*tone)),Math.min(scale,Math.round(rgb.g*scale*tone)),Math.min(scale,Math.round(rgb.b*scale*tone)));
+      uv.push(cutting?-2:-1,gloss);
     }
     for(const k of shape.index.array)indices.push(start+k);
     shape.dispose();
   }
-  const bead=(p,size,color,gloss,bone)=>sew(new T.SphereGeometry(1,near?14:8,near?9:5),v(...p),v(...size),color,gloss,bone);
-  function cord(path,width,col,gloss=.25,bone=2,loop=false){
-    const arc=new T.CatmullRomCurve3(path.map(pt=>v(...pt)),loop);
-    const seg=loop?segments:Math.max(3,(path.length-1)*(near?4:2));
-    sew(new T.TubeGeometry(arc,seg,width,near?7:4,loop),v(),v(1,1,1),col,gloss,bone);
-  }
+  const {bead,cord}=patternTools(T,sew,near);
   function ellipse(row,t){
     const [y,rx,rz,cz,sag=0]=row;
     return [rx*Math.sin(t),y-sag*Math.cos(t),cz+rz*Math.cos(t)];
@@ -53,7 +54,11 @@ export function tailor(T,study,near){
       rest.setXYZ(i,rx,ny,rz);a.position.setXYZ(i,rx*study.height,ny*study.height,rz*study.height);
     }
   }
-  if(id===0){
+  let cutting=near;
+  if(near){
+    cutCostume(T,id,study.anchors,study.height,{sew,v,cord,bead});
+    cutting=false;
+  }else if(id===0){
     const lip=[836,39,40,-3,4];
     collar([[783,50,47,-14,7],[793,53,47,-11,6],[813,48,43,-7,5],lip,[837,36,37,-4,4],[815,40,36,-4,5],[795,28,29,-3]],0x242736);
     if(near)for(let i=1;i<28;i++){
@@ -89,7 +94,7 @@ export function tailor(T,study,near){
     // A bound edge instead of a paper thin hat viewed in profile.
     const brim=Array.from({length:near?40:20},(_,i)=>{
       const t=tau*i/(near?40:20),wave=1.6*Math.sin(11*t+.3)+.7*Math.cos(19*t);
-      return [100.7*Math.sin(t),920+3.5*Math.cos(2*t)+57*Math.cos(t)+wave,-15+81.7*Math.cos(t)];
+      return [114.21*Math.sin(t),916+2.15*Math.cos(2*t)+48.72*Math.cos(t)+1.12*Math.sin(8*t+.3)+.33*Math.cos(21*t),-15+97.51*Math.cos(t)];
     });
     cord(brim,2.55,0xbb7d3f,.22,3,true);
     if(near)cord(brim.map(([x,y,z])=>[x,y+1.87,z]),1.02,0xf2c980,.27,3,true);
@@ -108,6 +113,14 @@ export function tailor(T,study,near){
     let remove=false;
     for(let c=0;c<3;c++){
       const k=old[i+c],bone=a.skinIndex.getX(k);
+      if(near){
+        const garment=a.uv.getY(k)<(id===4?.5:2/3);
+        const arm=bone>=4&&bone<=9;
+        if(arm||(garment&&1000*pos.getY(k)>cutLine[id])){remove=true;break;}
+        // Old facing is folded down into the bespoke high collar.
+        const trim=bone===2&&a.uv.getX(k)>.377&&a.uv.getY(k)>.81&&a.uv.getY(k)<.86;
+        if(trim&&(id===0||id===2)){remove=true;break;}
+      }
       if((bone===6||bone===9)&&pos.getY(k)<wristY-.003){remove=true;break;}
     }
     if(!remove)retained.push(old[i],old[i+1],old[i+2]);
@@ -180,7 +193,8 @@ export function tailor(T,study,near){
   }
   concat("studyRest",points);concat("position",points.map(x=>x*study.height));concat("skinIndex",bones);
   concat("skinWeight",weights);concat("normal",normals);concat("uv",uv);
-  const pigment=new Uint8Array(3*n+colors.length);pigment.fill(255,0,n*3);pigment.set(colors,3*n);
+  const ArrayOfColor=near?Uint16Array:Uint8Array;
+  const pigment=new ArrayOfColor(3*n+colors.length);pigment.fill(scale,0,n*3);pigment.set(colors,3*n);
   g.setAttribute("color",new T.BufferAttribute(pigment,3,true));
   const index=n+points.length/3<65536?new Uint16Array(retained.length+indices.length):new Uint32Array(retained.length+indices.length);
   index.set(retained);index.set(indices,retained.length);g.setIndex(new T.BufferAttribute(index,1));

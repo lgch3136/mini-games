@@ -1,6 +1,30 @@
+// A high-resolution patch can have over 200,000 triangles. Calculate
+// area-weighted normals directly on its tight float streams, retaining
+// indexed seams and the winding of the source mesh.
+export function patchNormals(T,g){
+  const positions=g.attributes.position,tri=g.index;
+  if(!tri||tri.count<12288||!positions.isBufferAttribute||positions.itemSize!==3||
+     positions.normalized||g.attributes.normal){g.computeVertexNormals();return;}
+  const p=positions.array,i=tri.array,n=new Float32Array(p.length);
+  for(let k=0;k<i.length;k+=3){
+    const a=3*i[k],b=3*i[k+1],c=3*i[k+2];
+    const x=p[c]-p[b],y=p[c+1]-p[b+1],z=p[c+2]-p[b+2];
+    const u=p[a]-p[b],v=p[a+1]-p[b+1],w=p[a+2]-p[b+2];
+    const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+    n[a]+=nx;n[a+1]+=ny;n[a+2]+=nz;
+    n[b]+=nx;n[b+1]+=ny;n[b+2]+=nz;
+    n[c]+=nx;n[c+1]+=ny;n[c+2]+=nz;
+  }
+  for(let j=0;j<n.length;j+=3){
+    const inv=1/(Math.sqrt(n[j]*n[j]+n[j+1]*n[j+1]+n[j+2]*n[j+2])||1);
+    n[j]*=inv;n[j+1]*=inv;n[j+2]*=inv;
+  }
+  g.setAttribute('normal',new T.BufferAttribute(n,3));
+}
+
 export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=overture3";
-import {actorStrides,footTrack} from "./river-roles.mjs?v=sculpt2";
-import {bindImpact} from "./surface-impact.mjs?v=sculpt2";
+import {actorStrides,footTrack} from "./river-roles.mjs?v=courtface1";
+import {bindImpact} from "./surface-impact.mjs?v=courtface1";
 import {elasticHands} from "./elastic-arm.mjs?v=sculpt2";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };
@@ -83,7 +107,9 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
   const roots=[body,hip,head,...arms,...legs];
   const bones=roots.map(group=>{const b=new T.Bone();group.add(b);return b;});
   const joints=[], anchor=new Map(roots.map((group,i)=>[group,i]));
-  const inverseLimb=[], elbowY=[-.33,-.33,-.33,-.35,-.34][hero], kneeY=hero===4?-.36:-.37;
+  const {armGain=0,legGain=0}=model;
+  const inverseLimb=[], elbowY=[-.33,-.33,-.33,-.35,-.34][hero]-.507*armGain;
+  const kneeY=(hero===4?-.36:-.37)-.565*legGain;
   for(const [i,limb] of [...arms,...legs].entries()){
     const joint=new T.Bone();joint.position.y=i<2?elbowY:kneeY;limb.add(joint);
     bones.push(joint);joints.push(joint);
@@ -99,7 +125,7 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
   }
   const chestIndex=bones.length;
   if(ribcage){const bone=new T.Bone();bone.name="胸骨";ribcage.add(bone);bones.push(bone);}
-  const wrists=[],wristIndex=bones.length,handY=hero===3?-.627:hero===4?-.65:-.61;
+  const wrists=[],wristIndex=bones.length,handY=(hero===3?-.627:hero===4?-.65:-.61)-armGain;
   if(ribcage)for(let j=0;j<2;j++){
     const wrist=new T.Bone();wrist.position.set((j?1:-1)*.008,handY+.065-elbowY,.033);
     wrist.name=j?"右手腕":"左手腕";joints[j].add(wrist);wrists.push(wrist);bones.push(wrist);
@@ -150,10 +176,14 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     const fraction=bound(amount);
     lids.scale.y=1-.985*fraction;lids.position.z=.0016*fraction;
     if(model.expression?.lid)model.expression.lid.value=lids.scale.y;
+    if(model.expression?.portrait){
+      const mix=skin.morphTargetInfluences;
+      mix[0]=bound(model.expression.smile);mix[1]=fraction;mix[2]=fraction*mix[0];
+    }
   }
   // Shoe vertices rotate around the ankle, independently of shin pitch.
-  const ankleY=[-.675,0,-.675,-.651,-.735][hero];
-  const soleDepth=[.105,0,.099,.115,.10][hero];
+  const ankleY=[-.675,0,-.675,-.651,-.735][hero]-legGain;
+  const soleDepth=legGain?.108:[.105,0,.099,.115,.10][hero];
   const feet=hero===1?[]:legs.map((leg,j)=>{
     let index=elastic?.sandals[j],ankle=index===undefined?null:bones[index];
     if(!ankle){
@@ -168,6 +198,8 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     const bone=new T.Bone();bone.name=side<0?"左颊":"右颊";head.add(bone);
     const index=bones.length;bones.push(bone);return {bone,index,side};
   });
+  model.freeHand?.bind(wrists,bones,anchor);
+  model.flex?.bind(arms,joints,bones);
   root.updateWorldMatrix(true,true);
   const skeleton=new T.Skeleton(bones);
   // Finger signs stay switchable, with their root attached to the moving forearm.
@@ -175,104 +207,235 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     if(!node?.isGroup || !arms.includes(node.parent))continue;
     const arm=arms.indexOf(node.parent);(wrists[arm]||joints[arm]).attach(node);
   }
-  const out={p:[],n:[],c:[],idx:[],uv:[],gloss:[],finish:[],weight:[],bone:[]},retired=[],heldIndices=[];
-  const point=new T.Vector3(),local=new T.Vector3(),normal=new T.Vector3(),normals=new T.Matrix3();
-  root.traverse(mesh=>{
-    if(!mesh.isMesh||!mesh.material?.isMeshStandardMaterial||mesh.material.transparent)return;
-    let parent=mesh,bind=-1;
-    while(parent&&bind===-1){if(exclusions.has(parent))return;bind=anchor.get(parent)??-1;parent=parent.parent;}
-    if(bind<0)return;
-    // A fitted character keeps the gameplay pivots, sockets and sole calibration.
-    // Its torso and head already exist in the downloaded geometry.
-    if(model.poseOnly&&bind!==5&&bind!==6){retired.push(mesh);return;}
-    const geom=mesh.geometry,attr=geom.attributes,base=out.p.length/3,mat=mesh.material;
-    if(lids&&geom.userData.lidSide)bind=lidIndex;
-    normals.getNormalMatrix(mesh.matrixWorld);
-    for(let j=0;j<attr.position.count;j++){
-      point.fromBufferAttribute(attr.position,j).applyMatrix4(mesh.matrixWorld);out.p.push(point.x,point.y,point.z);
-      normal.fromBufferAttribute(attr.normal,j).applyNormalMatrix(normals);out.n.push(normal.x,normal.y,normal.z);
-      if(sheet){
-        if(geom.userData.robotFaceUV)out.uv.push(attr.uv.getX(j),.0625+.9375*attr.uv.getY(j));
-        else if(hero===1)out.uv.push(.5,.018);
-        else if(geom.userData.uniformUV||geom.userData.strawWeave)out.uv.push(attr.uv.getX(j),attr.uv.getY(j));
-        else if(geom.userData.faceUV)out.uv.push(attr.uv.getX(j),.5+.5*attr.uv.getY(j));
-        else out.uv.push(5/6,.625);
+  const point=new T.Vector3();
+  const g=model.reusableSkin||mergeBindPose();
+  function mergeBindPose(){
+    const portraitRanges=[];
+    const parts=[],retired=[];
+    let count=0,indexCount=0,bodyIndices=0;
+    const local=new T.Vector3(),normal=new T.Vector3(),normals=new T.Matrix3();
+    root.traverse(mesh=>{
+      if(!mesh.isMesh||!mesh.material?.isMeshStandardMaterial||mesh.material.transparent)return;
+      let parent=mesh,bind=-1;
+      while(parent&&bind===-1){if(exclusions.has(parent))return;bind=anchor.get(parent)??-1;parent=parent.parent;}
+      if(bind<0)return;
+      // A fitted character keeps the gameplay pivots, sockets and sole calibration.
+      // Its torso and head already exist in the downloaded geometry.
+      if(model.poseOnly&&bind!==5&&bind!==6){retired.push(mesh);return;}
+      const geom=mesh.geometry;
+      const total=geom.index?.count??geom.attributes.position.count;
+      parts.push({mesh,bind,base:count});
+      count+=geom.attributes.position.count;
+      indexCount+=total;
+      if(!geom.userData.pocketProp)bodyIndices+=total;
+    });
+    // Size typed streams once. Copying millions of boxed numbers through
+    // growing arrays briefly exceeded mobile memory on the larger heads.
+    const g=new T.BufferGeometry();
+    // 16-bit normal/weight streams are decoded by the GPU. Positions,
+    // expression deltas and paint coordinates keep full float precision.
+    const compact=!!(model.detailUV&&model.expression?.portrait&&bones.length<=256);
+    const field=(name,dim,Type=Float32Array,unit=false)=>{
+      const attr=new T.BufferAttribute(new Type(count*dim),dim,unit);
+      g.setAttribute(name,attr);
+      return attr;
+    };
+    const out={p:field("position",3),n:field("normal",3,compact?Int16Array:Float32Array,compact),c:field("color",3),
+      gloss:field("fieldGloss",1),finish:field("figureFinish",1,Uint8Array),
+      bone:field("skinIndex",4,compact?Uint8Array:Uint16Array),weight:field("skinWeight",4,compact?Uint16Array:Float32Array,compact)};
+    if(sheet||model.detailUV)out.uv=field("uv",2);
+    const ixStream=count>=65536?new Uint32Array(indexCount):new Uint16Array(indexCount);
+    // Bulk transform the rigid head, grip and equipment. The body still
+    // uses the per-vertex IK weights below. Only plain, non-interleaved
+    // streams qualify, so other costume layouts keep their own UV rules.
+    function solid(attr,mat,mesh,base,bind){
+      const data=mesh.geometry.userData;
+      if(!compact||sheet||bind!==2&&bind<7||data.expressionSurface||
+         attr.hipBlend||attr.chestWeight||attr.jointSpan||attr.position.count<256||
+         ![attr.position,attr.normal,attr.uv,attr.color,attr.figureFinish,attr.fieldGloss].every(
+           a=>!a||a.isBufferAttribute&&!a.normalized&&!a.isInterleavedBufferAttribute
+         )||attr.position.itemSize!==3||attr.normal.itemSize!==3||
+         attr.uv&&attr.uv.itemSize!==2||attr.color&&attr.color.itemSize!==3)return false;
+      const p=attr.position.array,n=attr.normal.array,col=attr.color?.array,em=mesh.matrixWorld.elements,en=normals.elements;
+      const position=out.p.array,direction=out.n.array,colour=out.c.array,bone=out.bone.array,weight=out.weight.array;
+      const gloss=data.fieldGloss??(data.faceUV?.25:data.uniformUV?.11:.15);
+      const finish=data.figureFinish??(gloss>=.67?4:data.handJoint?2:gloss>=.22&&gloss<.32&&bind===2?2:1);
+      const end=base+attr.position.count;
+      if(attr.uv)out.uv.array.set(attr.uv.array,base*2);
+      if(attr.fieldGloss)out.gloss.array.set(attr.fieldGloss.array,base);
+      else out.gloss.array.fill(gloss,base,end);
+      if(attr.figureFinish)out.finish.array.set(attr.figureFinish.array,base);
+      else out.finish.array.fill(finish,base,end);
+      const {r,g,b}=mat.color;
+      for(let i=3*base,j=0,k=4*base;j<p.length;i+=3,j+=3,k+=4){
+        const x=p[j],y=p[j+1],z=p[j+2];
+        position[i]=em[0]*x+em[4]*y+em[8]*z+em[12];
+        position[i+1]=em[1]*x+em[5]*y+em[9]*z+em[13];
+        position[i+2]=em[2]*x+em[6]*y+em[10]*z+em[14];
+        const X=n[j],Y=n[j+1],Z=n[j+2];
+        const a=en[0]*X+en[3]*Y+en[6]*Z,u=en[1]*X+en[4]*Y+en[7]*Z,v=en[2]*X+en[5]*Y+en[8]*Z;
+        const len=32767/(Math.sqrt(a*a+u*u+v*v)||1);
+        direction[i]=Math.round(a*len);direction[i+1]=Math.round(u*len);direction[i+2]=Math.round(v*len);
+        colour[i]=r*(col?col[j]:1);colour[i+1]=g*(col?col[j+1]:1);colour[i+2]=b*(col?col[j+2]:1);
+        bone[k]=bone[k+1]=bind;weight[k]=65535;
       }
-      if(!sheet&&model.detailUV){
-        out.uv.push(attr.uv?.getX(j)??0,attr.uv?.getY(j)??0);
-      }
-      const col=attr.color;
-      const gloss=attr.fieldGloss?.getX(j) ?? geom.userData.fieldGloss ?? (geom.userData.faceUV ? .25 : geom.userData.uniformUV ? .11 : hero===1 ? .56 : .15);
-      out.gloss.push(gloss);
-      out.finish.push(attr.figureFinish?.getX(j)??geom.userData.figureFinish??(gloss>=.67?4:hero===1?5:geom.userData.handJoint?2:gloss>=.22&&gloss<.32&&bind===2?2:1));
-      out.c.push(mat.color.r*(col?col.getX(j):1),mat.color.g*(col?col.getY(j):1),mat.color.b*(col?col.getZ(j):1));
-      const limb=bind-3;
-      let first=bind,second=bind,w=0;
-      const coat=attr.chestWeight?.getX(j) || 0;
-      if(limb>=0 && limb<4){
-        local.copy(point).applyMatrix4(inverseLimb[limb]);
-        const pivot=limb<2?elbowY:kneeY;
-        w=ease((pivot+.064-local.y)/.128);
-        second=7+limb;
-        if(elastic&&limb>=2&&mesh.userData.sandal){
-          second=elastic.sandals[limb-2];w=1;
-        }else if(limb>=2&&!elastic&&feet.length&&local.y<ankleY+.055){
-          first=7+limb;second=feet[limb-2].index;w=ease((ankleY+.055-local.y)/.086);
-        }else if(ribcage && limb<2 && geom.userData.handJoint){
-          const finger=attr.castFinger?.getX(j)||0;
-          if(finger&&sealHands){
-            const hand=sealHands[limb];
-            second=(attr.sealDigit.getX(j)?hand.sign:hand.normal)[finger-1];
-          }else second=finger?fingerIndex+finger-1:wristIndex+limb;
-          w=1;
-        }
-        else if(ribcage && limb<2 && attr.chestWeight && local.y<handY+.12){
-          first=7+limb;second=wristIndex+limb;w=ease((handY+.12-local.y)/.085);
-        }
-        else if(elastic&&limb<2&&attr.chestWeight&&local.y<elbowY-.055){
-          const span=elbowY-.055-(handY+.12),along=bound((elbowY-.055-local.y)/span);
-          first=7+limb;second=elastic.bends[limb];w=Math.sin(Math.PI*along)**2;
-        }
-      }else if(ribcage && bind===1){
-        local.copy(point).applyMatrix4(hipRest);
-        w=ease((local.y-.12)/.49);second=chestIndex;
-      }
-      if(bind===2&&geom.userData.expressionSurface&&smileBones.length){
-        const x=attr.position.getX(j),y=attr.position.getY(j),z=attr.position.getZ(j);
-        const cheek=smileBones[x<0?0:1];
-        w=ease((z-.073)/.087)*ease((.109-y)/.108)*ease((y+.095)/.077)*ease((Math.abs(x)+.014)/.097);
-        second=cheek.index;
-      }
-      if(coat>0){
-        // Interpolate two short rotations across the cap. Blending the full
-        // overhead arm rotation directly with the chest pinches the armpit.
-        if(coat>=.5){first=chestIndex;second=shoulderIndex+limb;w=2*(1-coat);}
-        else{first=shoulderIndex+limb;second=bind;w=1-2*coat;}
-      }
-      if(attr.hipBlend){first=bind;second=1;w=attr.hipBlend.getX(j);}
-      if(w>=.99999){out.bone.push(second,second,0,0);out.weight.push(1,0,0,0);}
-      else{out.bone.push(first,second,0,0);out.weight.push(1-w,w,0,0);}
+      return true;
     }
-    const ix=geom.index;
-    const indices=geom.userData.pocketProp?heldIndices:out.idx;
-    for(let j=0;j<(ix?ix.count:attr.position.count);j++)indices.push(base+(ix?ix.getX(j):j));
-    retired.push(mesh);
-  });
-  for(const mesh of retired){mesh.removeFromParent();mesh.geometry.dispose();}
-  const g=new T.BufferGeometry();
-  g.setAttribute("position",new T.Float32BufferAttribute(out.p,3));g.setAttribute("normal",new T.Float32BufferAttribute(out.n,3));
-  g.setAttribute("color",new T.Float32BufferAttribute(out.c,3));
-  g.setAttribute("figureFinish",new T.Uint8BufferAttribute(out.finish,1));
-  g.setAttribute("fieldGloss",new T.Float32BufferAttribute(out.gloss,1));g.setAttribute("skinIndex",new T.Uint16BufferAttribute(out.bone,4));
-  g.setAttribute("skinWeight",new T.Float32BufferAttribute(out.weight,4));const bodyIndices=out.idx.length;
-  if(heldIndices.length){
-    out.idx.push(...heldIndices);
-    const allIndices=out.idx.length;
-    g.userData.setPocketProp=shown=>g.setDrawRange(0,shown?allIndices:bodyIndices);
+    let next=0,pocket=bodyIndices;
+    for(let {mesh,bind,base} of parts){
+      const geom=mesh.geometry,attr=geom.attributes,mat=mesh.material;
+      if(lids&&geom.userData.lidSide)bind=lidIndex;
+      // Offsets are vectors in the sculpt's local axes. Include the scale of the
+      // head in bind space, but never translate a displacement or skin it twice.
+      if(geom.userData.portraitDeltas)portraitRanges.push({
+        base,axes:new T.Matrix3().setFromMatrix4(mesh.matrixWorld),poses:geom.userData.portraitDeltas,source:geom
+      });
+      normals.getNormalMatrix(mesh.matrixWorld);
+      if(!solid(attr,mat,mesh,base,bind))for(let j=0;j<attr.position.count;j++){
+        const i=base+j;
+        point.fromBufferAttribute(attr.position,j).applyMatrix4(mesh.matrixWorld);out.p.setXYZ(i,point.x,point.y,point.z);
+        normal.fromBufferAttribute(attr.normal,j).applyNormalMatrix(normals);out.n.setXYZ(i,normal.x,normal.y,normal.z);
+        if(sheet){
+          if(geom.userData.robotFaceUV)out.uv.setXY(i,attr.uv.getX(j),.0625+.9375*attr.uv.getY(j));
+          else if(hero===1)out.uv.setXY(i,.5,.018);
+          else if(geom.userData.uniformUV||geom.userData.strawWeave)out.uv.setXY(i,attr.uv.getX(j),attr.uv.getY(j));
+          else if(geom.userData.faceUV)out.uv.setXY(i,attr.uv.getX(j),.5+.5*attr.uv.getY(j));
+          else out.uv.setXY(i,5/6,.625);
+        }
+        if(!sheet&&model.detailUV){
+          out.uv.setXY(i,attr.uv?.getX(j)??0,attr.uv?.getY(j)??0);
+        }
+        const col=attr.color;
+        const gloss=attr.fieldGloss?.getX(j) ?? geom.userData.fieldGloss ?? (geom.userData.faceUV ? .25 : geom.userData.uniformUV ? .11 : hero===1 ? .56 : .15);
+        out.gloss.setX(i,gloss);
+        out.finish.setX(i,attr.figureFinish?.getX(j)??geom.userData.figureFinish??(gloss>=.67?4:hero===1?5:geom.userData.handJoint?2:gloss>=.22&&gloss<.32&&bind===2?2:1));
+        out.c.setXYZ(i,mat.color.r*(col?col.getX(j):1),mat.color.g*(col?col.getY(j):1),mat.color.b*(col?col.getZ(j):1));
+        const limb=bind-3;
+        let first=bind,second=bind,w=0;
+        const coat=attr.chestWeight?.getX(j) || 0;
+        if(limb>=0 && limb<4){
+          local.copy(point).applyMatrix4(inverseLimb[limb]);
+          if(limb<2&&compact&&geom.userData.courtArm&&model.flex.weight(out,i,limb,local.y))continue;
+          const pivot=limb<2?elbowY:kneeY;
+          w=ease((pivot+.064-local.y)/.128);
+          second=7+limb;
+          if(elastic&&limb>=2&&mesh.userData.sandal){
+            second=elastic.sandals[limb-2];w=1;
+          }else if(limb>=2&&!elastic&&feet.length&&local.y<ankleY+.055){
+            first=7+limb;second=feet[limb-2].index;w=ease((ankleY+.055-local.y)/.086);
+          }else if(ribcage && limb<2 && geom.userData.handJoint){
+            const finger=attr.castFinger?.getX(j)||0;
+            if(finger&&sealHands){
+              const hand=sealHands[limb];
+              second=(attr.sealDigit.getX(j)?hand.sign:hand.normal)[finger-1];
+            }else second=finger?fingerIndex+finger-1:wristIndex+limb;
+            w=1;
+          }
+          else if(ribcage && limb<2 && attr.chestWeight && local.y<handY+.12){
+            first=7+limb;second=wristIndex+limb;w=ease((handY+.12-local.y)/.085);
+          }
+          else if(elastic&&limb<2&&attr.chestWeight&&local.y<elbowY-.055){
+            const span=elbowY-.055-(handY+.12),along=bound((elbowY-.055-local.y)/span);
+            first=7+limb;second=elastic.bends[limb];w=Math.sin(Math.PI*along)**2;
+          }
+        }else if(ribcage && bind===1){
+          local.copy(point).applyMatrix4(hipRest);
+          w=model.detailUV?ease((local.y-.053)/.369):ease((local.y-.12)/.49);second=chestIndex;
+        }
+        if(bind===2&&geom.userData.expressionSurface&&smileBones.length){
+          const x=attr.position.getX(j),y=attr.position.getY(j),z=attr.position.getZ(j);
+          const cheek=smileBones[x<0?0:1];
+          w=ease((z-.073)/.087)*ease((.109-y)/.108)*ease((y+.095)/.077)*ease((Math.abs(x)+.014)/.097);
+          second=cheek.index;
+        }
+        if(coat>0){
+          // Interpolate two short rotations across the cap. Blending the full
+          // overhead arm rotation directly with the chest pinches the armpit.
+          if(coat>=.5){first=chestIndex;second=shoulderIndex+limb;w=2*(1-coat);}
+          else{first=shoulderIndex+limb;second=bind;w=1-2*coat;}
+        }
+        if(attr.jointSpan){
+          const span=attr.jointSpan.getX(j);
+          first=bind+(span>=1?1:0);second=first+1;w=span-(first-bind);
+        }
+        if(attr.hipBlend){first=bind;second=1;w=attr.hipBlend.getX(j);}
+        if(compact){
+          const j=4*i;
+          const q=w>=.99999?0:Math.round(w*65535);
+          out.bone.array[j]=w>=.99999?second:first;
+          out.bone.array[j+1]=second;
+          out.weight.array[j]=65535-q;out.weight.array[j+1]=q;
+        }
+        else if(w>=.99999){out.bone.setXYZW(i,second,second,0,0);out.weight.setXYZW(i,1,0,0,0);}
+        else{out.bone.setXYZW(i,first,second,0,0);out.weight.setXYZW(i,1-w,w,0,0);}
+      }
+      if(geom.userData.palmBlend){
+        // A continuous palm has shared web vertices between adjacent
+        // fingers. The sculpt stores relative bones, starting at the wrist.
+        const {links,weight}=geom.userData.palmBlend;
+        for(let a=0,k=base*4;a<links.length;a++,k++){
+          out.bone.array[k]=bind+links[a];
+          out.weight.array[k]=compact?weight[a]:weight[a]/65535;
+        }
+      }
+      const ix=geom.index;
+      const size=ix?ix.count:attr.position.count;
+      const held=geom.userData.pocketProp,start=held?pocket:next;
+      if(ix)for(let k=0;k<size;k++)ixStream[start+k]=base+ix.array[k];
+      else for(let k=0;k<size;k++)ixStream[start+k]=base+k;
+      if(held)pocket+=size;else next+=size;
+      retired.push(mesh);
+    }
+    for(const mesh of retired){mesh.removeFromParent();mesh.geometry.dispose();}
+    g.setIndex(new T.BufferAttribute(ixStream,1));
+    if(pocket!==bodyIndices)g.userData.setPocketProp=shown=>g.setDrawRange(0,shown?pocket:bodyIndices);
+    if(portraitRanges.length){
+      g.morphTargetsRelative=true;
+      if(model.expression?.pages){
+        g.userData.posePages=model.expression.pages(portraitRanges,point);
+      }else{
+        const morphs=[0,1,2].map(()=>new T.BufferAttribute(new Float32Array(out.p.array.length),3));
+        for(const {base,axes,poses} of portraitRanges)poses.forEach((delta,k)=>{
+          for(let j=0;j<delta.length;j+=3){
+            point.fromArray(delta,j).applyMatrix3(axes);
+            morphs[k].setXYZ(base+j/3,point.x,point.y,point.z);
+          }
+        });
+        g.morphAttributes.position=morphs;
+      }
+      // The lifted cheek and turning lip need their new surface directions.
+      // Pack a single signed delta instead of a normal texture per blink pose.
+      const change=new T.BufferAttribute(new Int8Array(out.n.array.length),3,true);
+      const faced=new T.Vector3();
+      for(const {base,source,axes,poses} of portraitRanges){
+        const a=source.attributes.position;
+        const lifted=a.clone(),temp=new T.BufferGeometry();
+        for(let i=0;i<lifted.array.length;i++)lifted.array[i]+=poses[0][i];
+        temp.setAttribute('position',lifted);
+        temp.setIndex(source.index);patchNormals(T,temp);
+        for(let j=0;j<a.count;j++){
+          faced.fromBufferAttribute(temp.attributes.normal,j).applyMatrix3(axes).normalize();
+          if(faced.lengthSq()<.25)continue;
+          normal.fromBufferAttribute(g.attributes.normal,base+j);
+          faced.sub(normal).multiplyScalar(.5);
+          change.setXYZ(base+j,faced.x,faced.y,faced.z);
+        }
+        temp.dispose();
+      }
+      g.setAttribute('smileNormal',change);
+    }
+    if(compact){
+      // The display just needs a conservative frustum bound. Rig and
+      // expression motion are already padded on skin.boundingSphere.
+      const array=out.p.array;
+      const box=new T.Box3();
+      for(let i=0;i<array.length;i+=3)box.expandByPoint(point.fromArray(array,i));
+      g.boundingSphere=box.getBoundingSphere(new T.Sphere());
+      g.boundingSphere.radius+=.08;
+    }else g.computeBoundingSphere();
+    return g;
   }
-  g.setIndex(out.idx);g.computeBoundingSphere();
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.76,metalness:.025,side:T.FrontSide});
-  if(sheet||model.detailUV)g.setAttribute("uv",new T.Float32BufferAttribute(out.uv,2));
   if(sheet)material.map=sheet;
   material.userData.robotFaceSheet=hero===1&&Boolean(sheet);material.userData.riverFigure=true;material.userData.impactUniform={value:0};material.userData.fieldContact={value:new T.Vector3(0,.5,1)};
   material.userData.figureKey={value:new T.Vector3(-13,30,10).normalize()};
@@ -287,18 +450,18 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
   // Use the character's actual sole, including open sandals and thick boots.
   // Eight rim samples and the centroid are baked once from the bind skin.
   const calibration=new T.Matrix4(),worldPoint=new T.Vector3(),soleWorld=new T.Vector3();
+  const bindPoints=g.attributes.position.array;
   for(const f of feet){
     let low=Infinity;const sign=f===feet[0]?-1:1;
-    for(let i=0;i<g.attributes.position.count;i++){
-      if(Math.sign(g.attributes.position.getX(i))===sign)low=Math.min(low,g.attributes.position.getY(i));
+    for(let i=0;i<bindPoints.length;i+=3){
+      if(bindPoints[i]*sign>0&&bindPoints[i+1]<low)low=bindPoints[i+1];
     }
     f.contacts=Array.from({length:8},()=>new T.Vector3());
     f.center=new T.Vector3();const scores=new Array(8).fill(-Infinity);let count=0;
     calibration.copy(f.ankle.matrixWorld).invert();
-    for(let i=0;i<g.attributes.position.count;i++){
-      point.fromBufferAttribute(g.attributes.position,i);
-      if(Math.sign(point.x)!==sign||point.y>low+.012)continue;
-      point.applyMatrix4(calibration);f.center.add(point);count++;
+    for(let i=0;i<bindPoints.length;i+=3){
+      if(bindPoints[i+1]>low+.012||bindPoints[i]*sign<=0)continue;
+      point.fromArray(bindPoints,i).applyMatrix4(calibration);f.center.add(point);count++;
       for(let j=0;j<8;j++){
         const heading=j*Math.PI/4,score=point.x*Math.sin(heading)+point.z*Math.cos(heading)-1.6*point.y;
         if(score>scores[j]){scores[j]=score;f.contacts[j].copy(point);}
@@ -325,8 +488,9 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
       const step=gait?.feet[j],pitch=track.roll*walk*(1-lock)+(step?.roll||0)*lock;
       const lift=track.lift*walk*bodyY*(1-lock)+(step?.lift||0)*lock;
       const toe=pitch>0?.208:.089;
-      const z=-side*restDepth[hero]*(1-walk)*(exhibit?1.22:1)+track.z*walk;
-      goal.set(side*(stanceWidth[hero]+.020*pushing+.014*(1-walk)),0,z).applyMatrix4(body.matrixWorld);
+      const ready=model.expression?.portrait&&exhibit;
+      const z=-side*(ready?.148:restDepth[hero])*(1-walk)*(exhibit?1.22:1)+track.z*walk;
+      goal.set(side*((ready?.184:stanceWidth[hero])+.020*pushing+.014*(1-walk)),0,z).applyMatrix4(body.matrixWorld);
       if(lock){goal.x+=(step.x-goal.x)*lock;goal.z+=(step.z-goal.z)*lock;}
       const gx=goal.x,gz=goal.z,y=ground?ground(gx,gz):floor;
       // Approximate slope along travel with a single extra height sample. The
@@ -491,5 +655,5 @@ export function articulate(T, model, hero, exclusions, panels, sheet, bladeMount
     }
 
   }
-  return {pose,plant,feet,wrists,cloneSeal,joints,skin,palm,effectPalm,facePalm,setBlink:lids?setBlink:null,brace:elastic?.brace,strike:elastic?.strike,knuckles:elastic?.knuckles,dispose(){skeleton.dispose();}};
+  return {pose,plant,feet,wrists,shoulders,cloneSeal,joints,skin,palm,effectPalm,facePalm,setBlink:lids?setBlink:null,brace:elastic?.brace,strike:elastic?.strike,knuckles:elastic?.knuckles,dispose(){skeleton.dispose();}};
 }

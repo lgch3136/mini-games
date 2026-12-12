@@ -9,7 +9,10 @@ export function canReturn(match,actor,slot) {
 }
 export function signatureRead(match,u){
   const t=match.time;
-  if(u.hero===7&&u.rallyUntil>t)return "得分机会 · 扣杀 +52  还剩 "+(u.rallyUntil-t).toFixed(1)+" 秒";
+  if(u.hero===7&&u.returnBall?.until>t){
+    const pad=u.returnBall,tip=u.skillRanks?.[1]&&!u.skillCds[1]&&Math.hypot(u.x-pad.x,u.z-pad.z)<5.35?"走进光圈或点按 E":"走进光圈";
+    return (pad.golden?"第 "+pad.stroke+" 拍":"网前追击")+" · "+tip+" · "+(pad.until-t).toFixed(1)+" 秒";
+  }
   if(u.hero===0&&canReturn(match,u,1))return "E 再按回到分身 · "+(Math.ceil((u.shadowStep.until-t)*10)/10).toFixed(1)+" 秒";
   if(u.hero===1&&active(u.echoDoor,t))return "任意门连通 · Q 从两端发炮 "+(u.echoDoor.until-t).toFixed(1)+" 秒";
   if(u.hero===2&&active(u.blueNucleus,t))return "苍核在场 · 大招瞄准蓝圈可引爆";
@@ -22,8 +25,10 @@ export function signatureRead(match,u){
 export function signatureTick(match,u){
   if(u.dead){
     u.nextCast=u.shadowStep=u.echoDoor=u.blueNucleus=u.grapple=null;
-    u.rallyUntil=u.kiCells=u.solar=u.solarUntil=u.bootUntil=u.bootTravel=0;return;
+    u.returnBall=null;u.serveSide=0;
+    u.kiCells=u.solar=u.solarUntil=u.bootUntil=u.bootTravel=0;return;
   }
+  if(u.returnBall&&u.returnBall.until<=match.time)u.returnBall=null;
   if(u.shadowStep&&u.shadowStep.until<=match.time)u.shadowStep=null;
   if(u.hero===5&&u.skateUntil>match.time&&u.bootUntil>match.time){
     const travel=Math.hypot(u.x-u.skateX,u.z-u.skateZ);
@@ -39,10 +44,6 @@ export function signatureHit(match,attacker,victim,meta,absorbed){
   if(victim.kind==="hero"&&victim.hero===6&&victim.solarUntil>match.time&&victim.solarShield>match.time&&absorbed>0)
     victim.solar=Math.min(100,(victim.solar||0)+absorbed);
   if(attacker?.kind!=="hero"||!body(victim)||attacker.team===victim.team)return;
-  if(attacker.hero===7&&meta.shotKind==="shuttle"&&!attacker.dead){
-    attacker.rallyUntil=match.time+4;
-    attacker.skillCds[1]=Math.max(0,attacker.skillCds[1]-2);
-  }
   if(attacker.hero===3&&(meta.shotKind==="ki"||meta.roleAccent?.name==="定身蓄气"))
     attacker.kiCells=Math.min(2,(attacker.kiCells||0)+1);
   if(attacker.hero===4&&meta.skillIndex===0&&meta.punchIndex===0)

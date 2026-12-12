@@ -1,4 +1,4 @@
-import {rallyImpact} from "./rally.mjs?v=sculpt2";
+import {rallyImpact,advanceDrop} from "./rally.mjs?v=courtface1";
 import {wardEntry,shieldTaken} from "./river-ward.mjs?v=canyon-palm1";
 import {canTarget} from "./estuary-lanes.mjs?v=sculpt2";
 
@@ -18,6 +18,7 @@ export function releaseKi(match,caster,visual,spell=kiBolt){
 // Target selection only assists the initial heading. Collision uses the current positions.
 export function advanceKi(match,shot,step,guards,hit,emit){
   if(shot.launchedAt===match.time)return;
+  if(shot.visual?.drop){advanceDrop(match,shot,hit,emit);return;}
   const travel=Math.min(shot.remaining,shot.speed*step);
   let first=null,protectedAlly=null,at=travel;
   for(const unit of match.units){

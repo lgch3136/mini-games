@@ -1,13 +1,33 @@
-// Pixel density and scene detail are independent. The framebuffer also has an
-// area limit so a large Retina monitor cannot silently allocate a 5K MSAA surface.
-const densityCaps=[2,1.5,1];
-const pixelBudgets=[3200000,2100000,1100000];
-export function fieldDensity(tier,width,height,device,scale=1) {
+// The full-quality tier follows the display. The two explicit battery-saving
+// tiers have their own budgets. The WebGL hardware bounds apply to every tier.
+const densityCaps=[Infinity,1.65,1];
+const pixelBudgets=[Infinity,2600000,1100000];
+export function fieldDensity(tier,width,height,device,scale=1,edge=Infinity) {
   const native=Number.isFinite(device)&&device>0?device:1;
-  const area=Math.max(1,width)*Math.max(1,height);
-  return Math.min(native,densityCaps[tier],Math.sqrt(pixelBudgets[tier]/area))*scale;
+  width=Math.max(1,width);height=Math.max(1,height);
+  const budget=Math.sqrt(pixelBudgets[tier]/(width*height));
+  return Math.min(native*scale,densityCaps[tier]*scale,budget*scale,edge/Math.max(width,height));
 }
 
+// Start at native resolution, supersampling 1x LCDs. Adjust down only after
+// sustained missed frames, with hysteresis. Loading/changing models and tab
+// visibility changes are not evidence of a slow rasterizer.
+export function studioDensity(edge) {
+  let misses=0,steady=0,rung=0,viewKey="";
+  const steps=[1,.88,.77,.66,.56];
+  return function(width,height,dpr,elapsed,reduced=false) {
+    const newKey=width+"x"+height+"@"+dpr;
+    if(viewKey!==newKey){rung=misses=steady=0;viewKey=newKey;}
+    if(elapsed>0&&elapsed<.16){
+      if(elapsed>(reduced?.053:.032)){steady=0;misses++;}
+      else {misses=Math.max(0,misses-2);steady=elapsed<(reduced?.038:.020)?steady+elapsed:0;}
+      if(misses>=26&&rung<steps.length-1){rung++;steady=misses=0;}
+      if(steady>7&&rung){rung--;steady=misses=0;}
+    }
+    const requested=Math.max(1.42,dpr||1);
+    return Math.min(edge/Math.max(width,height),Math.max(1,requested*steps[rung]));
+  };
+}
 // Compare the observed cost of two pixel densities at a similar scene load.
 // Isolated asset compilation or input stalls should not spend a whole match at low density.
 export function fieldFrameBudget(){

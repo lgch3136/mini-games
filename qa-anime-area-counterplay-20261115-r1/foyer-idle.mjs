@@ -17,8 +17,30 @@ function studyControls(model,hero){
   const v=()=>bones[0].position.clone(),q=()=>bones[0].quaternion.clone();
   const rest=bones.map(b=>({p:b.position.clone(),q:b.quaternion.clone()}));
   const bind=skin.skeleton.boneInverses.map(inv=>v().setFromMatrixPosition(inv.clone().invert()));
+  // Combat can stretch a sleeve separately from the palm. For portraits
+  // reconstruct the links from the fitted bind lengths and actual joint
+  // rotations instead of inheriting offsets from the simulation skeleton.
+  const links=[4,5,7,8].map(k=>({k,span:v().subVectors(bind[k+1],bind[k])}));
+  for(const {k,span} of links)rest[k+1].p.copy(span).applyQuaternion(rest[k].q).add(rest[k].p);
   const floor=(rest[12].p.y+rest[15].p.y)*.5;
   skin.geometry.computeBoundingBox();const height=skin.geometry.boundingBox.max.y-floor;
+  // Project the actual two outsoles into a shared stage plane. Retargeting
+  // a proxy ankle also transferred its toe pitch, sinking the front foot on
+  // short boots. Keep the horizontal heading, but measure depth separately.
+  const tread=skin.userData.soleSamples,up=v().set(0,1,0);
+  let settleY=0;
+  if(tread?.every(indices=>indices.length)){
+    const positions=skin.geometry.attributes.position;
+    for(let j=0;j<2;j++){
+      const key=12+3*j,foot=rest[key],forward=v().set(0,0,1).applyQuaternion(foot.q);
+      const bottom=tread[j].reduce((y,k)=>Math.min(y,positions.getY(k)),Infinity);
+      const contact=bind[key].y+.012-bottom;
+      foot.q.setFromAxisAngle(up,Math.atan2(forward.x,forward.z));
+      settleY+=.5*(contact-foot.p.y);
+      foot.p.y=contact;
+    }
+    skin.userData.stageContact=true;
+  }
   const hands=[null,null],baked=[null,null],travel={phase:0};
   const axis=v(),pole=v(),mid=v(),end=v(),upper=v(),lower=v(),oldTop=v(),oldLower=v(),dir=v();
   const q1=q(),q2=q(),q3=q(),oldA=q(),oldB=q(),oldW=q(),delta=q(),current=q();
@@ -97,6 +119,10 @@ function studyControls(model,hero){
     b.position.copy(a.position).add(oldTop);w.position.copy(b.position).add(oldLower);
   }
   function apply(){
+    // Driver restores all retargeted positions before each solve, so this
+    // is an absolute adjustment, independent of frame count or resize.
+    for(const {k,span} of links)bones[k+1].position.copy(span).applyQuaternion(bones[k].quaternion).add(bones[k].position);
+    if(settleY)for(const b of bones)b.position.y+=settleY;
     for(let j=0;j<2;j++){
       const i=10+3*j,a=bones[i],b=bones[i+1],c=bones[i+2],foot=rest[i+2];
       joint(a.position,b.position,c.position,foot.p,j?1:-1,false);
@@ -124,9 +150,11 @@ export function foyerIdle(model,hero){
   const shoeRest=hero===1?model.legs.map(leg=>{hip.updateMatrix();leg.updateMatrix();return hip.matrix.clone().multiply(leg.matrix);}):null;
   const compensation=hip.matrix.clone();
   const handTargets=[new Array(4),new Array(4)];
-  return function idle(t,amplitude=1){
+  return function idle(t,amplitude=1,portrait=false){
     for(const {n,p,r} of neutral){n.position.copy(p);n.rotation.copy(r);}
-    const phase=stagePhase(t,hero);
+    model.lookAtCourt?.(t,amplitude);
+    // Hold the hands clear of the face during a close inspection.
+    const phase=portrait?6.2:stagePhase(t,hero);
     if(study)study.travel.phase=phase;
     const g=amplitude,prep=beat(phase,0,.43,.48,.99)*g;
     const look=beat(phase,.06,.68,1.99,3.18)*g;
@@ -177,14 +205,22 @@ export function foyerIdle(model,hero){
       hip.updateMatrix();compensation.copy(hip.matrix).invert();
       for(let j=0;j<2;j++){const leg=model.legs[j];leg.matrix.multiplyMatrices(compensation,shoeRest[j]);leg.matrix.decompose(leg.position,leg.quaternion,leg.scale);}
     }else if(hero===2){
-      hand(1,.074,.843,.126,.51*g+.42*contact);hand(0,-.16,.47,.035,.56*lift);head.rotation.x+=.14*contact;
+      if(portrait){
+        arm[1].rotation.set(.053+.048*breathing,-.15,.018);
+        elbows[1].rotation.set(-.83-.056*settle,-.14,-.26);
+      }
+      hand(1,.074,.843,.126,(portrait?0:.51)*g+.42*contact);hand(0,-.16,.47,.035,.56*lift);head.rotation.x+=.14*contact;
     }else if(hero===3){
       hand(0,-.124,.605,.119,.46*g+.36*lift);hand(1,.100,.731,.132,.48*g+.52*contact);
       chest.rotation.y-=.19*follow;head.rotation.x+=.063*lift;
     }else if(hero===4){
-      hand(1,.071,.936,.064,.38*g+.59*contact);hand(0,-.135,.466,.054,.49*lift);
+      hand(1,.071,.936,.064,.087*g+.883*contact);hand(0,-.135,.466,.054,.49*lift);
       head.rotation.x-=.13*follow;head.rotation.y+=.21*follow;
     }else if(hero===5){
+      if(portrait){
+        arm[1].rotation.set(-.13+.035*breathing,-.10,-.061);
+        elbows[1].rotation.set(-.54-.056*settle,-.14,-.084);
+      }
       hand(1,.02,.815,.187,contact*(1-.78*follow));hand(0,-.027,.574,.206,follow);
       head.rotation.x+=.32*follow;head.rotation.y-=.22*follow;
     }else{

@@ -31,3 +31,20 @@ export function playMedal(context,id,env){
   node.onended=()=>{node.disconnect();env.disconnect()};
   node.start(t,take.offset,take.duration);
 }
+// Small practice taps sit behind the melody. They use the same decoded
+// take as a drop shot but never feed its hit transient into the music bus.
+export function playRallyTap(context,count){
+  const take=cueFor("netTap");
+  if(!take||!Number.isInteger(count)||count<1||context.state!=="running")return false;
+  const second=(count&1)===0;
+  const env=context.createGain(),node=context.createBufferSource();
+  const rate=second?1.104:.949;
+  const t=context.currentTime,end=t+take.duration/rate;
+  node.buffer=take.wave;node.playbackRate.value=rate;
+  env.gain.setValueAtTime((second?.108:.087)*(count<=2?1:.56),t);
+  env.gain.setTargetAtTime(.0001,end-.079,.014);
+  node.connect(env);env.connect(context.destination);
+  node.onended=()=>{node.disconnect();env.disconnect()};
+  node.start(t,take.offset,take.duration);
+  return true;
+}

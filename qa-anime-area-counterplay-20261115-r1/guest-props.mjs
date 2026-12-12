@@ -71,7 +71,7 @@ export function guestFlights(T,scene,preview=false){
     else if(kind==="halo"){g=haloGeometry(T);m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});}
     else{g=new T.ConeGeometry(.066,.53,8);g.rotateX(Math.PI/2);m=new T.MeshBasicMaterial({color:0x9ee6fa});}
     const mesh=new T.InstancedMesh(g,m,24);mesh.frustumCulled=false;mesh.count=0;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    mesh.name={shuttle:"追风平抽",smash:"凌空扣杀",football:"旋转足球",halo:"八分光轮",dart:"腕表光针"}[kind];scene.add(mesh);batches.set(kind,mesh);return mesh;
+    mesh.name={shuttle:"过网轻吊",smash:"决胜三拍",football:"旋转足球",halo:"八分光轮",dart:"腕表光针"}[kind];scene.add(mesh);batches.set(kind,mesh);return mesh;
   }
   return {begin(){for(const batch of batches.values())batch.count=0;},place(kind,point,face,age,pitch=0){
     const batch=get(kind);if(batch.count>=24)return;

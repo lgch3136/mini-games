@@ -1,8 +1,8 @@
-import {dialGeometry} from "./armillary-dial.mjs?v=gloaming1";
+import {dialGeometry} from "./armillary-dial.mjs?v=courtface1";
 // One deterministic panorama per resize. The clockwork, particles, performer
 // and sky current have independent motion. No downloaded background or atlas.
 export function paintHall(canvas,pivot){
-  const g=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+  const g=canvas.getContext("2d",{willReadFrequently:true}),w=canvas.width,h=canvas.height;
   const {x:cx,y:cy,r}=dialGeometry(w,h,pivot),tau=Math.PI*2;
   let seed=44041;
   const dice=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

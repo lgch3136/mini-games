@@ -1,18 +1,18 @@
-import {selectionHall} from "./selection-hall.mjs?v=sculpt2";
-import {primeGallery} from "./gallery-catalog.mjs?v=prismcourt1";
-import {livingRoster} from "./living-roster.mjs?v=sculpt2";
-import {skillGuide} from "./skill-guide.mjs?v=sculpt2";
+import {selectionHall} from "./selection-hall.mjs?v=courtface1";
+import {primeGallery} from "./gallery-catalog.mjs?v=courtface1";
+import {livingRoster} from "./living-roster.mjs?v=courtface1";
+import {skillGuide} from "./skill-guide.mjs?v=courtface1";
 import {supportDraft} from "./summoner-controls.mjs?v=sculpt2";
 import {draftScore} from "./draft-score.mjs?v=gloaming1";
 import {skillIcon} from "./skill-icon.mjs?v=sculpt2";
-import {observatorySky} from "./observatory-sky.mjs?v=sculpt2";
-import {heroDefinitions} from "./hero-codex.mjs?v=sculpt2";
+import {observatorySky} from "./observatory-sky.mjs?v=courtface1";
+import {heroDefinitions} from "./hero-codex.mjs?v=courtface1";
 import {buildFor,gear} from "./gear-catalog.mjs?v=sculpt2";
 const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
 const hall=selectionHall(document.getElementById("menu"));
-const runtime = new URL("./game.min.js?v=sculpt2",import.meta.url);
+const runtime = new URL("./game.min.js?v=courtface1",import.meta.url);
 let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 
@@ -161,7 +161,7 @@ const tactics=[
  "手枪先抓住前排，再用火箭贴身。目标退入草中能切断牵引。",
  "出脚后横移，等兵线让出射角。滑行五格后的强踢可穿过首名小兵，麻醉针留给追兵。",
  "开盾接住火力。六秒内交出光线，把计时器储存的能量还给敌人。",
- "侧跨救球，找准空隙打出平抽。命中英雄或小兵后，在四秒内跳起扣杀。"
+ "轻吊越过前排，踩进光圈接回球。左右换位，打出决胜三拍。"
 ];
 function updateGear(id){
  const list=document.getElementById("draft-gear"),hunts=document.getElementById("opening-role").value==="hunt";
@@ -181,7 +181,7 @@ const combinations=[
   [[0,"抓住前排"],[1,"牵引贴身"]],
   [[1,"滑行五格"],[0,"强踢穿兵"]],
   [[1,"开盾蓄光"],[2,"增强光束"]],
-  [[1,"滑步抢位"],[0,"平抽得分"],[2,"凌空重扣"]]
+  [[0,"轻吊后排"],[1,"扑救回球"],[2,"变线连扣"]]
 ];
 function chainReady(id){
   chain.setAttribute("aria-pressed","false");

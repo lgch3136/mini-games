@@ -6,7 +6,7 @@ export const heroDefinitions=[{id:"naruto",name:"漩涡鸣人",color:16753210,hp
 {id:"luffy",name:"蒙奇·D·路飞",color:16736594,hp:590,speed:5.1,range:reachBands.stretch,damage:36,interval:.87,cds:[4.5,9,21],skills:["橡胶手枪","橡胶火箭","橡胶机关枪"]},
 {id:"conan",name:"江户川柯南",color:0x8fcaef,hp:425,speed:5.5,range:reachBands.marksman,damage:26,interval:.73,cds:[5,11,21],skills:["强力足球","滑板疾行","腕表麻醉针"]},
 {id:"ultraman",name:"奥特曼",color:0x9ed9ee,hp:535,speed:4.9,range:reachBands.melee,damage:37,interval:.89,cds:[5,10,23],skills:["八分光轮","奥特屏障","斯派修姆光线"]},
-{id:"paul",name:"保罗",color:0xff9060,hp:440,speed:5.55,range:reachBands.marksman,damage:25,interval:.70,cds:[4.6,9.5,21],skills:["追风平抽","飞身救球","凌空扣杀"]}];
+{id:"paul",name:"保罗",color:0xff9060,hp:440,speed:5.55,range:reachBands.marksman,damage:25,interval:.70,cds:[5.1,8.5,22],skills:["过网轻吊","鱼跃扑救","决胜三拍"]}];
 
 export const areaSpells=Object.freeze({"0:2":Object.freeze({radius:5.5,damage:170,stun:.6,fallback:"self"}),"2:0":Object.freeze({radius:3.6,damage:70,stun:.7,fallback:"self"}),"2:2":Object.freeze({radius:5.3,damage:210,stun:.3,fallback:"forward"})});
 export const kamehameha=Object.freeze({length:14,width:1.3,damage:205,stun:.35});

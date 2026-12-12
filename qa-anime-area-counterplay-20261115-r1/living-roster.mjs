@@ -5,7 +5,8 @@ const clips=[
   new URL("./assets/portrait-goku.gif",import.meta.url).href,
   new URL("./assets/portrait-luffy.gif",import.meta.url).href,
   new URL("./assets/portrait-conan.gif",import.meta.url).href,
-  new URL("./assets/portrait-ultraman.gif",import.meta.url).href
+  new URL("./assets/portrait-ultraman.gif",import.meta.url).href,
+  new URL("./assets/portrait-67-live.webp",import.meta.url).href
 ];
 export function livingRoster(menu,choices){
   const media=matchMedia("(prefers-reduced-motion: reduce)"),motion=document.getElementById("draft-motion");
@@ -17,7 +18,7 @@ export function livingRoster(menu,choices){
     const active=available(),animate=active&&!media.matches;
     menu.classList.toggle("court-running",animate);menu.classList.toggle("court-quiet",active&&media.matches);
     if(!animate){for(const effect of effects)effect.cancel();effects=[];}
-    const id=active?(hover??selected):-1;if(id===owner)return;
+    const id=animate?(hover??selected):-1;if(id===owner)return;
     image.remove();image.removeAttribute("src");owner=id;
     if(id<0||!clips[id])return;
     image.src=clips[id];const box=choices.querySelector('[data-hero="'+id+'"] .roster-window');

@@ -1,7 +1,8 @@
-import {guestFlights,footballGeometry} from "./guest-props.mjs?v=sculpt2";
+import {courtBeacons} from "./court-beacon.mjs?v=courtface1";
+import {guestFlights,footballGeometry} from "./guest-props.mjs?v=courtface1";
 import {shuttleGeometry} from "./shuttle.mjs?v=sculpt2";
 import {shotCourse,airTrails,FlightHistory} from "./flight-course.mjs?v=nocturne1";
-import {spellTint} from "./surface-impact.mjs?v=sculpt2";
+import {spellTint} from "./surface-impact.mjs?v=courtface1";
 // Directional bolts, cart shells and hero shots follow the same live simulation positions.
 // Each shape occupies at most one instanced draw regardless of the size of the wave.
 function laneShotGeometry(T,kind){
@@ -185,7 +186,7 @@ export function kiFlight(T,scene,land,palmOf){
       }`});
   const mesh=new T.Mesh(geometry,material);mesh.name="掌心气弹";mesh.frustumCulled=false;
   mesh.renderOrder=3;mesh.visible=false;scene.add(mesh);
-  const guests=guestFlights(T,scene);
+  const guests=guestFlights(T,scene),court=courtBeacons(T,scene,land);
   const flights=new Map(),hand=new T.Vector3(),point=new T.Vector3();
   let frame=0,used=0,lastTime=-1;
   function add(x,y,z,r,dx,dz,tail,angle,strength){
@@ -194,11 +195,11 @@ export function kiFlight(T,scene,land,palmOf){
     glow.setXY(used++,angle,strength);
   }
   function reset(){
-    guests.reset();flights.clear();geometry.instanceCount=0;mesh.visible=false;lastTime=-1;used=0;
+    guests.reset();court.reset();flights.clear();geometry.instanceCount=0;mesh.visible=false;lastTime=-1;used=0;
   }
   function draw(view){
     if(view.time<lastTime)reset();
-    guests.begin();const time=view.poseTime??view.time;lastTime=view.time;frame++;used=0;
+    guests.begin();court.draw(view,guests);const time=view.poseTime??view.time;lastTime=view.time;frame++;used=0;
     for(const unit of view.units){
       const a=unit.action;
       if(unit.hero!==3||unit.kind!=="hero"||unit.dead||a?.kind!=="skill"||a.skillIndex!==0||a.resolved)continue;
@@ -224,7 +225,12 @@ export function kiFlight(T,scene,land,palmOf){
       // Carry the height of a jump smash down the lane before it drops.
       // The cork follows the tangent even when a target sidesteps the shot.
       let pitch=0;
-      if(shot.skin==="shuttle"||shot.skin==="smash"){
+      if(shot.visual.drop){
+        const v=shot.visual,u=Math.min(1,Math.max(0,(view.time-shot.launchedAt)/v.flight));
+        const peak=.68+v.length*.154,sy=land(sx,sz)+.95+entry.oy,ey=land(v.targetX,v.targetZ)+.14;
+        point.y=sy+(ey-sy)*u+peak*4*u*(1-u);
+        pitch=Math.atan2(sy-ey+peak*4*(2*u-1),v.length);
+      }else if(shot.skin==="shuttle"||shot.skin==="smash"){
         const smash=shot.skin==="smash",length=smash?6.7:5.2;
         const u=Math.min(1,travel/length),arc=smash?.14:.22;
         point.y=land(shot.x,shot.z)+.95+entry.oy*(1-u)*(1-u)+arc*4*u*(1-u);
@@ -250,7 +256,7 @@ export function kiFlight(T,scene,land,palmOf){
     }
   }
   return {draw,pointOf:id=>flights.get(id)?.point,reset,
-    dispose(){reset();guests.dispose();mesh.removeFromParent();geometry.dispose();material.dispose();}};
+    dispose(){reset();court.dispose();guests.dispose();mesh.removeFromParent();geometry.dispose();material.dispose();}};
 }
 
 // A hit begins at the near side of its victim, with all streaks sharing a single bounded draw.

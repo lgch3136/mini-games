@@ -1,10 +1,12 @@
-import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=prismcourt1";
-import {tailor} from "./tailoring.mjs?v=gloaming1";
+import {driveExpression} from "./portrait-ink.mjs?v=courtface1";
+import {readTriangles,FITTED,FITTED_HD,STUDY,STUDY_HD} from "./hero-indices.mjs?v=courtface1";
+import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=courtface1";
+import {tailor} from "./tailoring.mjs?v=courtface1";
 import {refineBind,combatPose} from "./performance-rig.mjs?v=sculpt2";
-import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=sculpt2";
-import {fighterSculpt,mountFighter} from "./martial-form.mjs?v=sculpt2";
+import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=courtface1";
+import {fighterSculpt,mountFighter,fullFighter} from "./martial-form.mjs?v=courtface1";
 import {fittedSoles} from "./field-gait.mjs?v=sculpt2";
-import {bindLitSurface} from "./surface-impact.mjs?v=sculpt2";
+import {bindLitSurface} from "./surface-impact.mjs?v=courtface1";
 
 const shapes=new Map(), ready=new Map();
 let recent=0, exhibitLimit=2;
@@ -19,12 +21,13 @@ async function readShape(T,url,primed){
   if(!response.ok)throw Error("角色几何下载失败 "+response.status);
   const stream=response.body.pipeThrough(new DecompressionStream("gzip"));
   const data=await new Response(stream).arrayBuffer(),d=new DataView(data);
-  if(d.getUint32(0)===0x43505431)return readCaptain(T,data);
-  if(d.getUint32(0)!==0x53545634)throw Error("角色几何版本不兼容");
+  const format=d.getUint32(0);
+  if(format===FITTED||format===FITTED_HD)return readCaptain(T,data);
+  if(format!==STUDY&&format!==STUDY_HD)throw Error("角色几何版本不兼容");
   const height=d.getFloat32(4,true),anchors=[];
   for(let i=0;i<16;i++)anchors.push(new T.Vector3().fromArray(new Float32Array(data,8+i*12,3)).multiplyScalar(height));
   const n=d.getUint32(200,true),faces=d.getUint32(204,true),start=208;
-  if(n<8||n>65535||data.byteLength!==start+11*n+6*faces)throw Error("角色网格不完整");
+  const indices=readTriangles(d,n,faces,start+11*n);
   const position=new Float32Array(n*3),raw=new Int16Array(data,start,3*n);
   const atlas=new Float32Array(n*3);
   for(let k=0;k<3;k++){
@@ -37,11 +40,6 @@ async function readShape(T,url,primed){
   for(let i=0;i<n;i++){ix[i*4]=skin[i];ix[i*4+1]=skin[n+i];wt[i*4]=skin[2*n+i]/255;wt[i*4+1]=1-wt[i*4];}
   const heading=new Float32Array(2*n);
   for(let i=0;i<n;i++){heading[2*i]=skin[3*n+i]/127.5-1;heading[2*i+1]=(skin[4*n+i]-128)/340;}
-  const indices=new Uint16Array(3*faces),offset=start+11*n;
-  for(let k=0;k<3;k++){
-    let value=0;
-    for(let i=0;i<faces;i++){value=(value+d.getUint16(offset+2*(k*faces+i),true))&65535;indices[i*3+k]=value;}
-  }
   const geometry=new T.BufferGeometry();geometry.setIndex(new T.BufferAttribute(indices,1));
   geometry.setAttribute("position",new T.BufferAttribute(position,3));geometry.setAttribute("studyRest",new T.BufferAttribute(atlas,3));
   geometry.setAttribute("skinIndex",new T.BufferAttribute(ix,4));geometry.setAttribute("skinWeight",new T.BufferAttribute(wt,4));
@@ -72,7 +70,7 @@ function trimGallery(protect){
   for(const [key,item] of previews){
     if(excess<=0)break;
     if(key===protect||item.users)continue;
-    galleryResident(item.id,false);item.geometry.dispose();item.map.dispose();item.fighter?.geometry.dispose();item.fighter?.map.dispose();ready.delete(key);shapes.delete(key);excess--;
+    galleryResident(item.id,false);item.geometry.dispose();item.map.dispose();if(item.fighter&&!item.fighter.full){item.fighter.geometry.dispose();item.fighter.map.dispose();}ready.delete(key);shapes.delete(key);excess--;
   }
 }
 let wantedGallery=null,galleryQueue=Promise.resolve();
@@ -82,7 +80,7 @@ async function readStudy(T,id,meshUrl,textureUrl,primed=null){
   const [mesh,image]=await Promise.allSettled([readShape(T,meshUrl,primed?.bytes),primed?.painted??picture()]);
   if(mesh.status==="rejected")throw mesh.reason;
   if(image.status==="rejected"){mesh.value.geometry.dispose();throw image.reason;}
-  const map=new T.Texture(image.value);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;map.needsUpdate=true;
+  const map=new T.Texture(image.value);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true;
   return {id,map,...mesh.value};
 }
 export function loadStudy(T,id,exhibit){
@@ -102,11 +100,15 @@ function getStudy(T,id,exhibit){
   if(cached){cached.last=++recent;return Promise.resolve(cached);}
   return once(shapes,key,async()=>{
     let result;
-    if(exhibit){
-      try{result=await readStudy(T,id,exhibitMesh,exhibitMap,primed);result.fourViews=true;}
+    if(id===3&&exhibit){
+      try{result=await fullFighter(T,assets[id][5],primed?.painted);}
+      catch(error){console.warn("道服材质暂不可用",error);}
+    }
+    if(!result&&exhibit){
+      try{result=await readStudy(T,id,exhibitMesh,exhibitMap,id===3?null:primed);result.fourViews=true;}
       catch{result=await readStudy(T,id,detail||field,texture);}
-    }else result=await readStudy(T,id,field,texture);
-    if(id===3){
+    }else if(!result)result=await readStudy(T,id,field,texture);
+    if(id===3&&!result.fighter){
       try{result.fighter=await fighterSculpt(T,result,exhibit);}
       catch(error){console.warn("角色雕塑暂不可用",error); }
     }
@@ -261,26 +263,35 @@ function foreheadTies(T,head,height){
   const material=new T.MeshStandardMaterial({color:0x242836,side:T.DoubleSide,roughness:.85});
   const ends=[];
   for(const side of [-1,1]){
-    const long=side===1?1:.72;
+    // Split from the knot, curve over the nape and cross the collar. Keep
+    // the first row fixed to the knot while the loose tips twist and fall.
+    const long=side===1?1:.81;
     const path=new T.CatmullRomCurve3([
-      new T.Vector3(-.006,.078,-.046),new T.Vector3(-.020,.077,-.067),
-      new T.Vector3(-.037-long*.007,.068,-.078),
-      new T.Vector3(-.045-long*.017,.068-long*.036,-.084),
-      new T.Vector3(-.062-long*.031,.063-long*.074,-.081-side*.013)
+      new T.Vector3(0,.085,-.067),new T.Vector3(.007*side,.082,-.075),
+      new T.Vector3(.015*side-.008,.063,-.079),
+      new T.Vector3(.037*side-.024,.054-long*.033,-.089),
+      new T.Vector3(.046*side-.038,.051-long*.069,-.113),
+      new T.Vector3(.054*side-.041,.048-long*.102,-.132+side*.012)
     ]);
-    const positions=[],ix=[],n=14;
+    const positions=[],ix=[],n=31;
     for(let i=0;i<=n;i++){
-      const t=i/n,pt=path.getPoint(t),w=(.0039+.0033*Math.sin(Math.PI*t))*(1-t**8);
-      for(const cross of [-1,0,1]){
-        positions.push((pt.x+cross*w*.82)*height,(pt.y+cross*w*.43)*height,(pt.z+(cross===0?.0015:0)+cross*w*.22)*height);
+      const t=i/n,pt=path.getPoint(t),w=(.0051+.0035*Math.sin(Math.PI*t))*(1-.48*t**8);
+      const a=-.17+side*(.37+.58*Math.sin(5.2*t+.83*side));
+      for(const cross of [-1,-.5,0,.5,1]){
+        positions.push((pt.x+cross*w*Math.cos(a))*height,
+          (pt.y+cross*w*(.4*side-.27)-.003*t**9*(.64+side*cross))*height,
+          (pt.z-.0012*(1-cross*cross)+cross*w*Math.sin(a))*height);
       }
-      if(i)for(let j=0;j<2;j++){const k=(i-1)*3+j;ix.push(k,k+3,k+1,k+1,k+3,k+4);}
+      if(i)for(let j=0;j<4;j++){const k=(i-1)*5+j;ix.push(k,k+5,k+1,k+1,k+5,k+6);}
     }
     const geometry=new T.BufferGeometry();geometry.setAttribute("position",new T.Float32BufferAttribute(positions,3));
     geometry.setIndex(ix);geometry.computeVertexNormals();
-    const mesh=new T.Mesh(geometry,material);mesh.name="木叶护额系带";head.add(mesh);ends.push(mesh);
+    geometry.translate(0,-.085*height,.067*height);
+    const mesh=new T.Mesh(geometry,material);mesh.position.set(0,.085*height,-.067*height);mesh.name="木叶护额系带";head.add(mesh);ends.push(mesh);
   }
-  return t=>{for(let i=0;i<ends.length;i++)ends[i].rotation.x=.044*Math.sin(t*1.74+i*.81);};
+  return t=>{for(let i=0;i<ends.length;i++){
+    ends[i].rotation.set(.048*Math.sin(t*1.74+i*.81),.078*Math.sin(t*1.43+i*.51),.034*Math.sin(t*2.36+i));
+  }};
 }
 
 // Six individually placed, swept locks pick up the silhouette breaks visible
@@ -322,11 +333,13 @@ export function fitStudy(T,model,study){
   if(!study||model.study)return;
   const old=model.g.getObjectByName("骨架角色");if(!old)return;
   for(const sign of model.legacySigns||[]){sign.removeFromParent();sign.traverse(node=>node.geometry?.dispose());}
-  const skin=new T.SkinnedMesh(study.geometry,studyMaterial(T,study));
+  const skin=study.fighter?.full?mountFighter(T,study.fighter):new T.SkinnedMesh(study.geometry,studyMaterial(T,study));
   old.name="动作骨架";old.visible=false;skin.name="骨架角色";skin.frustumCulled=false;skin.castShadow=true;skin.receiveShadow=true;
   // Its animated sockets still drive the hand-held gadgets and projectiles.
   const skeleton=connect(T,model.g,old,skin,study.anchors);model.g.add(skin);model.study=skin;
-  if(study.fighter)model.g.add(mountFighter(T,study.fighter,skeleton));
+  const fighter=study.fighter&&!study.fighter.full&&mountFighter(T,study.fighter,skeleton);
+  if(fighter)model.g.add(fighter);
+  driveExpression(model,fighter||skin,study.id);
   const performance=skin.userData.performance=combatPose(T,model,study,skin);
   skin.userData.walkSolve=fittedSoles(T,model,study,skin);
   if(study.id===0){
@@ -355,10 +368,27 @@ export function fitStudy(T,model,study){
       old.skeleton.bones[7].rotation.set(-.69,.10,.26);old.skeleton.bones[8].rotation.set(-1.30,-.12,-.24);
     };
   }
+  if(study.id===4&&study.exhibit){
+    // The captain's bind pose already has flared elbows to clear the loose
+    // cuffs. Relax both humeri before the reach to the brim starts.
+    const stand=model.exhibit;
+    model.exhibit=t=>{
+      stand?.(t);
+      model.arms[0].rotation.set(.135,-.064,.234);
+      model.arms[1].rotation.set(.06,-.155,-.085);
+      old.skeleton.bones[7].rotation.set(-.39,.078,.028);
+      old.skeleton.bones[8].rotation.set(-.82,-.14,-.15);
+    };
+  }
   const animate=model.animate,restGrip=[.46,0,.22,.90,.42,.24,0][study.id];
   model.animate=function(time,moving,attack,face,action,...args){
     performance.update(action,face,args[1]);
     animate.call(this,time,moving,attack,face,action,...args);
+    if(!study.exhibit&&model.lookAtCourt){
+      const cycle=(time+study.id*.67)%4.33;
+      model.lookAtCourt(time,action?0:.47);
+      model.setBlink(!action&&cycle<.16?Math.sin(Math.PI*cycle/.16)**2:0);
+    }
     const strike=action?.kind==="attack"||action?.kind==="skill"&&[0,3,4].includes(study.id);
     const wind=strike?Math.min(1,action.elapsed/Math.max(.01,action.windup)):0;
     if(skin.morphTargetInfluences)skin.morphTargetInfluences[0]=Math.min(.98,restGrip+(1-restGrip)*Math.max(wind,attack>0?.67:0));

@@ -1,5 +1,5 @@
-import {armillaryDial} from "./armillary-dial.mjs?v=gloaming1";
-import {paintHall} from "./harbour-dusk.mjs?v=gloaming1";
+import {armillaryDial,hasPaint} from "./armillary-dial.mjs?v=courtface1";
+import {paintHall} from "./harbour-dusk.mjs?v=courtface1";
 import {moonCurrent} from "./moon-current.mjs?v=nocturne1";
 // The skyline is rasterised once per layout. Only the small transparent sky canvas repaints.
 export function observatorySky(menu,stage){
@@ -55,10 +55,37 @@ export function observatorySky(menu,stage){
     visible=animate;cancelAnimationFrame(frame);clearTimeout(timer);timer=frame=0;last=0;
     if(animate)frame=requestAnimationFrame(step);
   }
+  // In-app browsers may discard 2D backing stores while the 3D canvas
+  // stays alive. Restoring a context is not a CSS resize. Repaint the
+  // affected surface even when the player has paused the presentation.
+  view.addEventListener("contextrestored",event=>{
+    if(event.target===land)w=h=0;
+    else if(event.target!==sky)dial.invalidate();
+    sync();
+  },true);
+  // The first WebGL swap can silently clear an existing 2D surface.
+  // Validate once at the handoff, never per animation frame. The hero
+  // appears immediately whether or not the background needs a repaint.
+  let inspect=0;
+  function checkOnShow(){
+    if(inspect||!stage.classList.contains("studio-ready"))return;
+    inspect=requestAnimationFrame(()=>{
+      inspect=0;
+      if(!inPage||document.hidden||menu.classList.contains("hidden")||!stage.classList.contains("studio-ready"))return;
+      if(!hasPaint(land,land.width/2,land.height/2))w=h=0;
+      dial.checkArtwork();
+      paintLand();draw();
+    });
+  }
+  new MutationObserver(checkOnShow).observe(stage,{attributes:true,attributeFilter:["aria-busy"]});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkOnShow();});
   new ResizeObserver(()=>{paintLand();draw();}).observe(stage);
   new MutationObserver(sync).observe(menu,{attributes:true,attributeFilter:["class"]});
   new MutationObserver(sync).observe(motion,{attributes:true,attributeFilter:["aria-pressed"]});
   gentle.addEventListener("change",sync);document.addEventListener("draft-plan-change",sync);document.addEventListener("visibilitychange",sync);
-  window.addEventListener("pagehide",()=>{inPage=false;sync();});window.addEventListener("pageshow",()=>{inPage=true;sync();});
+  window.addEventListener("pagehide",()=>{inPage=false;sync();});window.addEventListener("pageshow",event=>{
+    if(event.persisted){w=h=0;dial.invalidate();}
+    inPage=true;sync();
+  });
   sync();return {select(id){hero=id;light.select(id);draw();view.style.setProperty("--sky-horizon",dyes[hero]);}};
 }

@@ -1,5 +1,5 @@
-import {bindImpact} from "./surface-impact.mjs?v=sculpt2";
-import {footTrack} from "./river-roles.mjs?v=sculpt2";
+import {bindImpact} from "./surface-impact.mjs?v=courtface1";
+import {footTrack} from "./river-roles.mjs?v=courtface1";
 
 function animalSculptor(T,material){
   const yAxis=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1),identity=new T.Quaternion();

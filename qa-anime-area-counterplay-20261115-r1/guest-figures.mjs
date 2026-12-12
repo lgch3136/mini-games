@@ -1,6 +1,7 @@
-import {articulate} from "./river-figure.mjs?v=sculpt2";
-import {footballGeometry} from "./guest-props.mjs?v=sculpt2";
+import {articulate} from "./river-figure.mjs?v=courtface1";
+import {footballGeometry} from "./guest-props.mjs?v=courtface1";
 
+import {silverPanels} from "./silver-panels.mjs?v=courtface1";
 export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
   const child=id===5,root=new T.Group(),body=new T.Group(),hip=new T.Group(),head=new T.Group();
   root.add(body);body.add(hip);hip.add(head);
@@ -72,9 +73,10 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
   const skin=0xffcd9f,navy=team?0x3f466b:0x254c82,lapel=team?0x4f5179:0x365e92;
   const silver=0xaab2b9,shadowSilver=0x76818b,red=0xa62f3a,ink=0x27232c,white=0xf6efdc;
   const arms=[],legs=[];
+  const suit=child?null:silverPanels({T,showroom,part,pipe,oval,profile,head,hip,red,silver,shadowSilver});
   for(const s of [-1,1]){
     const arm=new T.Group(),leg=new T.Group();arms.push(arm);legs.push(leg);hip.add(arm,leg);
-    arm.position.set(s*(child?.253:.322),child?.63:.69,0);leg.position.set(s*(child?.135:.159),.022,0);
+    arm.position.set(s*(child?.253:.301),child?.63:.657,0);leg.position.set(s*(child?.135:.159),.022,0);
     if(child){
       profile(arm,[[-.55,.066,.076,.029],[-.515,.078,.077,.015],[-.34,.085,.096,0],[-.29,.101,.105,0],[-.13,.111,.117,-.004],[-.035,.110,.122,0],[.028,.069,.085,0]],navy);
       profile(arm,[[-.562,.062,.075,.033],[-.542,.075,.076,.027],[-.520,.074,.076,.020]],white);
@@ -92,13 +94,7 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
       oval(leg,[0,-.757,.091],[.115,.043,.217],0xe5ddcb);
       for(let k=0;k<3;k++)pipe(leg,[[-.057,-.661-k*.009,.073+k*.026],[0,-.644-k*.012,.081+k*.027],[.058,-.661-k*.009,.070+k*.026]],.007,white);
     }else{
-      profile(arm,[[-.57,.068,.077,.031],[-.53,.081,.091,.025],[-.40,.093,.106,.015],[-.32,.077,.083,-.016],[-.24,.091,.107,0],[-.15,.118,.135,.009],[-.055,.145,.145,-.008],[.014,.129,.138,-.010],[.069,.074,.089,-.006]],0xffffff,4,(y,x)=>y<-.08+.085*Math.abs(x)&&y>-.47+.13*s*x?red:silver,.57);
-      oval(arm,[0,-.617,.046],[.069,.104,.065],silver,4,.61);
-      for(let k=0;k<4;k++)oval(arm,[(k-1.5)*.027,-.692+.009*Math.abs(k-1),.061],[.017,.060-.006*Math.abs(k-1),.022],silver,4,.60);
-      oval(arm,[-s*.061,-.616,.084],[.027,.056,.031],silver,4,.61);
-      profile(leg,[[-.693,.077,.086,.025],[-.60,.078,.095,.006],[-.49,.103,.111,-.019],[-.409,.100,.107,-.020],[-.35,.086,.096,.018],[-.29,.114,.129,.010],[-.24,.136,.138,.007]],0xffffff,4,(y,x,z)=>y>-.30+.19*(s*x)-.06*z?red:silver,.55);
-      oval(leg,[0,-.717,.089],[.104,.084,.203],silver,4,.58);
-      oval(leg,[0,-.754,.10],[.107,.035,.198],shadowSilver,4,.39);
+      suit.sleeve(arm,s);suit.boot(leg,s);
     }
   }
   let board=null,displayBall=null;
@@ -162,7 +158,8 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
   }else{
     function torsoDimensions(y){
       const u=(y+.108)/.945,waist=Math.exp(-((u-.40)**2)/.032),chest=Math.exp(-((u-.72)**2)/.028);
-      return [.220+.102*chest-.035*waist-.080*Math.max(0,(u-.82)/.18),.153+.047*chest-.026*waist];
+      const inlet=Math.max(0,(u-.826)/.174);
+      return [.224+.087*chest-.031*waist-.124*inlet*inlet,.157+.045*chest-.026*waist-.052*inlet*inlet];
     }
     // Sew the red insignia to matching parametric boundaries, including around the back.
     // The original suit has two silver inlets in the red chest, a narrow
@@ -181,9 +178,9 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
       return [rx*u,y,(rz+pec)*c];
     }
     for(const [lo,hi,tint] of bands){
-      const pos=[],ix=[],norm=[],cols=[],segments=showroom?128:64;
-      for(let r=0;r<=7;r++)for(let i=0;i<segments;i++){
-        const a=i*2*Math.PI/segments,si=Math.sin(a),co=Math.cos(a),y=lo(a)+(hi(a)-lo(a))*r/7;
+      const pos=[],ix=[],norm=[],cols=[],segments=showroom?144:64,divisions=showroom?21:7;
+      for(let r=0;r<=divisions;r++)for(let i=0;i<segments;i++){
+        const a=i*2*Math.PI/segments,si=Math.sin(a),co=Math.cos(a),y=lo(a)+(hi(a)-lo(a))*r/divisions;
         const pt=surface(a,y),top=surface(a,y+.0005),bottom=surface(a,y-.0005),right=surface(a+.001,y),left=surface(a-.001,y);
         pos.push(...pt);
         const tangent=v(...right).sub(v(...left)),vertical=v(...top).sub(v(...bottom));
@@ -212,7 +209,11 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
       const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
       g.setAttribute("hipBlend",new T.Float32BufferAttribute(blend,1));g.setIndex(ix);g.computeVertexNormals();part(leg,g,red,1,.22);
     }
-    profile(hip,[[.732,.12,.113,0],[.825,.103,.103,-.005],[.92,.13,.127,.005]],red,1,null,.25);
+    profile(hip,[[.736,.11,.121,0],[.788,.12,.122,0],[.829,.112,.11,.002],[.861,.115,.114,.007],[.939,.133,.141,.012]],red,1,null,.25);
+    for(let j=0;j<(showroom?2:1);j++){
+      const cap=part(hip,new T.TorusGeometry(.116-j*.002,.005,7,showroom?76:28),j?0x8c2537:0xb9c0cc,j?1:4,.43);
+      cap.position.set(0,.817+.011*j,.001);cap.rotation.x=1.56;
+    }
     // An inset, silver-rimmed Color Timer attached to the curved suit front.
     const timerY=.573,timerZ=surface(0,timerY)[2];
     oval(hip,[0,timerY,timerZ+.006],[.059,.061,.018],0x596d7b,4,.63);
@@ -231,15 +232,9 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
     }
     oval(hip,[0,timerY,timerZ+.031],[.041,.044,.022],0x3298d9,5,.85);
     oval(hip,[-.010,timerY+.014,timerZ+.050],[.012,.013,.004],0xc2f6ff,7,.65);
-    profile(head,[[-.089,.047,.079,.056],[-.059,.112,.116,.052],[-.005,.160,.150,.043],[.064,.192,.182,.025],[.15,.223,.202,.011],[.24,.230,.202,0],[.34,.213,.195,-.012],[.431,.164,.167,-.020],[.496,.077,.095,-.030],[.51,.019,.035,-.030]],silver,4,null,.66);
-    const crest=[],ridge=[];
-    for(const [z,y,w] of [[-.228,.218,.014],[-.213,.345,.029],[-.159,.455,.035],[-.065,.517,.039],[.018,.520,.039],[.102,.459,.035],[.165,.369,.028],[.197,.267,.020],[.205,.214,.006]]){
-      const base=crest.length/3;crest.push(-w,y,z,0,y+.065,z+.006,w,y,z);
-      if(base)ridge.push(base-3,base,base-2,base,base+1,base-2,base-2,base+1,base-1,base+1,base+2,base-1);
-    }
-    const crestGeo=new T.BufferGeometry();crestGeo.setAttribute("position",new T.Float32BufferAttribute(crest,3));crestGeo.setIndex(ridge);crestGeo.computeVertexNormals();part(head,crestGeo,0x97a8ba,4,.52);
+    suit.shell();
     for(const s of [-1,1]){
-      const eye=new T.Group();head.add(eye);eye.position.set(s*.116,.171,.160);eye.rotation.y=s*.59;eye.rotation.z=s*.30;
+      const eye=new T.Group();head.add(eye);eye.position.set(s*.112,.17,.158);eye.rotation.y=s*.59;eye.rotation.z=s*.30;
       const socket=oval(eye,[0,0,0],[.116,.067,.030],0x546374,4,.62);
       // The C-type mask has domed pale lenses, an inset socket, and a fine reflector lattice.
       const lens=oval(eye,[0,.003,.013],[.105,.056,.030],0xffeabd,7,.83);
@@ -271,20 +266,7 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
         const reflector=new T.BufferGeometry();reflector.setAttribute("position",new T.Float32BufferAttribute(vertices,3));reflector.setIndex(ix);reflector.computeVertexNormals();part(eye,reflector,0xe2cc9f,5,.54);
       }
       pipe(head,[[s*.052,.200,.207],[s*.106,.247,.191],[s*.168,.248,.148],[s*.207,.215,.096]],.007,0xaebbc9,4,.62);
-      pipe(head,[[s*.053,.109,.212],[s*.105,.083,.201],[s*.166,.088,.161],[s*.193,.112,.125]],.006,0x8d9aa7,4,.50);
-      for(let k=0;k<3;k++)pipe(head,[[s*.244,.133-k*.018,-.037],[s*.251,.139-k*.018,-.012],[s*.253,.129-k*.018,.014]],.0045,0x687b8c,4,.50);
-      oval(head,[s*.222,.108,-.012],[.036,.073,.057],shadowSilver,4,.68);
-      oval(head,[s*.249,.106,-.008],[.014,.047,.032],0x8b98a4,4,.53);
-      for(let j=0;j<3;j++)pipe(head,[[s*.252,.087+j*.015,-.023],[s*.258,.089+j*.015,.008]],.0035,0x475762);
-      pipe(head,[[s*.189,.099,.103],[s*.159,.054,.156],[s*.135,.021,.161]],.006,0x9da9b5,4);
     }
-    // Sculpt one tapered bridge from the brow into the muzzle, with a flattened
-    // lower edge. The mouth is an inset lip flange in the mask.
-    profile(head,[[.056,.014,.009,.207],[.072,.032,.021,.209],[.096,.036,.030,.213],[.134,.025,.029,.209],[.190,.018,.020,.202],[.230,.009,.009,.201]],0xb9c3cb,4,null,.55,showroom?36:22);
-    patch(head,[[-.095,.038,.194],[-.057,.030,.220],[0,.028,.232],[.057,.030,.220],[.095,.038,.194],[.064,.014,.213],[0,.008,.228],[-.064,.014,.213]],0x626c74,4,.35);
-    pipe(head,[[-.093,.038,.196],[-.046,.034,.227],[0,.031,.236],[.046,.034,.227],[.093,.038,.196]],.0056,0xc0c9cf,4,.53);
-    patch(head,[[-.067,.017,.215],[-.035,-.007,.225],[0,-.011,.227],[.035,-.007,.225],[.067,.017,.215],[.026,.007,.232],[-.026,.007,.232]],0xd6dde0,4,.53);
-
   }
 
   const wristHeight=-.61;
@@ -320,6 +302,8 @@ export function guestFigure(T,id,team,ground,showroom=false,poseOnly=false){
     q.setFromUnitVectors(down,local.copy(joint).normalize());arm.quaternion.slerp(q,weight);
     local.copy(forward).multiplyScalar(len).sub(joint).normalize().applyQuaternion(q.invert());
     r.setFromUnitVectors(down,local);elbow.quaternion.slerp(r,weight);
+    // IK can run again after the gait solver during the studio gesture.
+    rig.shoulders[which].quaternion.identity().slerp(arm.quaternion,.5);
   }
   function animate(time,moving,attack,face,action,phase=0,w=0,actor={},clock=time){
     body.rotation.y=face||0;currentSlot=action?.kind==="skill"?action.skillIndex:-1;

@@ -7,7 +7,11 @@ const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 export function pickShape(actor, key, areaFor, lineFor) {
   if (!actor || actor.dead || !(key in slots)) return null;
   const slot = slots[key];
-  if(actor.hero===7&&slot===1)return {kind:"line",range:4.2,width:.45};
+  if(actor.hero===7&&slot===0){
+    const drop=areaFor(7,0);
+    return {kind:"area",range:drop.length,radius:drop.radius};
+  }
+  if(actor.hero===7&&slot===1)return {kind:"area",range:4.2,radius:1.15};
   if(actor.hero===1&&slot===2)return {kind:"area",range:7.6,radius:.9};
   if(slot===1&&(actor.hero===0||actor.hero===3||actor.hero===4)){
     if(actor.hero===0&&actor.shadowStep)return null;
