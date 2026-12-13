@@ -12,10 +12,15 @@ export function makePosePages(ranges,point) {
     let start=Infinity,end=0;
     for(const {base,poses} of ranges){
       const a=poses[pose];
-      if(a){
-        start=Math.min(start,base);
-        end=Math.max(end,base+a.length/3);
-      }
+      if(!a)continue;
+      // Keep a contiguous GPU lookup, trimming only the stationary ends.
+      // The closed neck and skull can share a patch with moving cheeks.
+      let lo=0,hi=a.length;
+      while(lo<hi && a[lo]===0)lo++;
+      if(lo===hi)continue;
+      while(a[hi-1]===0)hi--;
+      start=Math.min(start,base+Math.floor(lo/3));
+      end=Math.max(end,base+Math.ceil(hi/3));
     }
     if(!Number.isFinite(start)||end<=start)throw new Error("缺少面部表情");
     spans.set([start,end-start,n],3*pose);
@@ -24,8 +29,10 @@ export function makePosePages(ranges,point) {
   const pixels=new Float32Array(width*Math.ceil(n/width)*4);
   for(const {base,axes,poses} of ranges){
     poses.forEach((delta,k)=>{
-      let i=4*(spans[3*k+2]+base-spans[3*k]);
-      for(let j=0;j<delta.length;j+=3,i+=4){
+      const offset=spans[3*k]-base;
+      const from=Math.max(0,offset),to=Math.min(delta.length/3,offset+spans[3*k+1]);
+      let i=4*(spans[3*k+2]+from-offset);
+      for(let j=from*3;j<to*3;j+=3,i+=4){
         point.fromArray(delta,j).applyMatrix3(axes);
         pixels[i]=point.x;
         pixels[i+1]=point.y;

@@ -95,3 +95,46 @@ export function bindCourtAction(button,down,move,release) {
   }
   for(const type of ["touchstart","touchmove","touchend","touchcancel"])button.addEventListener(type,touch,opts);
 }
+
+// Browsers that only partly implement touch-action can still zoom on two
+// nearby releases. Only suppress the compatibility gesture on pointer-driven
+// play surfaces. Click-only HUD buttons, links, text and dialogs stay native.
+export function guardBattleTaps(playing,win=window){
+  const doc=win.document,root=doc.documentElement,vp=win.visualViewport;
+  const surfaces="#world,#minimap,#pad,.skills [data-key]";
+  const hud=surfaces+",#bottom,#field-support,#mapPanel,#top,#aim-cancel";
+  let previous=null,blocked=false;
+  function forget(){previous=null;blocked=true;}
+  function fit(){
+    if(vp?.scale>1.015)root.dataset.courtZoomed="yes";
+    else delete root.dataset.courtZoomed;
+    forget();
+  }
+  function start(e){
+    if(e.touches.length!==1)forget();
+    else blocked=false;
+  }
+  function release(e){
+    const last=previous;
+    previous=null;
+    if(blocked||!playing()||root.dataset.courtZoomed||e.touches.length||e.changedTouches.length!==1||
+        !e.target.closest?.(surfaces))return;
+    const {clientX:x,clientY:y}=e.changedTouches[0],t=e.timeStamp;
+    previous={x,y,t};
+    if(last&&t>=last.t&&t-last.t<375&&Math.hypot(x-last.x,y-last.y)<34&&e.cancelable)
+      e.preventDefault();
+  }
+  fit();
+  vp?.addEventListener("resize",fit);
+  for(const name of ["pageshow","orientationchange","resize"])win.addEventListener(name,fit);
+  win.addEventListener("blur",forget);
+  doc.addEventListener("visibilitychange",forget);
+  const passive={capture:true,passive:true};
+  doc.addEventListener("touchstart",start,passive);
+  for(const name of ["touchmove","touchcancel"])doc.addEventListener(name,forget,passive);
+  doc.addEventListener("touchend",release,{capture:true,passive:false});
+  doc.addEventListener("dblclick",e=>{
+    if(playing()&&e.cancelable&&e.target.closest?.(hud)&&
+       !e.target.closest("a,select,input,textarea,[contenteditable],#battle-options"))e.preventDefault();
+  },true);
+}

@@ -1,9 +1,9 @@
-import {makePosePages,validPages,bindPosePages} from "./court-poses.mjs?v=courtface1";
+import {makePosePages,validPages,bindPosePages} from "./court-poses.mjs?v=courttoon3";
 import {gripSurface} from "./court-grip.mjs?v=courtface1";
 import {shuttleHand,makeGrip,courtElbows} from "./court-hand.mjs?v=courtface1";
-import {finishPaul} from "./court-bounce.mjs?v=courtsmile2";
-import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=courtsmile2";
-import {articulate,patchNormals} from "./river-figure.mjs?v=courtsmile2";
+import {finishPaul} from "./court-bounce.mjs?v=courttoon3";
+import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=courttoon3";
+import {articulate,patchNormals} from "./river-figure.mjs?v=courttoon3";
 import {shuttleGeometry} from "./shuttle.mjs?v=sculpt2";
 
 // Hold only the immutable CPU-side bind mesh while the selector is open.
@@ -112,7 +112,7 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
   // little larger to keep the haircut and smile readable in the overhead view.
   const legGain=show?.264:.115,armGain=show?.117:.064;
   const root=node(),body=node(root),hip=node(body,0,.80+legGain),head=node(hip,0,.844,.035);
-  head.scale.setScalar(show?.781:.931);
+  head.scale.setScalar(show?0.8161:.931);
   body.scale.setScalar(show?.887:.909);
   const arms=[],legs=[],mats=new Map(),color=new T.Color();
   const skin=0xe3976a,cream=0xfff4df,red=0xe71e3a,gold=0xffbc52,dark=0x151d2c,edge=0x293142;
@@ -925,7 +925,7 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     // The first smile returns as the cork falls. Let the second, wider
     // smile build across the catch without doubling the speed at the nod.
     const caught=lipRamp(drill,2.24,3.79,.245)*(1-lipRamp(drill,3.91,4.97,.222));
-    const grin=(.518+.019*breath-.021*nod)*(1-intent)+.421*caught;
+    const grin=(0.752+.019*breath-.021*nod)*(1-intent)+.194*caught;
     expression.smile=clamp((exhibit?grin:.441+.041*breath)-.341*backswing+.238*follow);
     if(portrait&&concentration>0){
       // This is the closed phase of the same smile. Preserve the gaze
@@ -934,7 +934,7 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     }
     smileLevel.value=show?expression.smile:.67;
     const glance=exhibit?ease(drill,3.51,3.68)*(1-ease(drill,4.08,4.29)):0;
-    gaze.set((exhibit?-.047:.007)+.023*shift-.215*followEye+.101*(showTap-followEye)+.09*glance+.10*swing,
+    gaze.set((exhibit?-.065:.007)+.023*shift-.215*followEye+.101*(showTap-followEye)+.09*glance+.10*swing,
       .012-.196*showTap+.126*followEye+.269*arc+.105*jump+.215*high-.029*glance);
     rig.pose(phase,run,null,time);
     // Right handed, with an open elbow and the free arm counterbalancing the shoulder.

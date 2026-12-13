@@ -6,7 +6,7 @@ const clips=[
   new URL("./assets/portrait-luffy.gif",import.meta.url).href,
   new URL("./assets/portrait-conan.gif",import.meta.url).href,
   new URL("./assets/portrait-ultraman.gif",import.meta.url).href,
-  new URL("./assets/portrait-67-live.webp?v=28bd09f92702",import.meta.url).href
+  new URL("./assets/portrait-67-live.webp?v=788801824ddc",import.meta.url).href
 ];
 export function livingRoster(menu,choices){
   const media=matchMedia("(prefers-reduced-motion: reduce)"),motion=document.getElementById("draft-motion");
