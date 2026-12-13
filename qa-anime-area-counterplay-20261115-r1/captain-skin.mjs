@@ -1,6 +1,6 @@
 import {mountInk,expression} from "./portrait-ink.mjs?v=courtface1";
 import {readTriangles} from "./hero-indices.mjs?v=courtface1";
-import {bindImpact} from "./surface-impact.mjs?v=courttoon3";
+import {bindImpact} from "./surface-impact.mjs?v=courtglass1";
 
 // The authoring mesh is already unwrapped and smoothed. No camera-relative
 // portrait blending, normal generation or three-view registration at runtime.

@@ -1,21 +1,21 @@
 import {courtRate,courtStep,practiceSeries,courtFeed,approachLane,courtComposition} from "./court-rehearsal.mjs?v=rallypose1";
-import {releasePaul} from "./paul-figure.mjs?v=courttoon3";
+import {releasePaul} from "./paul-figure.mjs?v=courtglass1";
 import {studioDensity} from "./river-phone.mjs?v=courtface1";
 import {installTurntable,portraitCamera} from "./turntable.mjs?v=courtsmile2";
 import {openStage,frameActor,entryYaw,daisSize} from "./court-frame.mjs?v=courtface1";
 import {courtBeacons} from "./court-beacon.mjs?v=courtface1";
 import {pistol,barrage} from "./rubber-strike.mjs?v=sculpt2";
-import {spellTraces} from "./spell-traces.mjs?v=courttoon3";
+import {spellTraces} from "./spell-traces.mjs?v=courtglass1";
 import {gadgetEffects} from "./robot-gadgets.mjs?v=canyon-armory2";
 import {rehearsalTarget} from "./rehearsal-target.mjs?v=prismcourt1";
 import {presentHero} from "./pose-playback.mjs?v=sculpt2";
 import {foyerIdle} from "./foyer-idle.mjs?v=courtface1";
 import {guestBarrier,guestFlights} from "./guest-props.mjs?v=courtface1";
 import {heroActions} from "./hero-codex.mjs?v=courtface1";
-import {arcEmission} from "./arc-emission.mjs?v=courttoon3";
-import {celestialCourt} from "./celestial-court.mjs?v=courttoon3";
+import {arcEmission} from "./arc-emission.mjs?v=courtglass1";
+import {celestialCourt} from "./celestial-court.mjs?v=courtglass1";
 import {spellRibbons} from "./spell-ribbons.mjs?v=nocturne1";
-import {battleLight} from "./surface-impact.mjs?v=courttoon3";
+import {battleLight} from "./surface-impact.mjs?v=courtglass1";
 
 // Only the single exhibition figure gets an external ink contour. Its hull
 // borrows the posed geometry and skeleton, and never enters the shadow map.

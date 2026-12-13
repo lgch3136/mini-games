@@ -1,6 +1,6 @@
 import {followLight,keyShader,groundShadows} from "./follow-light.mjs?v=gloaming1";
 import {groundWaves,waveFragment} from "./combat-refraction.mjs?v=stagecraft1";
-import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=courttoon3";
+import {towerCharge,towerMuzzleHeight} from "./river-keeps.mjs?v=courtglass1";
 // One uniform belongs to each skinned hero; program code stays shared by all ten.
 // Surface character stays in the existing skinned draw. A coat absorbs light, skin keeps a soft shoulder, enamel catches a small crisp reflection.
 const fieldSunUniform={value:new Float32Array([-13,30,10])};
@@ -20,14 +20,14 @@ export function bindFigureFinish(shader,material){
     shader.uniforms.courtIrisScale={value:material.userData.courtIrisScale};
     // Recover physical lid space after the expression blend shapes, before
     // skeletal motion. Smiling moves the rims but never resizes the iris.
-    shader.vertexShader="uniform vec2 courtProfile;varying vec2 courtCheek;varying vec3 courtView;varying float courtLongitude,courtDepth;uniform float courtIrisScale;\n#ifdef USE_MORPHTARGETS\nattribute vec3 smileNormal;\n#endif\n"+shader.vertexShader.replace(
+    shader.vertexShader="uniform vec2 courtProfile;varying vec2 courtCheek;varying vec3 courtView,courtScalp;varying float courtLongitude,courtDepth;uniform float courtIrisScale;\n#ifdef USE_MORPHTARGETS\nattribute vec3 smileNormal;\n#endif\n"+shader.vertexShader.replace(
       "#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n#ifdef USE_MORPHTARGETS\nobjectNormal+=2.*smileNormal*morphTargetInfluences[0];\n#endif").replace(
       "#include <morphtarget_vertex>", "#include <morphtarget_vertex>\ncourtCheek=(transformed.xy-vec2(0.,courtProfile.y))*courtProfile.x;\ncourtDepth=(transformed.z-.031045)*courtProfile.x;courtLongitude=atan(abs(transformed.x)+.000002,transformed.z-.031045);\nfloat irisDy=(transformed.y-position.y)*courtIrisScale;");
 
-    shader.fragmentShader="varying vec2 courtCheek;varying vec3 courtView;varying float courtLongitude,courtDepth;uniform vec2 courtGaze;uniform float courtLid,courtSmile;\n"+shader.fragmentShader;
+    shader.fragmentShader="varying vec2 courtCheek;varying vec3 courtView,courtScalp;varying float courtLongitude,courtDepth;uniform vec2 courtGaze;uniform float courtLid,courtSmile;\n"+shader.fragmentShader;
   }
   shader.vertexShader="attribute float fieldGloss,figureFinish;\nvarying float finishKind;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.vertexShader.replace(
-    "#include <project_vertex>","#include <project_vertex>\nfinishKind=figureFinish;clothThread=position.xy*vec2(47.,37.)+position.z*vec2(15.,-19.);\n#ifdef COURT_JUNIOR\ncourtView=mvPosition.xyz;\nif(figureFinish>7.5)clothThread=abs(uv.x)>940.?vec2(uv.x,-999.):uv;\n#ifdef COURT_FLEX\nif(abs(figureFinish-2.)<.46){clothThread=vec2(0.,1.);if(abs(uv.y)>1.5 && abs(uv.y)<2.5){vec3 plane=uv.y>0.?courtPlanes[1]:courtPlanes[0];clothThread=vec2(dot(vec2(sin(uv.x),cos(uv.x)),plane.xy)*plane.z,abs(uv.y)-2.);}}\n#endif\n#ifdef USE_SKINNING\nif(abs(figureFinish-4.)<.49||abs(figureFinish-6.)<.49)clothThread=vec2(skinIndex.x,position.x);\n#endif\nif(abs(figureFinish-8.)<.49)clothThread.y+=irisDy;\n#endif\n#ifdef USE_MAP\nif(fieldGloss<0.){clothThread=uv*vec2(52.,36.);vMapUv=vec2(5./6.,.625);}\n#endif\nfigureSurface=vec4(normalMatrix*objectNormal,fieldGloss);figureEye=isOrthographic?vec3(0.,0.,1.):-mvPosition.xyz;");
+    "#include <project_vertex>","#include <project_vertex>\nfinishKind=figureFinish;clothThread=position.xy*vec2(47.,37.)+position.z*vec2(15.,-19.);\n#ifdef COURT_JUNIOR\ncourtView=mvPosition.xyz;\nvec3 scalp=vec3(courtCheek.x/226.,(courtCheek.y-23.)/303.,(courtDepth+44.)/288.);\n#ifdef USE_SKINNING\nscalp=mat3(bindMatrixInverse*boneMatX*bindMatrix)*scalp;\n#endif\ncourtScalp=normalMatrix*scalp;\nif(figureFinish>7.5)clothThread=abs(uv.x)>940.?vec2(uv.x,-999.):uv;\n#ifdef COURT_FLEX\nif(abs(figureFinish-2.)<.46){clothThread=vec2(0.,1.);if(abs(uv.y)>1.5 && abs(uv.y)<2.5){vec3 plane=uv.y>0.?courtPlanes[1]:courtPlanes[0];clothThread=vec2(dot(vec2(sin(uv.x),cos(uv.x)),plane.xy)*plane.z,abs(uv.y)-2.);}}\n#endif\n#ifdef USE_SKINNING\nif(abs(figureFinish-4.)<.49||abs(figureFinish-6.)<.49)clothThread=vec2(skinIndex.x,position.x);\n#endif\nif(abs(figureFinish-8.)<.49)clothThread.y+=irisDy;\n#endif\n#ifdef USE_MAP\nif(fieldGloss<0.){clothThread=uv*vec2(52.,36.);vMapUv=vec2(5./6.,.625);}\n#endif\nfigureSurface=vec4(normalMatrix*objectNormal,fieldGloss);figureEye=isOrthographic?vec3(0.,0.,1.):-mvPosition.xyz;");
   shader.fragmentShader="uniform vec3 studioEdge,figureKey;\nvarying float finishKind;\nvarying vec4 figureSurface;\nvarying vec3 figureEye;\nvarying vec2 clothThread;\n"+shader.fragmentShader
     .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
       roughnessFactor=mix(.90,.29,smoothstep(.16,.90,figureSurface.w));`)
@@ -95,128 +95,163 @@ export function bindFigureFinish(shader,material){
         skinTone+=vec3(.025,.021,.014)*cheekLight+vec3(.043,.017,.015)*chinBounce;
         skinTone+=edgeLight*vec3(.165,.061,.029)+studioEdge*flank*.072;
         skinTone+=vec3(1.08,.538,.226)*rimWarm+vec3(.12,.103,.148)*rimCool;
-        // Sculpted apricot halftones. The broad shadow and the two coloured
-        // bounce lights travel with the studio while the blush travels with the skin.
+        // Key and fill are evaluated in camera space. A wider convolution of
+        // the red channel carries soft light around the nose and cheeks.
         if(abs(finishKind-11.)<.46 || abs(finishKind-12.)<.46){
           vec2 c=vec2(abs(courtCheek.x),courtCheek.y);
-          float front=smoothstep(47.,177.,courtDepth);
-          float keyL=dot(nFig,normalize(.26*keyFig+vec3(-.395,.314,.51)));
-          float litFace=.64*smoothstep(-.47,.97,keyL)+.36*smoothstep(-.35,.67,keyL);
-          float occlusion=clamp(dye.r*1.23,.52,1.);
-          vec3 peach=mix(vec3(.31,.089,.076),vec3(.901,.389,.194),litFace);
-          peach*=.902+.056*shadow+.042*occlusion;
-          peach+=vec3(.082,.033,.012)*chinBounce+vec3(.036,.022,.017)*cheekLight;
-          peach+=vec3(.72,.345,.174)*rimWarm+vec3(.094,.089,.164)*rimCool;
-          peach+=vec3(.112,.044,.024)*edgeLight;
-          if(abs(finishKind-12.)<.46){
-            skinTone=mix(peach*vec3(.93,.77,.79),skinTone,.54);
+          float front=smoothstep(72.,185.,courtDepth);
+          vec3 key=normalize(vec3(-.93,.55,.68)+.08*keyFig);
+          vec3 bisector=normalize(eyeFig+key);
+          float cosL=dot(nFig,key);
+          float bounceL=clamp(.5-.5*nFig.y,.0,1.);
+          float edgeL=pow(1.-facing,2.2);
+          float transmitted=pow(max(0.,dot(nFig,normalize(vec3(-1.,.37,-.38)))),2.8);
+          float bright=clamp(dot(nFig,bisector),0.,1.);
+          float cool=pow(max(0.,dot(nFig,normalize(vec3(.98,.32,-.42)))),3.);
+          vec3 incident=vec3(smoothstep(-.76,1.32,cosL),smoothstep(-.42,1.21,cosL),smoothstep(-.35,1.16,cosL));
+          vec3 diffuse=vec3(.235,.082,.046)+vec3(.608,.218,.122)*incident;
+          diffuse+=bounceL*vec3(.069,.022,.014)+vec3(.014,.012,.026)*(1.-smoothstep(-.2,.46,cosL));
+          float shade=clamp(.44+.56*shadow,.82,1.);
+          float studioWrap=smoothstep(-.36,.93,cosL);
+          diffuse*=vec3(.81,.78,.77)+vec3(.227,.177,.169)*studioWrap;
+          float ear=step(11.5,finishKind);
+          float grainMask=1.-smoothstep(1.87,5.3,length(fwidth(courtCheek)));
+          // Stable, skin-space dither and very small specular variation.
+          vec3 tile=fract(vec3(courtCheek,courtDepth)*vec3(.149,.152,.147));
+          tile+=dot(tile,tile.zxy+19.19);
+          float grain=(fract((tile.x+tile.y)*tile.z)-.5)*grainMask;
+          vec3 base=diffuse*shade;
+          vec2 cheek=(c-vec2(146.,-89.+18.*courtSmile))/vec2(68.,54.);
+          float blush=exp(-dot(cheek,cheek))*front;
+          float nose=exp(-.00048*c.x*c.x-.0015*(c.y+93.)*(c.y+93.))*front;
+          float lipGuard=exp(-.00018*c.x*c.x-.0016*(c.y+191.)*(c.y+191.))*front;
+          float line=1.-smoothstep(6.,87.,189.-c.y-.00224*c.x*c.x);
+          line*=smoothstep(58.,122.,c.y);
+          float contact=smoothstep(-5.,69.,courtDepth)*line;
+          float down=1.-smoothstep(-.25,.46,cosL);
+          vec2 socket=(c-vec2(90.,14.))/vec2(67.,34.);
+          vec2 upper=(c-vec2(88.,16.-6.*courtSmile))/vec2(49.,16.);
+          float shadowSocket=exp(-dot(socket,socket))*front;
+          float shadowLid=exp(-dot(upper,upper))*front;
+          base*=vec3(1.-.34*contact,1.-.48*contact,1.-.47*contact);
+          base*=1.-vec3(.154,.19,.184)*shadowSocket-vec3(.181,.185,.194)*shadowLid;
+          base*=1.+vec3(.092,-.241,-.234)*(blush+.51*nose);
+          base+=vec3(.041,.002,.0)*blush;
+          float shine=pow(bright,31.)*.084+pow(bright,85.)*.077;
+          // The smiling lower lids compress a warm crescent into the cheek.
+          float lima=clamp((c.x-50.)/91.,0.,1.);
+          float arc=sin(3.14159*lima);
+          float lidBase=c.y+17.-lima*5.+arc*4.6;
+          float gather=arc*front*(.42+.58*courtSmile);
+          vec2 lidShade=vec2((c.x-88.)*.019,(lidBase+18.)*.057);
+          float dimple=exp(-dot(lidShade,lidShade))*front;
+          base*=1.-vec3(.16,.244,.272)*dimple;
+          base+=vec3(.208,.119,.061)*exp(-.014*(lidBase+8.)*(lidBase+8.))*gather*bright;
+          base*=1.-vec3(.19,.23,.26)*exp(-.054*(lidBase-1.)*(lidBase-1.))*gather;
+          vec2 orbit=vec2((c.x-94.)/59.,(c.y-43.)/24.);
+          base*=1.-vec3(.11,.108,.093)*exp(-dot(orbit,orbit))*front;
+          float fine=exp(-.00022*(c.x-83.)*(c.x-83.)-.00036*(c.y+64.)*(c.y+64.));
+          float pore=grain*(.73+.6*fine);
+          base+=vec3(.086,.044,.023)*pore*(.37+.63*bright);
+          base+=vec3(.18,.086,.046)*nose*(.46+.54*bright);
+          base+=vec3(.031,.002,.001)*fine*blush;
+          vec2 noseP=vec2((c.x-41.)*.067,(c.y+105.)*.082);
+          float wingLight=exp(-dot(noseP,noseP));
+          base+=vec3(.137,.061,.039)*front*wingLight*(.31+.84*bright);
+          float foldDistance=(c.x-62.5+.018*(c.y+104.)*(c.y+104.));
+          float alar=exp(-.018*foldDistance*foldDistance-.0028*(c.y+103.)*(c.y+103.));
+          base*=1.-vec3(.205,.29,.24)*alar*front;
+          base+=vec3(1.,.796,.711)*shine*(1.+grain*.79+1.53*nose+.31*blush)*(1.-.42*contact);
+          base*=1.+grain*.042;
+          // Thin ear rim and side of the cheek transmit the warm kicker.
+          base+=vec3(1.07,.513,.217)*transmitted*(.55+1.32*edgeL+.18*ear);
+          base+=vec3(.171,.148,.223)*cool+vec3(.113,.058,.029)*edgeL;
+          if(ear>.5){
+            skinTone=mix(base,skinTone,.59)*vec3(1.,.81,.74);
           }else{
-            vec2 cheek=(c-vec2(143.,-70.+7.*courtSmile))/vec2(62.,42.);
-            float pink=exp(-dot(cheek,cheek))*front;
-            vec2 nose=(c-vec2(0.,-80.))/vec2(39.,29.);
-            float button=exp(-dot(nose,nose))*front;
-            vec2 socket=(c-vec2(90.,14.))/vec2(65.,38.);
-            float socketAO=exp(-dot(socket,socket))*front;
-            vec2 orbit=(c-vec2(95.,-5.))/vec2(54.,21.);
-            float lidAO=exp(-dot(orbit,orbit))*front;
-            float fringe=smoothstep(131.,211.,c.y+.00172*c.x*c.x);
-            peach*=1.-vec3(.283,.405,.453)*fringe;
-            peach*=1.-vec3(.134,.291,.297)*socketAO-vec3(.24,.46,.43)*lidAO;
-            peach+=vec3(.179,-.089,-.045)*(1.45*pink+.54*button);
-            peach+=vec3(.36,.251,.178)*smoothstep(.79,.99,dot(nFig,halfV))*(button+.12*pink);
-            vec2 alar=(c-vec2(29.,-89.))/vec2(12.,4.9);
-            peach*=1.-vec3(.42,.55,.48)*front*exp(-dot(alar,alar));
-            vec2 dotlight=(courtCheek-vec2(-9.,-76.))/vec2(12.,8.);
-            peach+=vec3(.149,.114,.087)*front*exp(-dot(dotlight,dotlight));
-            vec2 cornerPos=(c-vec2(92.,-130.))/vec2(15.,14.);
-            peach*=1.-vec3(.135,.229,.257)*front*courtSmile*exp(-dot(cornerPos,cornerPos));
-            // A bounced key on the chin and falloff under the hairline.
-            vec3 bounced=mix(skinTone,peach,.83);
-            // On a smile the top of the cheek moves up into the window
-            // reflection. Shade the broad planes before the lips to keep
-            // a warm edge on the shadow side, including in full profile.
-            vec2 pad=(c-vec2(138.,-69.+10.*courtSmile))/vec2(57.,37.);
-            float cheekTint=exp(-dot(pad,pad))*front;
-            vec2 browOcclusion=(c-vec2(95.,18.))/vec2(69.,32.);
-            float archShadow=exp(-dot(browOcclusion,browOcclusion))*front;
-            float tipShadow=front*exp(-.00066*c.x*c.x-.0039*(c.y+94.)*(c.y+94.));
-            float turn=dot(nFig,normalize(vec3(-.74,.59,.36)));
-            float stage=.5+.5*turn;
-            skinTone=bounced*.758+vec3(.009,.002,.001);
-            vec3 indirect=mix(vec3(.092,.009,.027),vec3(.081,.106,.127),stage);
-            skinTone=skinTone*mix(vec3(.69,.611,.641),vec3(1.22,1.26,1.04),stage)+indirect*.40;
-            skinTone+=vec3(.187,-.039,.023)*cheekTint*0.67;
-            skinTone*=1.-vec3(.166,.259,.234)*archShadow-vec3(.131,.251,.25)*tipShadow;
-            skinTone+=vec3(.32,.153,.056)*rimWarm+vec3(.172,.104,.139)*rimCool*0.71;
-            skinTone+=vec3(.058,.027,.014)*cheekLight*front;
-            skinTone*=.972;
-            skinTone=mix(bounced*.821,skinTone,.65);
-            // A smaller reflected window on the button of the nose, warm
-            // return under it. Keep the two nostril shadows apart.
-            float tipReturn=front*exp(-.00068*c.x*c.x-.0024*(c.y+91.)*(c.y+91.));
-            skinTone=mix(skinTone,vec3(.694,.249,.139),.35*tipReturn);
-            skinTone+=vec3(.031,.022,.012)*front*exp(-dot(dotlight,dotlight));
-            skinTone*=1.-vec3(.24,.351,.321)*exp(-dot(alar,alar))*front;
-            vec2 pouch=(c-vec2(118.,-40.))/vec2(42.,29.);
-            skinTone+=vec3(.034,.014,.004)*exp(-dot(pouch,pouch))*front;
-            if(abs(clothThread.x)<114. && clothThread.y< -114. && front>.1){
-              // Coordinates on the concentric loops remain attached when the
-              // lips come together. Avoid painting a second, fixed smile.
-            float t=(clothThread.x-.85)/98.13,q=abs(t);
-            float fullness=max(0.,1.-q*q);
-            float bow=3.44*exp(-20.48*(q-.234)*(q-.234))-2.56*exp(-61.*q*q);
-            float corner=4.33*smoothstep(.65,1.04,q);
-            float tuck=corner*(0.844)+(0.72)*(.631*exp(-22.68*(q-.71)*(q-.71))-1.33*fullness);
-            float a=clothThread.y-(-180.16+14.8*q*q-1.64*t+tuck);
-            float top=a-pow(fullness,.553)*(22.25+.856*bow+.44*q-(2.84)-1.1*(0.72));
-            float bottom=-a-pow(fullness,.513)*(29.01+.915*sin(t*3.141593)+1.27*q-1.77*(1.326));
-            float lip=max(top,bottom);
-            float lower=1.-smoothstep(-2.,2.,top-bottom);
-            float relaxed=1.-smoothstep(.067,.44,courtSmile);
-            float fade=1.-smoothstep(.86,1.075,q);
-
-              float thick=mix(12.6,18.8,lower)*(.72+.28*fullness);
-              float veil=1.-smoothstep(-1.5,thick,lip);
-              vec3 rose=mix(vec3(.319,.065,.046),vec3(.583,.117,.087),litFace);
-              rose+=vec3(.139,.063,.049)*lower;
-              vec3 inner=vec3(.108,.018,.017);
-              vec3 lipTone=mix(inner,rose,smoothstep(-3.7,3.5,lip));
-              skinTone=mix(skinTone,lipTone,veil*fade*front);
-              skinTone+=vec3(.066,.054,.034)*lower*fade*exp(-.25*(lip-4.)*(lip-4.)-13.*(t+.24)*(t+.24));
+            float slack=1.-smoothstep(-303.,-205.,c.y);
+            float throat=smoothstep(-110.,159.,courtDepth)*slack;
+            float under=smoothstep(.22,.94,-nFig.y)*smoothstep(91.,206.,-c.y);
+            base*=1.-vec3(.2,.36,.35)*max(throat,.48*under);
+            float tip=(c.x-37.)*.082;
+            float nostrilY=c.y+113.+2.82*tip*tip-1.16*tip;
+            float nostril=front*exp(-tip*tip-.176*nostrilY*nostrilY);
+            float baseNose=front*exp(-.00033*c.x*c.x-.007*(c.y+129.)*(c.y+129.));
+            base*=1.-vec3(.853,.912,.808)*nostril-vec3(.06,.12,.11)*baseNose;
+            float eyeBay=exp(-.00169*(c.x-39.)*(c.x-39.)-.00062*(c.y+9.)*(c.y+9.));
+            base*=1.-vec3(.158,.219,.193)*front*eyeBay;
+            float noseShadow=exp(-.00048*c.x*c.x-.0067*(c.y+123.)*(c.y+123.));
+            base*=1.-vec3(.227,.265,.213)*front*noseShadow;
+            float smileFold=front*exp(-.0032*(c.x-97.)*(c.x-97.)-.0022*(c.y+151.)*(c.y+151.));
+            base*=1.-vec3(.254,.362,.356)*smileFold*courtSmile;
+            float smileSide=c.x-97.+.44*(c.y+147.);
+            float cheekFold=exp(-.0041*smileSide*smileSide-.00083*(c.y+138.)*(c.y+138.));
+            base*=1.-vec3(.194,.28,.267)*front*courtSmile*cheekFold;
+            vec2 plane=vec2((c.x-129.)/53.,(c.y+89.)/36.);
+            base+=vec3(.174,.087,.036)*front*exp(-dot(plane,plane))*bright;
+            float chinShade=exp(-.000094*c.x*c.x-.000419*(c.y+273.)*(c.y+273.));
+            base+=vec3(.119,.048,.032)*chinShade*front*(1.-bright);
+            base+=vec3(.07,.021,.01)*front*exp(-.00019*(c.y+226.)*(c.y+226.))*min(1.,c.x*.009);
+            base*=1.-vec3(.12,.19,.17)*lipGuard;
+            float laugh=exp(-.00061*(c.x-117.)*(c.x-117.)-.00031*(c.y+111.)*(c.y+111.));
+            base*=1.-vec3(.022,.14,.124)*laugh*front;
+            float muzzle=exp(-.000109*c.x*c.x-.00091*(c.y+203.)*(c.y+203.))*front;
+            base*=1.-vec3(.059,.13,.12)*muzzle;
+            // Broad, spatially continuous colour over mobile eyelids and chin.
+            float bloomCheek=exp(-.000245*(c.x-128.)*(c.x-128.)-.00046*(c.y+92.)*(c.y+92.));
+            float cut=exp(-.00038*(c.x-115.)*(c.x-115.)-.0026*(c.y+41.)*(c.y+41.));
+            base*=1.-front*vec3(.11,.186,.145)*cut*courtSmile;
+            base+=front*vec3(.29,.093,.033)*bloomCheek*(.28+.72*bright);
+            float glintNose=exp(-.0013*(c.x-46.)*(c.x-46.)-.0067*(c.y+99.)*(c.y+99.));
+            float lift=exp(-.00055*(c.x-80.)*(c.x-80.)-.00054*(c.y-151.)*(c.y-151.));
+            base+=front*vec3(.278,.123,.061)*glintNose*(.35+.65*bright);
+            base+=front*vec3(.29,.138,.079)*lift*pow(bright,3.);
+            base+=front*vec3(.15,.073,.033)*exp(-.00043*(c.x-95.)*(c.x-95.)-.0024*(c.y-23.)*(c.y-23.))*bright;
+            float browSeat=exp(-.000179*(c.x-94.)*(c.x-94.)-.0017*(c.y-50.)*(c.y-50.));
+            base*=1.-front*vec3(.227,.27,.236)*browSeat;
+            float trace=c.y-6.1-15.3*arc;
+            base*=1.-front*vec3(.252,.316,.28)*exp(-.061*trace*trace)*arc*arc*courtLid;
+            float tearTrough=c.y+26.+arc*3.-lima*9.;
+            base*=1.-front*vec3(.143,.193,.16)*exp(-.025*tearTrough*tearTrough)*arc;
+            float softJaw=smoothstep(123.,222.,-c.y)*smoothstep(37.,145.,c.x)*smoothstep(45.,154.,courtDepth);
+            vec3 jawHue=vec3(.384,.139,.078)+vec3(.385,.183,.093)*smoothstep(-.11,.84,cosL);
+            base=mix(base,jawHue,.42*softJaw);
+            float underRim=exp(-.000083*c.x*c.x-.00026*(c.y+244.)*(c.y+244.));
+            base=mix(base,jawHue,.36*underRim*front);
+            base+=vec3(.077,.032,.019)*front*smoothstep(185.,272.,-c.y);
+            float jawBow=exp(-.00016*c.x*c.x-.00046*(c.y+255.)*(c.y+255.));
+            base+=vec3(.084,.038,.022)*front*jawBow*(.9-.6*bright);
+            base+=vec3(.025,.014,.011)*front*down;
+            vec2 scatterAxis=fract(courtCheek*.036)*2.-1.;
+            float softPore=dot(scatterAxis,scatterAxis);
+            base*=1.+.045*grainMask*grain*(1.+.36*softPore);
+            base+=vec3(.151,.068,.043)*exp(-.00183*(c.y+104.)*(c.y+104.)-.00136*c.x*c.x)*front;
+            skinTone=base;
+            if(abs(clothThread.x)<112. && clothThread.y< -112. && front>.1){
+              // UVs are the coordinates of the fully smiling mouth loops.
+              float t=(clothThread.x-.85)/98.13,q=abs(t);
+              float fullness=max(0.,1.-q*q);
+              float bow=3.44*exp(-20.48*(q-.234)*(q-.234))-2.56*exp(-61.*q*q);
+              float corner=4.38*smoothstep(.65,1.04,q);
+              float tuck=corner*.844+.72*(.631*exp(-20.66*(q-.71)*(q-.71))-1.33*fullness);
+              float a=clothThread.y-(-180.16+11.64*q*q-1.64*t+tuck);
+              float top=a-pow(fullness,.553)*(18.618+.856*bow+.44*q);
+              float bottom=-a-pow(fullness,.513)*(25.455+.915*sin(t*3.141593)+1.27*q);
+              float lower=1.-smoothstep(-2.,2.,top-bottom),lip=max(top,bottom);
+              float fade=(1.-smoothstep(.84,1.026,q))*front;
+              float thick=mix(16.,20.,lower)*(.38+.62*sqrt(fullness));
+              float veil=1.-smoothstep(.6,thick,lip);
+              vec3 rose=base*vec3(.631,.302,.312)+vec3(.092,.018,.013);
+              rose+=vec3(.211,.039,.05)*lower;
+              vec3 inside=vec3(.173,.044,.033)*(.52+.48*fullness);
+              vec3 tissue=mix(inside,rose,smoothstep(-2.8,4.6,lip));
+              skinTone=mix(base,tissue,sqrt(veil)*fade);
+              skinTone+=vec3(.193,.064,.039)*lower*fade*exp(-.019*lip*lip);
+              skinTone+=vec3(.256,.122,.096)*lower*fade*exp(-.062*(lip-6.)*(lip-6.)-9.*(t+.21)*(t+.21));
             }
           }
         }
-        if(abs(finishKind-2.)<.46 && abs(figureSurface.w-.08)<.003 && courtCheek.y> -60. && courtDepth>80.){
-          skinTone=mix(skinTone,vec3(.751,.284,.142)*(.75+.25*penumbra),.56);
-        }
-        skinTone+=vec3(.002,.001,.001)*(1.-penumbra);
-        if(abs(finishKind-11.)<.46 && courtCheek.y<-119.) {
-          // The side of the neck catches warm reflected light, but the
-          // occlusion follows the underside of the mandible all the
-          // way round from the chin, not a horizontal mask at the ear.
-          float depth=smoothstep(-113.,166.,courtDepth);
-          float y=courtCheek.y;
-          float edge=-213.-76.*smoothstep(-119.,158.,courtDepth);
-          float margin=y-edge;
-          float over=smoothstep(-.1,.86,-nFig.y);
-          float amount=1.-smoothstep(-31.,44.,margin);
-          float band=exp(-pow(abs(margin+17.)*.0167,2.));
-          float bay=smoothstep(-72.,116.,courtDepth);
-          float throat=1.-smoothstep(.59,2.38,courtLongitude);
-          vec3 ray=normalize(vec3(-.79,.693,.683));
-          float key=clamp(.576+.414*dot(nFig,ray),0.,1.);
-          vec3 bounced=mix(vec3(.322,.083,.044),vec3(1.053,.432,.193),key);
-          bounced+=vec3(.126,.066,.041)*rimCool+vec3(.82,.496,.212)*rimWarm;
-          float dark=band*(.245+.328*bay)+over*.443+throat*.415;
-          vec3 field=bounced*exp2(-vec3(.96,1.161,1.113)*dark);
-          float base=exp(-pow(abs(margin+48.)*.017,2.));
-          field*=1.-base*vec3(.198,.23,.221);
-          field*=vec3(.936,.886,.894);
-          float jawReturn=smoothstep(47.,173.,courtDepth)*smoothstep(-298.,-262.,y);
-          field=mix(field,skinTone,.37*jawReturn);
-          skinTone=mix(skinTone*mix(1.,1.114,over*amount),field,amount);
-          skinTone+=vec3(.093,.026,.017)*(1.-bay)*band*(.23+.34*key)*amount;
-        }
+
         #ifdef COURT_FLEX
         if(abs(finishKind-2.)<.46 && abs(clothThread.y)<.23){
           // As the hand changes side the soft shadow stays *inside*
@@ -287,29 +322,48 @@ export function bindFigureFinish(shader,material){
           finalPaint=mix(dye*vec3(.473,.335,.321)+vec3(.035,.001,.002),finalPaint,clothAccess);
         }
         if(abs(finishKind-9.)<.49){
-          // A single broken ribbon of light across each arc. The scalp stays
-          // dark between the volumes, even in the brightest backlight.
-          float tuft=step(-.25,clothThread.y);
-          float peak=smoothstep(.11,.84,clothThread.y);
-          float hairKey=clamp(.47+.53*dot(nFig,normalize(vec3(-.6,.93,.26))),0.,1.);
-          float glint=dot(nFig,normalize(vec3(-.33,.821,.482)));
-          float sheen=.61*smoothstep(.69,.936,glint)+.39*smoothstep(.905,.949,glint);
-          vec3 base=mix(vec3(.0041,.0031,.0048),vec3(.018,.014,.019),hairKey);
-          base+=vec3(.008,.007,.011)*peak*hairKey;
-          base+=vec3(.021,.019,.023)*sheen;
-          locks=base*mix(.86,.93,tuft)*0.72;
-          locks+=vec3(.29,.161,.087)*rimWarm+vec3(.046,.057,.106)*rimCool;
-          locks+=vec3(.008,.009,.014)*edgeLight*tuft;
-          // Cool satin along the part, subdued at the roots and at
-          // the temple. Confine sharper highlights to the top of the crop.
-          float headTop=smoothstep(71.,264.,courtCheek.y);
-          float band=exp(-.00023*pow(abs(courtCheek.y-216.-.16*courtCheek.x),2.));
-          float glimmer=.43+.57*cos(31.416*clothThread.x+.65*cos(7.*clothThread.y));
-          float grain=1.-smoothstep(.043,.131,pitch.x);
-          locks*=vec3(.729,.821,1.)*(.84+.16*headTop)*0.74;
-          locks+=vec3(.012,.013,.021)*headTop*(.39+.61*band)*sheen;
-          locks+=vec3(.017,.017,.024)*band*tuft*glimmer*grain*hairKey*0.43;
-          locks+=vec3(.048,.024,.011)*rimWarm;
+          // Soft root layer beneath independent tapered fibre groups.
+          // Derive the tangent in view space from the longitudinal coordinate.
+          vec2 st=clothThread;
+          float tuft=step(-.35,st.y);
+          vec3 axis=dFdx(courtView)*dFdy(st.x)-dFdy(courtView)*dFdx(st.x);
+          axis*=inversesqrt(max(1e-22,dot(axis,axis)));
+          vec3 strandNormal=gl_FrontFacing?nFig:-nFig;
+          vec3 hairLamp=normalize(vec3(-.72,.91,.13));
+          vec3 crownN=normalize(courtScalp);
+          float h=clamp(.26+.74*dot(strandNormal,hairLamp),0.,1.);
+          float broad=clamp(.45+.55*dot(nFig,hairLamp),0.,1.);
+          float f=mix(broad,h,tuft);
+          float random=fract(floor(st.x)*.617);
+          float strand=1.-smoothstep(.046,.16,pitch.x);
+          float t=st.x*62.83+cos(st.y*7.);
+          float filament=.49*sin(.7*t)+.32*cos(1.61*t)+.17*sin(2.4*t);
+          float lobe=dot(axis,normalize(eyeFig+hairLamp))-.145;
+          float aniso=exp(-lobe*lobe*16.);
+          float edge=pow(1.-facing,2.);
+          float root=smoothstep(.0,.46,st.y);
+          vec3 tint=mix(vec3(.005,.004,.0058),vec3(.016,.010,.009),f);
+          locks=tint*(.72+.44*random+.42*root);
+          locks+=vec3(.029,.026,.029)*(f*f)*(.43+aniso)*(1.+.71*filament*strand);
+          float warm=pow(max(0.,dot(crownN,normalize(vec3(-.89,.56,-.12)))),4.);
+          float softEdge=1.-smoothstep(-.18,.59,dot(crownN,eyeFig));
+          float mottled=.55+.42*random+.38*filament*strand;
+          locks+=vec3(.961,.57,.333)*warm*softEdge*mottled*(.46+f)*(.64+.92*root);
+          locks+=vec3(.036,.043,.065)*softEdge*(.3+.66*aniso)*mottled;
+          locks+=vec3(.028,.034,.055)*rimCool;
+          locks+=vec3(.273,.129,.066)*warm*edge*(.53+.82*root)*tuft;
+          locks+=vec3(.036,.033,.047)*edge*root*(.43+.52*aniso);
+          locks*=mix(.565,1.,tuft)*(.82+.37*strand*filament);
+          // Vary coverage gradually at the trim, following each hair root.
+          if(tuft<.5){
+            float temple=smoothstep(.14,.93,abs(st.x));
+            float bed=1.-smoothstep(.0,.117+.079*temple,-1.-st.y);
+            float fleck=.5+.5*cos(st.x*491.+st.y*(7.-13.*st.x));
+            float scatter=pow(bed,2.4)*(.44+.07*temple)*(.58+.42*fleck);
+            vec3 scalpTone=vec3(.185,.079,.051)*(.69+1.06*f);
+            locks=mix(locks,scalpTone,scatter);
+          }
+
           hair=1.;
         }
 
@@ -322,45 +376,47 @@ export function bindFigureFinish(shader,material){
           float a=atan(p.y,p.x+.00001);
           float u=clamp(dye.r,.0,1.),v=clamp(dye.g,.0,1.);
           float cap=smoothstep(.38,1.,v);
-          float sides=smoothstep(.26,.474,abs(u-.473));
+          float sides=smoothstep(.32,.494,abs(u-.473));
           float inset=(1.-smoothstep(.012,.217,u))+.58*smoothstep(.867,1.,u);
-          float crown=clamp(.96*cap+.41*inset+.414*(1.-courtLid),.0,1.);
+          float crown=clamp(.91*cap+.41*inset+.414*(1.-courtLid),.0,1.);
           float grain=1.-smoothstep(.075,.184,h);
           float stria=a+.027*sin(16.*a-3.31*r)+.053*sin(8.*a+.81);
           float rays=(.137*cos(35.*stria+.52)+.137*cos(26.*stria)+.15*sin(21.*a+3.72*r)+.063*sin(9.*stria))*grain;
-          float pupil=1.-smoothstep(.524-h*.42,.636+h*.31,r);
-          float rim=1.-smoothstep(.763,1.014,r);
+          float pupil=1.-smoothstep(.51-h*.42,.602+h*.31,r);
+          float rim=1.-smoothstep(.773,1.017,r);
           float caustic=1.-smoothstep(-.81,.24,p.y-.38*p.x);
-          vec3 brown=vec3(.014,.006,.003)+vec3(.196,.073,.034)*1.23*(.324+.676*caustic)*(1.+rays);
+          vec3 brown=vec3(.014,.006,.003)+vec3(.178,.071,.025)*1.35*(.324+.676*caustic)*(1.+rays);
           vec3 iris=mix(mix(vec3(.0071,.0029,.0024),brown,rim),vec3(.0024,.0018,.00139),pupil);
           iris*=1.-.81*crown;
           vec2 sky=(p-vec2(-.07,.48))*vec2(1.03,1.31);
-          iris+=vec3(.009,.009,.014)*exp(-2.62*dot(sky,sky))*(1.-.43*cap);
+          iris+=vec3(.014,.013,.019)*exp(-2.62*dot(sky,sky))*(1.-.43*cap);
           vec2 box=(p-vec2(.371,.247))*vec2(2.33,3.98);
           iris+=vec3(.015,.014,.021)*(1.16)*exp(-dot(box,box))*(1.-.45*cap)*rim;
-          vec2 windowLight=vec2(-.406,.293)+.053*(halfV.xy-nFig.xy)-.254*courtGaze;
+          vec2 windowLight=vec2(-.381,.341)+.053*(halfV.xy-nFig.xy)-.254*courtGaze;
           vec2 g=(p-windowLight)*vec2(.941,1.19);
           g+=vec2(.271*g.y,-.243*g.x);
           float dist=mix(max(abs(g.x),abs(g.y)),length(g),.553);
-          float film=1.-smoothstep(0.171-h,0.171+h,dist);
+          float film=1.-smoothstep(0.132-h,0.132+h,dist);
           float glass=1.-smoothstep(.048-h,.048+h,length(g-vec2(.178,.104)));
           float spark=.84*film+.63*glass+.063*exp(-26.*dot(g,g));
           spark*=1.-.17*grain*exp(-pow(abs((g.x-.031)*29.),2.));
           spark+=.41*(1.-smoothstep(.062-h,.062+h,length(p-vec2(.485,-.31))));
-          iris+=vec3(.98,.879,.8)*spark*(1.61)*(1.-.31*crown);
+          iris+=vec3(.98,.879,.81)*spark*1.08*(1.-.31*crown);
           float sclera=max(.143,1.-.806*crown);
-          vec3 white=vec3(.312,.224,.186)*.867*(.91+.172*penumbra)*sclera;
+          vec3 white=vec3(.251,.145,.089)*.806*(.91+.172*penumbra)*sclera;
           white+=vec3(.053,.059,.076)*exp(-16.*pow(abs(v-.409),2.))*sclera*(0.711);
           float shadowNear=1.-smoothstep(.187,.36,u);
           float shadowFar=smoothstep(.624,.809,u);
           float cover=clamp(shadowNear+shadowFar,.0,1.);
-          white=mix(white,vec3(.081,.03,.015)*(.36+.64*sclera),cover*.903);
+          white=mix(white,vec3(.081,.03,.015)*(.36+.64*sclera),cover*.87);
           white*=1.-vec3(.304,.43,.48)*sides;
           float underFold=clamp((1.-smoothstep(.11,.38,u))*(1.17),0.,1.);
           float reflectedFill=exp(-pow(abs((v-.416)*3.38),2.)-pow(abs((u-.613)*9.54),2.));
           white+=vec3(.046,.041,.032)*reflectedFill*(1.-crown);
           white=mix(white,vec3(.039,.013,.005)*sclera,underFold*.65);
-          finalPaint=mix(iris,white*0.941,smoothstep(.938-h,1.013+h,r));
+          finalPaint=mix(iris,white*.87,smoothstep(.938-h,1.013+h,r));
+          float canthus=smoothstep(.604,.986,u);
+          finalPaint=mix(finalPaint,vec3(.235,.071,.039)*(.56+.66*penumbra),canthus*.816);
           vec2 duct=vec2((u-.068)*8.87,(v-.422)*2.71);
           finalPaint+=vec3(.048,.015,.006)*exp(-dot(duct,duct));
           finalPaint*=1.-.294*underFold;
@@ -380,6 +436,16 @@ export function bindFigureFinish(shader,material){
 
         }
         finalPaint=mix(finalPaint,dye*(.675+.234*penumbra),linework*.98);
+        if(linework>.5 && abs(clothThread.x-2.)<.47 && abs(figureSurface.w-.092)<.0033){
+          float end=smoothstep(26.,67.,abs(courtCheek.x))*(1.-smoothstep(107.,151.,abs(courtCheek.x)));
+          float weight=step(.092,figureSurface.w);
+          vec3 skinLight=vec3(.203,.062,.023)+vec3(.231,.134,.068)*min(1.,penumbra);
+          vec3 browPaint=mix(skinLight,finalPaint,clamp(.24+.197*end+.197*weight,0.,1.));
+          finalPaint=browPaint*mix(.51,.844,penumbra)+vec3(.012,.002,.001);
+          float follicle=sin(1.79*courtCheek.x-.85*courtCheek.y);
+          float haze=(1.-weight)*(.55+.24*follicle*(1.-smoothstep(1.,3.,fwidth(courtCheek.x))));
+          finalPaint=mix(finalPaint,skinLight,haze);
+        }
         // The tapered lash strip has its own finish, separate from the brows.
         // Let it disappear into the inner and outer corners of the eye.
         if(linework>.5 && abs(clothThread.x-2.)<.47 && abs(figureSurface.w-.065)<.004){
@@ -405,11 +471,11 @@ export function bindFigureFinish(shader,material){
           float glint=pow(max(.0,dot(nFig,normalize(vec3(-.471,.27,.839)))),47.);
           float side=smoothstep(.13,.82,facing);
           float sparkle=pow(max(.0,reflected),38.);
-          float lid=-173.64+.00167*arch*arch+8.61*courtSmile-.015*courtCheek.x-1.12*exp(-.0021*arch*arch);
+          float lid=-184.4+.00087*arch*arch+17.4*courtSmile-.014*courtCheek.x;
           float reflectance=smoothstep(.01,.54,courtSmile);
           float gap=lid-courtCheek.y;
-          float lipShade=smoothstep(-1.6,24.3*(0.821),gap);
-          float lowerShade=smoothstep(-4.,7.,courtCheek.y+190.1-.00251*arch*arch+6.52*courtSmile);
+          float lipShade=smoothstep(-1.8,13.,gap);
+          float lowerShade=smoothstep(-4.,7.,courtCheek.y+207.-.00151*arch*arch+3.*courtSmile);
           vec3 enamelTone=dye*vec3(.744,.641,.608)*(1.05);
           enamelTone+=vec3(.019,.012,.009)+vec3(.107,.093,.068)*glint;
           enamelTone*=1.-vec3(.086,.126,.132)*slot;
@@ -419,15 +485,15 @@ export function bindFigureFinish(shader,material){
           float wire=smoothstep(.347,.363,figureSurface.w);
           vec3 metalTone=mix(dye*vec3(.47,.511,.538),dye*vec3(.224,.215,.211),steel);
           metalTone=mix(metalTone,vec3(.076,.044,.032)+dye*vec3(.178,.189,.207),wire);
-          metalTone*=1.53;
-          metalTone+=vec3(.034,.023,.018)+vec3(.331,.296,.244)*((1.21)*glint+.491*sparkle);
+          metalTone*=.612;
+          metalTone+=vec3(.034,.023,.018)+vec3(.471,.436,.374)*(1.39*glint+.641*sparkle)+vec3(.071,.064,.059)*wire;
           metalTone*=.873+.127*lipShade;
-          enamelTone=mix(enamelTone,vec3(.512,.383,.316),.51);
-          metalTone=mix(metalTone,vec3(.203,.184,.159),.41);
+          enamelTone=mix(enamelTone,vec3(.363,.202,.153),.321);
+          metalTone=mix(metalTone,vec3(.21,.184,.149),.094);
           vec3 bounced=mix(enamelTone,metalTone,metal)*cover*(.891+.109*side);
           vec3 cavity=vec3(.043,.008,.007);
           finalPaint=mix(cavity,bounced*vec3(1.28,1.31,1.46),.32+.68*bounce);
-          finalPaint+=vec3(.058,.012,.009)*(.644+.356*cover);
+          finalPaint+=vec3(.038,.012,.009)*(.44+.56*cover);
         }
       #endif
       #ifdef CLASSIC_ULTRA

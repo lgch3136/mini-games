@@ -1,9 +1,9 @@
 import {makePosePages,validPages,bindPosePages} from "./court-poses.mjs?v=courttoon3";
 import {gripSurface} from "./court-grip.mjs?v=courtface1";
 import {shuttleHand,makeGrip,courtElbows} from "./court-hand.mjs?v=courtface1";
-import {finishPaul} from "./court-bounce.mjs?v=courttoon3";
-import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=courttoon3";
-import {articulate,patchNormals} from "./river-figure.mjs?v=courttoon3";
+import {finishPaul} from "./court-bounce.mjs?v=courtglass1";
+import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=courtglass1";
+import {articulate,patchNormals} from "./river-figure.mjs?v=courtglass1";
 import {shuttleGeometry} from "./shuttle.mjs?v=sculpt2";
 
 // Hold only the immutable CPU-side bind mesh while the selector is open.
@@ -934,8 +934,8 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     }
     smileLevel.value=show?expression.smile:.67;
     const glance=exhibit?ease(drill,3.51,3.68)*(1-ease(drill,4.08,4.29)):0;
-    gaze.set((exhibit?-.065:.007)+.023*shift-.215*followEye+.101*(showTap-followEye)+.09*glance+.10*swing,
-      .012-.196*showTap+.126*followEye+.269*arc+.105*jump+.215*high-.029*glance);
+    gaze.set((exhibit?-.010:.007)+.023*shift-.215*followEye+.101*(showTap-followEye)+.09*glance+.10*swing,
+      .002-.196*showTap+.126*followEye+.269*arc+.105*jump+.215*high-.029*glance);
     rig.pose(phase,run,null,time);
     // Right handed, with an open elbow and the free arm counterbalancing the shoulder.
     let x=-.379-.026*shift-.06*run,y=.33+.024*breath+.058*cycle*run,z=.315+.16*cycle*run;

@@ -1,4 +1,4 @@
-import {articulate} from "./river-figure.mjs?v=courttoon3";
+import {articulate} from "./river-figure.mjs?v=courtglass1";
 import {footballGeometry} from "./guest-props.mjs?v=courtface1";
 
 import {silverPanels} from "./silver-panels.mjs?v=courtface1";

@@ -5,7 +5,7 @@ const {sin,cos,sqrt,abs,exp,pow,PI}=Math, TAU=2*PI;
 const sat=t=>Math.max(0,Math.min(1,t)), mix=(a,b,t)=>a+(b-a)*t;
 const ease=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t);};
 const gauss=(x,y)=>{const d=x*x+y*y;return d>42?0:exp(-d);};
-export const faceUnit=.000867, irisRadius=25.3;
+export const faceUnit=.000867, irisRadius=23.28;
 // A little animation-style compression below the eye line. Apply the
 // same deformation to anchored detail and the skin to keep every profile.
 // A sagittal slice in head units. The first column is measured above
@@ -119,7 +119,7 @@ const point=(x,y,z)=>{
   }
   // Only the front half of the face carries the eye, nose and mouth.
   // Rear skin and hair still follow the complete head and nape silhouette.
-  if(z<=21 && y>=-109.){
+  if(z<=21 && y>=45.){
     return [span*x*faceUnit,.143+(y+above-below)*faceUnit,depth*faceUnit];
   }
   const cheek=gauss((abs(x)-137)/61,(y+141)/109);
@@ -292,7 +292,7 @@ const point=(x,y,z)=>{
   // reaches up into the cheek without opening a seam at the commissure.
   const cheekMass=gauss((a-148.)/77.,(level+124.)/93.);
   const jawEase=ease(-78.,-296.,level);
-  const cheekWidth=1+0.08*cheekMass*ease(49,176,a);
+  const cheekWidth=1+0.08*cheekMass*ease(49,176,a)*ease(-55.,80.,z);
   const breadth=1+-0.106*gauss(0,(level+176.)/50.)*front*(1-ease(84.,142.,a));
   const rise=5.49*gauss((a-94.)/37.,(level+169.)/53.)*front;
   const snub=gauss(x/52.,(level+102.)/50.)*front;
@@ -383,7 +383,68 @@ function surface(x,y,s){
   const f=section(y),c=sqrt(Math.max(0,1-(x/f[0])**2));
   return vault(y,f,c)+relief(x,y,s)*ease(0,.6,c);
 }
-function anchored(x,y,s,h,...extras){return [...point(x,y,surface(x,y,s)+h),...extras];}
+// Cross sections fitted in the frontal and sagittal planes. Radius,
+// centre projection and depth at the temples share cubic tangents. Features
+// are measured on the skin, so attachments use the same surface in both poses.
+const planes=[
+ [-300,79,181,55],[-274,123,203,33],[-251,151,214,26],
+ [-216,176,211,14],[-169,195,211,5],[-118,207,212,-3],
+ [-79,211,212,-7],[-36,211,210,-12],[2,209,209,-17],
+ [42,208,216,-24],[87,207,218,-27],[139,201,208,-30],
+ [180,190,194,-34],[228,165,158,-40]
+];
+function plane(y,k){
+ let j=0;
+ while(j<planes.length-2&&planes[j+1][0]<y)j++;
+ const a=planes[j-1]||planes[j],b=planes[j],c=planes[j+1],d=planes[j+2]||c;
+ const t=sat((y-b[0])/(c[0]-b[0])),h=c[0]-b[0];
+ return mix(b[k],c[k],t*t*(3-2*t))+t*(1-t)*h*((1-t)*(c[k]-a[k])/(c[0]-a[0])-t*(d[k]-b[k])/(d[0]-b[0]));
+}
+function studioPoint(x,y,z,s,h,angle,rad){
+ const raw=point(x,y,z);
+ if(y>177||y< -258||angle<.12)return raw;
+ const a=abs(x),f=ease(177,98,y)*ease(-258,-217,y)*ease(.12,.58,angle);
+ const pad=gauss(0,(y+174)/64);
+ const w=plane(y,1);
+ const side=ease(83,166,a);
+ // The centre is free to open and close. Spreading the vertical rows
+ // towards the temples prevents a smile from dragging the jaw sideways.
+ const X=x*mix(.986-.035*pad,w/rad,side);
+ const m=abs(X),q=Math.min(.997,m/w),r=Math.sqrt(1-q*q);
+ const Z=plane(y,2),axis=plane(y,3);
+ const broad=.287*ease(-266,-143,y)*ease(173,55,y);
+ const vault=Z-(Z-axis)*(1-r)*(1-broad*r*r);
+ const d=m-91.,line=y-.058*d;
+ const sockets=-8.9*gauss(d/63,(line-3.)/40.)
+    +5.25*gauss(d/61,(line-46.)/31.)
+    +4.6*gauss(d/49,(line+4.)/23.)-1.26*gauss(d/43,(line-24.)/7.);
+ const shelf=(3.8+5.14*s)*gauss(d/47,(line+25.-4.*s)/13.)-1.27*gauss(d/46,(line+40.-4.*s)/10.);
+ const cheeks=(14.7+10.6*s)*gauss((m-125.)/70.,(y+103.-17.*s)/70.)
+    +(3.5+3.42*s)*gauss((m-144.)/51.,(y+140.)/65.);
+ // Nose made of a continuous bridge, dome, two alae and rolled nostril rims.
+ const bridge=13.7*gauss(X/46.,(y+36.)/80.)+13.8*gauss(X/28.,(y+65.)/54.);
+ const dome=26.4*gauss(X/38.,(y+99.)/30.)+12.19*gauss(X/29.,(y+103.)/19.);
+ const root=(m-38.)/17.;
+ const base=y+116.+3.1*root*root-1.65*root;
+ const ala=24.85*gauss((m-43.)/21.,(y+105.)/16.7)
+    +6.6*gauss((m-47.)/17.,(y+109.)/11.8)-4.2*gauss(root,base/6.45);
+ const wing=-3.15*gauss((m-62.+.015*(y+102.)**2)/7.5,(y+102.)/17.);
+ const tip=10.72*gauss(X/19.1,(y+122.)/13.1)-2.15*gauss(X/30.,(y+129.)/10.);
+ const lips=(22.8-3.1*s)*gauss(X/76.,(y+177.)/54.)+4.39*gauss(X/51.,(y+156.)/22.)
+   -.98*gauss(X/9.,(y+143.)/14.)-0.26*gauss(X/48.,(y+222.)/19.);
+ const cup=gauss((m-96.)/13.,(y+157.)/18.);
+ const groove=gauss((m-94.+.51*(y+147.))/12.3,(y+142.)/23.);
+ const smirk=-(2.3+2.4*s)*cup-2.1*s*groove+5.6*s*gauss((m-119.)/32.,(y+146.)/32.);
+ const z1=vault+(sockets+shelf+cheeks+bridge+dome+ala+wing+tip+lips+smirk)*ease(.09,.55,r)+h;
+ const Y=y+1.75*gauss(0,(y+99.)/51.)-5.8*gauss(0,(y+179.)/46.)
+    -6.22*gauss((m-92.)/49.,(y+162.)/48.);
+ return [mix(raw[0],X*faceUnit,f),mix(raw[1],.143+Y*faceUnit,f),mix(raw[2],z1*faceUnit,f)];
+}
+function anchored(x,y,s,h,...extras){
+ const f=section(y),a=sqrt(Math.max(0,1-(x/f[0])**2));
+ return [...studioPoint(x,y,surface(x,y,s)+h,s,h,a,f[0]),...extras];
+}
+
 function curve(values,u){
   const j=Math.min(values.length-2,Math.floor(sat(u)*(values.length-1)));
   const t=sat(u)*(values.length-1)-j,lo=values[j],hi=values[j+1];
@@ -469,12 +530,12 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     // opening therefore reveals enamel first and the wire later, with
     // the upper arch sitting still even in the narrowest parting.
     const corner=4.38*ease(.65,1.04,q);
-    const rest=.283*bow+4.36*(3.46)*(1.-.366*q*q)+corner*.68-.75*gauss((q-.68)/.18,0);
+    const rest=.283*bow+4.36*(3.0)*(1.-.366*q*q)+corner*.68-.75*gauss((q-.68)/.18,0);
     const tuck=corner*(0.844)+(0.72)*(.631*gauss((q-.71)/.22,0)-1.33*arch);
-    const mid=-186.67+6.51*s+q*q*(15.64-.84*s)+(1-s)*4.08*ease(.64,1.09,q)
+    const mid=-186.67+6.51*s+q*q*(11.26+.38*s)+(1-s)*4.08*ease(.64,1.09,q)
       -(1.64*s+1.14*(1-s))*t+mix(rest,tuck,s);
     const upper=mid+arch**.553*(.0076+22.2424*s+bow*s*.856+.44*s*q-(2.84)*s-1.1*s*(0.72));
-    const lower=mid-arch**.513*(.0076+29.0024*s+.915*s*sin(t*PI)+1.27*s*q-1.77*s*(1.326));
+    const lower=mid-arch**.513*(.0076+27.8*s+.915*s*sin(t*PI)+1.27*s*q-1.77*s*(1.326));
     return {x,upper,lower,q,arch};
   }
   // Reuse a loft section across a row and trigonometry across a column.
@@ -512,14 +573,14 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
         if(offset<=0){
           const f=r/8;
           y=mix(ref,mix(.5*(m.upper+m.lower),edge,mix(f,sin(.5*PI*f),s))+sign*.78*f*ease(.96,1.06,q),weight);
-          ridge=(-(5.33+17.6*s)*m.arch*(1-f**3.98)+5.28*h*f**3.51)*seal-(0.847)*(1-s)*m.arch*2.39*f**4;
+          ridge=(-(5.33+17.6*s)*m.arch*(1-f**3.98)+3.7*h*f**3.51)*seal-(0.847)*(1-s)*m.arch*2.39*f**4;
           inside=(1-ease(.8,1,f))*seal;
           lip=seal;
         }else{
           y=mix(ref,edge+sign*(offset+.65*ease(.96,1.06,q)),weight*release);
           const bow=gauss((q-.253)/.144,(offset-11.)/8.);
           const Cupid=gauss(q/.144,(offset-7.68)/4.09);
-          const roll=(upper?7.81:8.53)*gauss(0,(offset-(upper?7.36:9.86))/(upper?13.69:12.73))
+          const roll=(upper?6.15:5.33)*gauss(0,(offset-(upper?7.36:9.86))/(upper?13.69:16.23))
             +(upper?1.31*bow+1.027*Cupid:.61*gauss(q/.376,(offset-8.26)/6.61))
             -(1-s)*(0.847)*1.66*gauss(q/.619,offset/4.7);
           ridge=h*roll*seal*(1.-.17*(1.-s));
@@ -554,7 +615,7 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     // zero would project the centre of the mouth along the ear in profile.
     const paintX=c<-.29?(x<0?-1000:1000):x+Math.sign(x)*149*ease(.49,-.26,c);
     if(s===1){
-      const p=[...point(anchor,y,z),1,1,1,paintX,y];
+      const p=[...studioPoint(anchor,y,z,s,ridge-.97*crease,c,f[0]),1,1,1,paintX,y];
       if(reflected)mirrorRow[1][col]=p;
       return p;
     }
@@ -575,7 +636,7 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     // Recess the temporal bone behind the tragus. The ear bowl sits
     // outside it, including when the head is seen almost edge-on.
     const sideTone=1-.273*earBed;
-    const sample=[...point(anchor,y,z),mix(mix(red,(upper?.593:.681)*inner,inside),.095,hollow)*sideTone,
+    const sample=[...studioPoint(anchor,y,z,s,ridge-.97*crease,c,f[0]),mix(mix(red,(upper?.593:.681)*inner,inside),.095,hollow)*sideTone,
       mix(mix(green,.159*inner,inside),.052,hollow)*sideTone,
       mix(mix(blue,.158*inner,inside),.075,hollow)*sideTone,paintX,y];
     if(reflected)mirrorRow[0][col]=sample;
@@ -598,7 +659,7 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
         const t=3*(segments*j+i),sign=i<=segments/2?1:-1;
         const u=Math.min(i,segments-i)*2/segments;
         const aft=ease(.787,1.604,PI*u);
-        const blend=Math.max(ease(32+16*aft,41+19*aft,j),ease(48,60,j));
+        const blend=Math.max(ease(28+18*aft,43+15*aft,j),ease(49,60,j));
         if(blend>=1)continue;
         const s=sideCount*u,k=Math.min(sideCount-1,s|0),a=s-k;
         const tail=k===sideCount-1;
@@ -638,21 +699,21 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
       const x=abs(pos[k]/faceUnit),y=(pos[k+1]-.143)/faceUnit,z=pos[k+2]/faceUnit;
       const front=ease(-85,157,z), free=ease(6,17,j)*ease(-157,-215,y);
       const lower=ease(-422.,-313.,y)*ease(-167.,-329.,y)*front;
-      const lift=39.0*lower*(1.-.07*ease(21.,108.,x));
+      const lift=2.1*ease(11,21,j)*ease(44,25,j)*front;
       const tip=ease(-179.,-293.,y)*ease(102.,248.,z);
       pos[k+1]+=faceUnit*free*(lift);
-      pos[k+2]-=faceUnit*free*(22.0*tip+3.31*gauss(x/65.,(y+237.)/30.));
-      pos[k]*=1.+.092*free*lower;
+      pos[k+2]-=faceUnit*free*ease(41,26,j)*(12.*tip+2.7*gauss(x/65.,(y+237.)/30.));
+      pos[k]*=1.+.058*free*lower;
     }
     // Smooth the bend across the chin. Keep animation deltas, centreline
     // and the two lateral endpoints symmetric. Nothing touches a lip row.
     const buffer=new Float32Array(segments*3*58);
-    for(let pass=0;pass<20;pass++){
+    for(let pass=0;pass<34;pass++){
       buffer.set(pos.subarray(0,buffer.length));
-      for(let j=12;j<49;j++)for(let i=0;i<segments;i++){
+      for(let j=12;j<56;j++)for(let i=0;i<segments;i++){
         const u=Math.min(i,segments-i);
         if(u>122)continue;
-        const w=.76*ease(12,21,j)*ease(49,35,j)*ease(122,90,u);
+        const w=.86*ease(12,20,j)*ease(56,39,j)*ease(130,90,u);
         const k=3*(j*segments+i),l=i?k-3:k+3*(segments-1),r=i===segments-1?k-3*(segments-1):k+3;
         for(let c=0;c<3;c++){
           const avg=.28*(buffer[k+c+segments*3]+buffer[k+c-segments*3])+.22*(buffer[l+c]+buffer[r+c]);
@@ -684,6 +745,37 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
         }
         pos[idx]=mix(sideRow[j*3],sx/sum,a);
         pos[idx+2]=mix(sideRow[j*3+2],sz/sum,a);
+      }
+    }
+    for(let i=0;i<pos.length;i+=3){
+      const x=pos[i]/faceUnit,y=(pos[i+1]-.143)/faceUnit,z=pos[i+2]/faceUnit;
+      const occiput=ease(-60,-302,z)*ease(-278,-170,y);
+      pos[i+2]+=faceUnit*occiput*(57.5+7.*gauss(0,(y-63.)/94.)+19.*ease(42.,-133.,y)-11.*ease(135.,260.,y));
+      const corner=ease(62.,161.,abs(x))*ease(-306.,-231.,y)*ease(-90.,-186.,y);
+      pos[i]+=faceUnit*corner*Math.sign(x)*(10.3+3.9*ease(0.,94.,z));
+      const chin=gauss(x/91.,(y+263.)/33.)*ease(85.,182.,z);
+      pos[i+2]-=faceUnit*(chin*7.19-4.62*gauss(x/54.,(y+300.)/20.)*ease(90.,188.,z));
+      pos[i]+=faceUnit*Math.sign(x)*gauss((abs(x)-114.)/51.,(y+269.)/37.)*ease(-10.,132.,z)*3.8;
+      pos[i+1]-=faceUnit*(chin*2.6+4.23*gauss(x/79.,(y+309.)/26.)*ease(90.,157.,z));
+    }
+    const stride=segments*3;
+    const relaxed=new Float32Array(stride*92);
+    for(let pass=0;pass<48;pass++){
+      relaxed.set(pos.subarray(0,relaxed.length));
+      for(let j=13;j<91;j++){
+        for(let u=35;u<150;u++){
+          const k=j*stride+u*3, q=j*stride+(segments-u)*3;
+          const edge=ease(35.,83.,u)*ease(150.,123.,u)*Math.max(ease(66.,47.,j),ease(74.,100.,u));
+          const low=ease(13.,24.,j)*ease(91.,55.,j);
+          const weight=.945*edge*low*ease(-166.,-215.,(relaxed[k+1]-.143)/faceUnit);
+          if(weight<.001)continue;
+          for(let c=0;c<3;c++){
+            for(let a=k+c;a<=q+c;a+=q-k){
+              const average=.255*(relaxed[a+3]+relaxed[a-3])+.245*(relaxed[a+stride]+relaxed[a-stride]);
+              pos[a]=mix(relaxed[a],average,weight);
+            }
+          }
+        }
       }
     }
     g.computeVertexNormals();
@@ -825,11 +917,11 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
       const floor=(12.6*c+(6.1*upperBridge+8.66*trag*front+5.43*gate)+4.1*notch)*front-4.;
       const helix=margin*(floor+8.4*c-6.82*edge)
         -7.72*(1.-margin)-inset*(7.3+14.41*below);
-      const earX=mix(X-6.1*(1.-join),headX+helix,join);
+      const earX=mix(X-6.1*(1.-join),headX+helix,join)-13.4*ease(-.31,-.89,p);
       const meld=1.-ease(0.,14.,earX-headX);
       const tint=(1.-.158*inset-.064*fork-.144*bud*front-.064*stem*front-.112*cleft*front);
       const tone0=red*tint, tone1=green*tint*tint, tone2=blue*tint*tint;
-      return [side*earX*faceUnit,.143+Y*faceUnit,Z*faceUnit,
+      return [(side*earX+7.4*ease(153,231,earX))*faceUnit,.143+(Y+16.-6.*side-.04*(Y+77))*faceUnit,(Z+12.)*faceUnit,
         mix(tone0,.764,meld),mix(tone1,.586,meld),mix(tone2,.498,meld),side*(211+39.4*p),Y];
     };
     grid(head,show?84:18,show?57:12,earPoint,0xec996d,12,.08,side<0,true);
@@ -844,15 +936,15 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     // Arcs start in the small, rounded inner corner and finish in the
     // shadow under the lateral fold. Separate cheek and lid controls keep
     // the lower boundary full when Paul relaxes his mouth.
-    const upperRim=[-9.27,2.24,9.54,13.29,14.04,12.8,9.42,4.37,-3.09];
-    const lowerRim=[-9.27,-13.94,-16.23,-16.08,-15.71,-13.63,-10.27,-6.52,-3.09];
+    const upperRim=[-9.27,2.37,9.21,13.71,14.41,12.1,8.55,2.51,-4.6];
+    const lowerRim=[-9.27,-13.06,-14.27,-13.72,-13.05,-11.77,-10.46,-8.52,-4.6];
     function shape(u,s,b){
       const arc=Math.max(0,sin(PI*u));
-      const x=side*(46.01+96.51*u-2.37*sin(TAU*u));
-      const turn=side*.47-.85+.56*u;
-      const high=turn+curve(upperRim,u)+arc*(6.39+1.6-2.28*s);
-      const low=turn+curve(lowerRim,u)+arc*(6.71*s-.82-(4.1535))+.53*s*arc*sin(TAU*(u-.1));
-      const seam=turn-9.27+6.18*u+arc*(-3.91+11.13*s);
+      const x=side*(51.92+(side>0?97.6:90.32)*u-2.91*sin(TAU*u));
+      const turn=.53*side-1.02+.24*u;
+      const high=turn+curve(upperRim,u)+arc*(4.86+.5-2.6*s);
+      const low=turn+curve(lowerRim,u)+arc*(4.78*s+.12-(2.35))+.53*s*arc*sin(TAU*(u-.1));
+      const seam=turn-9.27+4.67*u+arc*(-3.91+11.13*s);
       return {x,arc,upper:mix(high,seam,b),lower:mix(low,seam,b)};
     }
     // The globe already uses both UV channels for the moving iris.
@@ -861,12 +953,12 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     patch(show?50:17,show?14:5,(u,v,s,b)=>{
       const {x,arc,upper,lower}=shape(u,s,b),y=mix(lower,upper,v);
       const bulge=arc*(1.51+(1.13)*3.81*sin(PI*v))*(1-.94*b);
-      return anchored(x,y,s,1.42+bulge,u,v,arc,(x-side*(92.28))/irisRadius,(y+(2.25))/irisRadius);
+      return anchored(x,y,s,1.22+bulge,u,v,arc,(x-side*88.64)/irisRadius,(y+3.87)/irisRadius);
     },0xffffff,8,.28,side<0,true);
 
     patch(show?50:17,show?6:3,(u,v,s,b)=>{
       const {x,upper,arc}=shape(u,s,b);
-      const taper=pow(arc,.634),w=(4.52+2.79*u-1.69*b)*taper;
+      const taper=pow(arc,.634),w=(3.10+1.92*u-1.26*b)*taper;
       const dye=(.54+.594*v+.183*u+2.51*ease(.57,.962,v)+2.36*ease(.68,1.,u)+.76*ease(.233,.0,u))*(1.09);
       return anchored(x+side*ease(.78,1,u)*.73,upper+(v-.13)*w,s,2.08+1.83*arc*(1-b)+sin(v*PI),dye,dye,dye);
     },0x492517,6,.065,side<0,true);
@@ -878,8 +970,8 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
       patch(50,6,(u,v,s,b)=>{
         const {x,lower,upper,arc}=shape(u,s,b),glow=v*(1-b),tip=1-arc;
         const t=mix(-.38,-8.35,Math.sqrt(arc))*(1-glow);
-        const y=lower+t+(1.14+2.04*tip)*glow*Math.min(1,5*arc);
-        const h=1.75+1.61*arc*(1-b)+.36*tip;
+        const y=lower+t+(1.03+3.97*tip)*glow*Math.min(1,5*arc);
+        const h=1.69+1.83*arc*(1-b)+.36*tip;
         const warmth=ease(.13,.91,v),shadow=.74+.27*arc;
         return anchored(x,y,s,-1.17+(h+1.17)*ease(.0,.9,v)*(1-b),
           mix(.99,.358*shadow*(0.93),warmth),mix(.933,.154*shadow*(0.93),warmth),mix(.819,.108*shadow*(0.93),warmth));
@@ -896,16 +988,35 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     // A soft tapered arch follows the smile without crossing the lid.
     function brow(t,s){
       const arch=sin(PI*t*.913);
-      return 42.91+16.05*arch-14.93*t*t*t+1.44*gauss((t-.626)/.213,0)
+      return 45.51+11.01*arch-14.15*t*t*t+1.44*gauss((t-.626)/.213,0)
         +3.12*(1-t)*(1-s)+1.38*t*s-.772*side+(2.61)*(t-.5)+(2.1);
     }
     patch(show?30:14,4,(u,v,s)=>{
       const arch=pow(Math.max(0,sin(PI*u)),.44);
-      const w=arch*(14.0+2.6-10.1*u*u);
+      const w=arch*(14.7+3.8-5.41*u*u);
       const z=1.6+1.2*arch*sin(PI*v);
       const light=.7+.32*v;
-      return anchored(side*(41.1+104.5*u),brow(u,s)+(v-.5)*w+6.1,s,z,light,light,light);
-    },0x6c4432,6,.09,side<0);
+      return anchored(side*(34.76+116.32*u),brow(u,s)+(v-.5)*w+6.1,s,z,light,light,light);
+    },0x935a3b,6,.09,side<0);
+    // Hair strokes: steep where the brow starts, lying flat at the tail.
+    if(show){
+      let noise=side>0?209:371;
+      const random=()=>((noise=Math.imul(noise,1664525)+1013904223>>>0)/4294967296);
+      for(let j=0;j<125;j++){
+        const from=.006+.874*(j+random())/125;
+        const direction=ease(.02,.42,from),slope=(.066+.084*direction)*(.6+.68*random());
+        const base=(random()-.65)*(13.-3.*from),thick=.59+.76*random();
+        const opacity=.52+.6*random(),rise=(18.7-10.3*direction-4.76*from)*(.53+.46*random());
+        patch(1,4,(u,v,s)=>{
+          const t=from+slope*v,fill=sin(PI*sat(t))**.41;
+          const w=thick*(u-.5)*(.05+.95*sin(PI*v**.76));
+          return anchored(side*(34.76+116.32*t-w*(1.-direction)),brow(t,s)+4.34
+            +(base+rise*(1.08-(1-v)**2)+w+1.2*sin(PI*v))*fill,
+            s,3.15+.46*sin(PI*v),opacity,opacity,opacity);
+        },0x583422,6,.094,side>0);
+      }
+    }
+
   }
 
   function smile(){
@@ -940,7 +1051,7 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
         const lustre=gauss((u-.316)/.116,(v-.273)/.147);
         const shade=(.388+.249*cap+.085*(1-v)-.118*v*v-.178*t*t+.061*lustre)*.631*enamel;
         const gum=ease(.64+.14*cap,.971,v);
-        return [...bite(t,w+v*(1-w)-.042*edge*v**3+height+skew*(u-.5),s,3.52+1.29*cap+.61*sin(PI*v)-1.19*ease(.173,0.,edgeU)-.91*ease(.166,0.,edgeV)),
+        return [...bite(t,w+v*(1-w)-.042*edge*v**3+height+skew*(u-.5),s,3.47+1.24*cap+.61*sin(PI*v)-1.19*ease(.173,0.,edgeU)-.91*ease(.166,0.,edgeV)),
           mix(shade,.301,gum)+.039*polish,mix(.946*shade,.092,gum)+.036*polish,mix(.954*shade,.068,gum)+.034*polish];
       },0xffe2c5,6,.142);
       // A tiny bevel catches the light along the silver brackets. The
@@ -1056,7 +1167,10 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
       const neck=ease(143,152,s);
       const arch=meridian(cut,s)+1.94*sin(a*6.)*ease(109,28,s)
         +.72*sin(a*11)+1.25*cos(15*a)+.8*cos(39*a);
-      const h0=arch-((0.72)*5.74+(0.94)*20.5*gauss((s-82.)/22.,0))*ease(114,98,s)+(0.473)*(8.8*gauss((s-77.)/29,0)-8.2*ease(51,8,s)+3.54*sin(a*4.2))+(1.09)*(12.48*gauss((s-81)/21,0)+8.96*gauss((s-38.)/21,0))+2.1*sin(a*4.3)-(0.94)*8.82*ease(10,67,s)*ease(104,82,s)*(.54+.47*sin(a))+(2.5)*gauss((s-87)/32,0);
+      const guideLine=meridian([[0,213],[20,211],[43,198],[60,182],
+        [75,158],[88,125],[99,88],[105,62],[110,26],[113,-2],[116,-46],[121,-38]],s);
+      const shift=-sin(a)*11.9-7.5*ease(112,54,s)+7.1*gauss((s-70.)/28.,0)-5.6*gauss((s-16.)/23.,0)-5.7*sin(3.*a)+.81*cos(a*17.)+1.41*sin(a*21.)+1.93*sin(a*7.);
+      const h0=mix(guideLine+shift,arch+2.,ease(112.,121.,s));
       const lat=Math.asin(Math.min(.99,h0/293));
       const angle=lat+(PI*.5-lat)*v;
       const level=Math.min(292.,293*sin(angle));
@@ -1088,13 +1202,16 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
       const deep=ease(-2,89,rise);
       const border=(1-ease(0,17,rise));
       const volume=1.-.015*side*deep-.0078*border;
-      const out=X1*volume-5.72*capHeight;
+      const out=X1*volume+7.8*capHeight+4.6*ease(63.,199.,level);
       const up=Y1+deep*(10.14*capHeight+1.87*tuft-3.72*hill*back);
       const behind=occ*backPush+(0.86)*ease(39,142,Z)*(13+12*corner+7.12*tuft);
       const end=Z1-behind*deep-(Z+24)*.024*border+3.79*fore*crest*blend;
       const velvet=(1-ease(-1.,28+29*ear+18*neck,rise))*(.49+.51*(1-ease(-7,193,level)));
       const spot=.91+.11*cos(23*a+v*7)+.127*sin(a*31+3.1*v);
       const shell=shape(out,up,end);
+      shell[2]+=faceUnit*fore*ease(122.,201.,level)*ease(321.,258.,level)*(32.8+21.*gauss(X/113.,(level-225.)/48.))*ease(1.,50.,rise);
+      shell[1]-=faceUnit*ease(124.,291.,level)*(9.+5.7*sin(3.*a)*sin(v*PI));
+      shell[0]+=faceUnit*(4.6*sin(a*3.)+1.72*sin(7.*a))*ease(103.,244.,level)*sin(v*PI);
       const rim=1.-ease(0.,58.,rise);
       const topEdge=ease(-11.,98.,Z)*ease(69.,158.,level);
       const aboveEar=ease(46.,101.,s)*ease(124.,109.,s);
@@ -1136,89 +1253,102 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
       const f=k=>mix(mix(anchors[i+k],anchors[j+k],s),mix(anchors[i+k+3*cols],anchors[j+k+3*cols],s),t);
       return new T.Vector3(f(0),f(1)-.143,f(2)).multiplyScalar(1/faceUnit);
     }
-    function tuft(u,v,reach,width,height,sweep,bend,drop,colour){
-      const rings=show?10:6, steps=show?11:5;
+    // Guide field from crown to edge. Roots and tips sample the cut itself;
+    // tiny groups follow a common bend, with a few individual springy hairs.
+    // Combine each layer into one indexed patch for the portrait worker.
+    function layer(count,steps,rings,layout){
+      const curves=Array.from({length:count},(_,i)=>layout(i));
+      const rows=steps+1;
       let frame;
-      function trace(t){
-        const d=t*t*(2-t),w=t*(1-t)*4;
-        const x=u+sweep*(d-.52)+bend*w;
-        const p=at(x,v+reach*(1-t));
-        const normal=new T.Vector3(p.x/228,(p.y-14)/323,(p.z+60)/259).normalize();
-        const loft=(-4+height*(.18+t*.48+.76*w)-3.7*(1.-w));
-        p.addScaledVector(normal,loft);
-        p.y-=drop*t*t*t;
-        return {p,normal};
-      }
-      grid(head,rings,steps,(a,t)=>{
-        if(a===0){
-          const {p,normal}=trace(t);
-          const axis=trace(t+.005).p.sub(trace(t-.005).p).normalize();
-          const side=normal.clone().cross(axis).normalize(),up=axis.clone().cross(side).normalize();
-          frame={p,side,up};
+      const mesh=grid(head,rings,rows*count-1,(u,v)=>{
+        const line=Math.round(v*(rows*count-1)),k=(line/rows)|0,t=(line%rows)/steps;
+        const {p0,p1,p2,n,width,depth,tone,seed}=curves[k];
+        if(!u){
+          const point=p0.clone().multiplyScalar((1-t)**2).addScaledVector(p1,2*t*(1-t)).addScaledVector(p2,t*t);
+          const tangent=p2.clone().sub(p1).multiplyScalar(t).addScaledVector(p1,1.-t).addScaledVector(p0,t-1).normalize();
+          const side=n.clone().cross(tangent).normalize();
+          const binormal=tangent.clone().cross(side).normalize();
+          const scale=(.007+.993*pow(1-t,.71))*(.84+.49*sin(3.14*t));
+          frame={point,side,binormal,scale};
         }
-        const h=.016+.984*(1-t**1.66)**.72*(.62+.38*sin(PI*t));
-        const c=cos(a*TAU),b=sin(a*TAU),p=frame.p.clone().addScaledVector(frame.side,h*width*c)
-           .addScaledVector(frame.up,h*(height*.54+width*.143)*b);
-        const tone=colour*(.73+.25*t+.17*b);
-        return [p.x*faceUnit,.143+p.y*faceUnit,p.z*faceUnit,tone,tone,1.,a,t];
-      },0x211d29,9,.15,false,true);
+        const circle=cos(TAU*u),lobe=sin(TAU*u);
+        const p=frame.point.clone().addScaledVector(frame.side,circle*width*frame.scale)
+          .addScaledVector(frame.binormal,lobe*depth*frame.scale);
+        return [p.x*faceUnit,.143+p.y*faceUnit,p.z*faceUnit,tone,tone,tone,
+          seed+u,t];
+      },0x191720,9,.145,false,true);
+      const g=mesh.geometry,ix=g.index.array,strip=6*rings;
+      for(let i=1;i<count;i++)
+        ix.copyWithin(i*strip*steps,i*strip*rows,(i*rows+steps)*strip);
+      g.setIndex(new T.BufferAttribute(ix.slice(0,steps*count*strip),1));
+      g.computeVertexNormals();
     }
-    // A close fade at the temples, with loosely paired locks brushed forward
-    // from the crown. Overlapping groups break up the outline above the brow.
-    for(let j=0;j<(show?62:31);j++){
-      const u=j/(show?62:31), side=ease(.15,.25,Math.min(u,1-u));
-      const turn=.009+.041*sin(TAU*u+.9);
-      tuft(u+.006*rnd(),.025+.128*rnd(),.231+.134*rnd(),14.+9.*rnd(),1.2+3.7*rnd(),turn,.006,3.5*side,.8);
+    function guide(u,v,span,w,fray,tip,rand){
+      const fore=1.-ease(.13,.281,abs(u-Math.round(u)));
+      const temple=ease(.15,.298,abs(u-Math.round(u)));
+      const flat=1.-ease(.38,.75,v);
+      const right=.86*sin(u*TAU+.798)+.29*sin(23.*u-1.9*v);
+      const turn=.017*right*(.69+v)+.009*sin(u*TAU*19.+v*3.);
+      const a=at(u-turn,v+span),b=at(u,v),p=at(u-.42*turn,v+.59*span);
+      const n=new T.Vector3(b.x/226,(b.y-12)/340,(b.z+49)/284).normalize();
+      const side=n.clone().cross(b.clone().sub(a)).normalize();
+      const long=fore*(1.-.53*flat)+.62;
+      const ripple=sin(TAU*(u*15.+v*1.983));
+      const length=fray*(.81+.23*ripple)*long;
+      a.addScaledVector(n,-2.9-.18*w);
+      p.addScaledVector(n,length+3.3).addScaledVector(side,w*(rand-.28));
+      b.addScaledVector(n,length*.91+.93);
+      const forward=ease(120.,235.,b.y)*fore;
+      b.addScaledVector(side,(rand-.5)*13.+.41*w);
+      b.z+=forward*(3.+8.*rand);
+      b.y+=ease(.16,.54,v)*fore*length*.23-tip;
+      return {p0:a,p1:p,p2:b,n,width:w,depth:.433*w+.34,tone:.66+.41*rand,seed:2+Math.floor(20.*rnd())};
     }
-    for(let j=0;j<(show?54:26);j++){
-      const u=rnd(),lay=.22+.63*rnd(),swirl=.03+.097*cos(u*TAU+.14);
-      tuft(u,lay,.135+.16*rnd(),12.+10.*rnd(),4.1+9.*rnd(),swirl,.025*sin(j),.4,1.);
-    }
-    // At the front the ends kick up and away from the skull.
-    function sweep(ax,ay,az,dx,dy,dz,size,curve,rise,colour){
-      let state;
-      grid(head,show?12:7,show?13:6,(u,t)=>{
-        if(u===0){
-          const center=new T.Vector3(ax+dx*t+curve*sin(PI*t),ay+dy*t+rise*sin(PI*t),az+dz*t+15.*sin(PI*t));
-          const tangent=new T.Vector3(dx+PI*curve*cos(PI*t),dy+PI*rise*cos(PI*t),dz+PI*15.*cos(PI*t)).normalize();
-          const normal=new T.Vector3(center.x*.002,(center.y-118.)*.004,(center.z+46.)*.003).normalize();
-          const side=normal.clone().cross(tangent).normalize(),up=tangent.clone().cross(side).normalize();
-          state={center,side,up};
-        }
-        const r=size*(.008+.992*pow(1.-t, .82)*(.57+1.02*sin(2.69*t)));
-        const p=state.center.clone().addScaledVector(state.side,r*cos(TAU*u))
-          .addScaledVector(state.up,.58*r*sin(TAU*u));
-        return [p.x*faceUnit,.143+p.y*faceUnit,p.z*faceUnit,colour,colour,1,u,t];
-      },0x211c27,9,.14,false,true);
-    }
-    const rowsTop=show?3:2;
-    for(let layer=0;layer<rowsTop;layer++){
-      const count=show?20-layer*2:10-layer;
-      for(let j=0;j<count;j++){
-        const a=(j+.32+.41*rnd())/count*2.-1.;
-        const x=a*176.,side=Math.abs(a),s=1.-side*side;
-        const z=146.*s+25.-layer*47.;
-        const base=146.+62.*s+layer*34.;
-        const lift=layer===0?53.:39.;
-        const w=.41+.31*s+.28*rnd();
-        const tilt=(a>-.69?1.:-1.)*(.78+.27*rnd());
-        sweep(x*.97,base+8.,z-31.,
-          tilt*(27.+41.*s),lift+34.*rnd()-19.*side,(9.+15.*s)*w,
-          (19.+13.*rnd())*w,-tilt*(4.+6.*rnd()),6.+10.*rnd(),.82+.23*rnd());
+    const count=show?610:60;
+    layer(count,show?6:4,show?6:4,i=>{
+      const a=(i+.77*rnd())/count,v=i%4?.023+.82*rnd():.004+.139*rnd();
+      return guide(a,v,.09+.167*rnd(),5.1+6.8*rnd(),4.+10.6*rnd(),1.4+4.*rnd(),rnd());
+    });
+    if(!show)return;
+    layer(1640,4,3,i=>{
+      let u,v,fuzz,tip,len;
+      if(i<530){
+        u=(i+rnd())/530*.59-.295;
+        v=.044*rnd();len=.089+.108*rnd();tip=(4.+21.*rnd()**2)*(1.-ease(.235,.29,abs(u)));
+        fuzz=1.04+4.*rnd();
+      }else{
+        u=rnd();v=.036+.831*rnd();len=.064+.079*rnd();tip=2.8*rnd();
+        fuzz=8.+22.*rnd();
       }
-    }
-    for(let j=0;j<(show?45:20);j++){
-      const u=(j+rnd())/(show?45:20)*.49-.245;
-      const mid=1.-ease(.069,.222,abs(u));
-      const curl=.044*sin(u*17.+.83)+.024*(rnd()-.5);
-      tuft(u,rnd()*.114,.179+rnd()*.149,7.+9.*rnd(),10.+9.7*rnd(),curl,.007,
-        (16.+32.*rnd())*mid*1.57,.98);
-    }
-    // Vary the top silhouette with a few airy pointed tips, not a solid ridge.
-    if(show)for(let j=0;j<70;j++){
-      const x=(rnd()-.5)*279.,s=1.-(x/180.)**2,flip=x<-93.?-1.:1.;
-      const dz=57.+69.*rnd();
-      sweep(x,188.+59.*s,dz-81.,flip*(26.+23.*rnd()),49.+34.*rnd(),20.+23.*rnd(),9.+10.*rnd(),-8.*flip,8.,.96);
-    }
+      return guide(u,v,len,.59+1.61*rnd(),fuzz,tip,rnd());
+    });
+    // At the forelock the last centimetre flicks up toward the light.
+    layer(434,5,4,i=>{
+      const u=(i+rnd())/434*.49-.245,v=.057+.483*rnd(),s=1.-ease(.086,.24,abs(u));
+      const width=(.63+3.3*rnd()**1.68);
+      const g=guide(u,v,.10+.195*rnd(),width,4.2+9.1*rnd(),0,rnd());
+      const {p0,p1,p2}=g;
+      const direction=Math.sign(p2.x+87.+35.*sin(u*2))*(12.+18.*rnd());
+      p2.x+=direction*(.27+.73*s);
+      p2.z+=s*(3.+16.*rnd());
+      p2.y+=s*(4.+9.*rnd())*ease(.77,.3,v);
+      p1.x+=direction*.29;
+      p1.z+=s*13.;
+      p0.y-=4.;
+      return g;
+    });
+    // Short flyaways break the cap silhouette. Their roots cross the
+    // front perimeter obliquely instead of forming a fringe of straight lines.
+    layer(610,4,3,i=>{
+      const u=(i+rnd())/610-.5,t=i%3===0;
+      const v=t?.116+.621*rnd():.001+.047*rnd();
+      const g=guide(u,v,.084+.09*rnd(),.59+1.38*rnd(),t?14.+19.*rnd():3.+7.1*rnd(),0,rnd());
+      const r=rnd(),q=sin(9.*u+v*4.);
+      g.p2.x+=13.8*q+9.*(r-.44);
+      g.p2.y+=t?6.*r:-(9.+18.*rnd())*ease(.292,.198,abs(u));
+      g.p2.z+=11.*q*ease(32.,128.,g.p2.y)+4.*r;
+      g.p1.x+=8.*q;
+      return g;
+    });
   }
 }
