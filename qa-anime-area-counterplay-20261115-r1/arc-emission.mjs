@@ -1,8 +1,8 @@
 import {bloomFamilies,bloomFragment} from "./laser-optics.mjs?v=nocturne1";
-import {spellVolumes} from "./spell-volumes.mjs?v=courtmanga1";
+import {spellVolumes} from "./spell-volumes.mjs?v=courtmanga2";
 import {spellWake} from "./spell-wake.mjs?v=stagecraft1";
-import {basicInks} from "./combat-strokes.mjs?v=courtmanga1";
-import {spellTint} from "./surface-impact.mjs?v=courtmanga1";
+import {basicInks} from "./combat-strokes.mjs?v=courtmanga2";
+import {spellTint} from "./surface-impact.mjs?v=courtmanga2";
 
 // Only revealed units and confirmed contacts reach this view. One pool supplies
 // the field and the studio with the same hand-scale energy and contact accents.

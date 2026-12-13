@@ -3,10 +3,10 @@ import {readTriangles,FITTED,FITTED_HD,STUDY,STUDY_HD} from "./hero-indices.mjs?
 import {assets,takeGallery,galleryResident} from "./gallery-catalog.mjs?v=courtface1";
 import {tailor} from "./tailoring.mjs?v=courtface1";
 import {refineBind,combatPose} from "./performance-rig.mjs?v=sculpt2";
-import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=courtmanga1";
-import {fighterSculpt,mountFighter,fullFighter} from "./martial-form.mjs?v=courtmanga1";
+import {readCaptain,captainMaterial} from "./captain-skin.mjs?v=courtmanga2";
+import {fighterSculpt,mountFighter,fullFighter} from "./martial-form.mjs?v=courtmanga2";
 import {fittedSoles} from "./field-gait.mjs?v=sculpt2";
-import {bindLitSurface} from "./surface-impact.mjs?v=courtmanga1";
+import {bindLitSurface} from "./surface-impact.mjs?v=courtmanga2";
 
 const shapes=new Map(), ready=new Map();
 let recent=0, exhibitLimit=2;

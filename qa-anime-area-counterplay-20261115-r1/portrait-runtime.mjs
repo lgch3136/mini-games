@@ -110,7 +110,7 @@ finishKind=figureFinish;clothThread=position.xy*vec2(47.,37.)+position.z*vec2(15
 courtView=mvPosition.xyz;
 vec3 scalp=vec3(courtCheek.x/226.,(courtCheek.y-23.)/303.,(courtDepth+44.)/288.);
 #ifdef USE_SKINNING
-scalp=mat3(bindMatrixInverse*boneMatX*bindMatrix)*scalp;
+scalp=mat3(skinMatrix)*scalp;
 #endif
 courtScalp=normalMatrix*scalp;
 if(figureFinish>7.5)clothThread=abs(uv.x)>940.?vec2(uv.x,-999.):uv;

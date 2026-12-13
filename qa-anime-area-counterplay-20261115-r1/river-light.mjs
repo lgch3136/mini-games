@@ -1,4 +1,4 @@
-import {bindImpact} from "./surface-impact.mjs?v=courtmanga1";
+import {bindImpact} from "./surface-impact.mjs?v=courtmanga2";
 // Low-power opaque geometry shares vertex lighting. The ordinary texture, fog and colour pipeline stays intact.
 export function riverLight(T) {
   const saved=new WeakMap();
@@ -30,14 +30,16 @@ export function riverLight(T) {
       #endif`);
   const fragment=T.ShaderLib.basic.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vRiverLight;")
     .replace("#include <color_fragment>","#include <color_fragment>\ndiffuseColor.rgb *= vRiverLight;");
+  // Keep Three's skinnormal_vertex contract. The facial lighting code
+  // needs the same weighted, bind-adjusted transform as the normals.
   const skinVertex=vertex.replace("#include <skinbase_vertex>", `#ifdef USE_SKINNING
-        mat4 riverSkin=getBoneMatrix(skinIndex.x);
-        if(skinWeight.y>0.00001)riverSkin=riverSkin*skinWeight.x+getBoneMatrix(skinIndex.y)*skinWeight.y;
-        riverSkin=bindMatrixInverse*riverSkin*bindMatrix;
+        mat4 skinMatrix=getBoneMatrix(skinIndex.x);
+        if(skinWeight.y>0.00001)skinMatrix=skinMatrix*skinWeight.x+getBoneMatrix(skinIndex.y)*skinWeight.y;
+        skinMatrix=bindMatrixInverse*skinMatrix*bindMatrix;
       #endif`).replace("#include <skinnormal_vertex>",`#ifdef USE_SKINNING
-        objectNormal=(riverSkin*vec4(objectNormal,0.)).xyz;
+        objectNormal=(skinMatrix*vec4(objectNormal,0.)).xyz;
       #endif`).replace("#include <skinning_vertex>",`#ifdef USE_SKINNING
-        transformed=(riverSkin*vec4(transformed,1.)).xyz;
+        transformed=(skinMatrix*vec4(transformed,1.)).xyz;
       #endif`);
   const skinFragment=fragment.replace("#include <map_fragment>",`#ifdef USE_MAP
         if(vMapUv.y<.5||vMapUv.x<.665||vMapUv.y>.75)diffuseColor*=texture2D(map,vMapUv);
