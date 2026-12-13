@@ -24,7 +24,7 @@
 #choice-reader[data-result="correct"] #choice-result-heading{color:#a8ffcb}
 #choice-result-heading:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #choice-reader[data-result]:not([data-result=""]) #choice-receipt{margin-bottom:.5rem;font-weight:650}
-#reward-column:has(#choice-reader:not([hidden])){height:auto!important}
+@media(min-width:720px){#reward-column:has(#choice-reader:not([hidden])){height:auto!important}}
 #menu #practice-options{width:100%;font-size:13px;line-height:1.4;margin:6px auto;color:#cce7fc}
 #menu #practice-options summary{cursor:pointer;padding:6px}
 #menu #mode-select,#menu #diff-select{margin:7px auto}
@@ -62,6 +62,19 @@
 #over .btn-row #choice-over-repeat:not([hidden]){grid-column:1/-1;background:#99ecd5;color:#0a3447}
 #over #over-gate-outcome{color:#ffe8a8;font-size:15px}
 @media(max-width:390px){#menu .hero-strip span{display:none}}
+@media(max-width:719px){
+ #reward-column:has(#choice-reader:not([hidden])){overflow:auto;overscroll-behavior:contain}
+ #reward-column:has(#choice-reader:not([hidden])) #reward-feedback:empty{display:none}
+ #reward-column:has(#choice-reader:not([hidden])) #reward-feedback:not(:empty){height:auto!important;padding:3px 8px;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #choice-reader{max-height:160px;overflow:auto;overscroll-behavior:contain}
+ #choice-reader[data-result]:not([data-result=""]) #choice-caption{display:none}
+ #choice-reader #choice-question,#choice-reader #choice-receipt{margin:.12em auto}
+ #choice-reader #choice-return{margin:0 auto}
+ #choice-reader #choice-restart,#choice-reader #choice-repeat,#choice-reader #choice-return{padding:4px 9px}
+}
+@media(min-width:592px) and (max-width:719px){
+ #choice-reader{max-height:88px}
+}
 </style>
 </head>
 <body>
