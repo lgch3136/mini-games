@@ -5,7 +5,7 @@ const {sin,cos,sqrt,abs,exp,pow,PI}=Math, TAU=2*PI;
 const sat=t=>Math.max(0,Math.min(1,t)), mix=(a,b,t)=>a+(b-a)*t;
 const ease=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t);};
 const gauss=(x,y)=>{const d=x*x+y*y;return d>42?0:exp(-d);};
-export const faceUnit=.000867, irisRadius=23.28;
+export const faceUnit=.000867, irisRadius=26.6;
 // A little animation-style compression below the eye line. Apply the
 // same deformation to anchored detail and the skin to keep every profile.
 // A sagittal slice in head units. The first column is measured above
@@ -435,8 +435,8 @@ function studioPoint(x,y,z,s,h,angle,rad){
  const cup=gauss((m-96.)/13.,(y+157.)/18.);
  const groove=gauss((m-94.+.51*(y+147.))/12.3,(y+142.)/23.);
  const smirk=-(2.3+2.4*s)*cup-2.1*s*groove+5.6*s*gauss((m-119.)/32.,(y+146.)/32.);
- const z1=vault+(sockets+shelf+cheeks+bridge+dome+ala+wing+tip+lips+smirk)*ease(.09,.55,r)+h;
- const Y=y+1.75*gauss(0,(y+99.)/51.)-5.8*gauss(0,(y+179.)/46.)
+ const z1=vault+(sockets*.47+shelf*.28+cheeks*.76+bridge+dome+ala*.24+wing*.24+tip+lips+smirk*.52)*ease(.09,.55,r)+h;
+ const Y=y+4.3*s*gauss((m-94.)/41.,(y+163.)/33.)+1.75*gauss(0,(y+99.)/51.)-5.8*gauss(0,(y+179.)/46.)
     -6.22*gauss((m-92.)/49.,(y+162.)/48.);
  return [mix(raw[0],X*faceUnit,f),mix(raw[1],.143+Y*faceUnit,f),mix(raw[2],z1*faceUnit,f)];
 }
@@ -488,7 +488,15 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     const poses=show?Array.from({length:blink?3:1},()=>new Float32Array(3*total)):null;
     let ptr=0;
     const shape=grid(head,n,m,(u,v)=>{
-      if(!show)return draw(u,v,.67,0);
+      if(!show){
+        const sample=draw(u,v,.67,0);
+        // Use the same fully open UV chart as the morphing portrait.
+        if(kind===11&&abs(sample[6])<144&&sample[7]<-96){
+          const chart=draw(u,v,1,0);
+          sample[6]=chart[6];sample[7]=chart[7];
+        }
+        return sample;
+      }
       const base=draw(u,v,0,0);
       if(kind===11&&(Math.abs(base[6])>938||base[7]>277||Math.abs(base[6])>340)){ptr+=3;return base;}
       const grin=draw(u,v,1,0);
@@ -530,11 +538,11 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     // opening therefore reveals enamel first and the wire later, with
     // the upper arch sitting still even in the narrowest parting.
     const corner=4.38*ease(.65,1.04,q);
-    const rest=.283*bow+4.36*(3.0)*(1.-.366*q*q)+corner*.68-.75*gauss((q-.68)/.18,0);
+    const rest=10.4-1.45*q*q+3.*q*q;
     const tuck=corner*(0.844)+(0.72)*(.631*gauss((q-.71)/.22,0)-1.33*arch);
     const mid=-186.67+6.51*s+q*q*(11.26+.38*s)+(1-s)*4.08*ease(.64,1.09,q)
       -(1.64*s+1.14*(1-s))*t+mix(rest,tuck,s);
-    const upper=mid+arch**.553*(.0076+22.2424*s+bow*s*.856+.44*s*q-(2.84)*s-1.1*s*(0.72));
+    const upper=mid+arch**.553*(.0076+22.2424*s+bow*s*.12+.44*s*q-(2.84)*s-1.1*s*(0.72));
     const lower=mid-arch**.513*(.0076+27.8*s+.915*s*sin(t*PI)+1.27*s*q-1.77*s*(1.326));
     return {x,upper,lower,q,arch};
   }
@@ -583,7 +591,7 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
           const roll=(upper?6.15:5.33)*gauss(0,(offset-(upper?7.36:9.86))/(upper?13.69:16.23))
             +(upper?1.31*bow+1.027*Cupid:.61*gauss(q/.376,(offset-8.26)/6.61))
             -(1-s)*(0.847)*1.66*gauss(q/.619,offset/4.7);
-          ridge=h*roll*seal*(1.-.17*(1.-s));
+          ridge=.64*h*roll*seal*(1.-.17*(1.-s));
           const distance=offset/(upper?19.84:26.72);
           lip=(1-ease(.451,1.243,distance))*(.357+.643*h)*seal;
         }
@@ -791,6 +799,8 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     g.setAttribute("hipBlend",new T.BufferAttribute(blends,1));
   }
 
+  for(const side of [-1,1])eyes(side);
+
   // Width of the temporal surface at the anterior attachment, measured
   // every twenty sculpt units. This chart is symmetric around the head.
   const temple=[
@@ -925,111 +935,70 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
         mix(tone0,.764,meld),mix(tone1,.586,meld),mix(tone2,.498,meld),side*(211+39.4*p),Y];
     };
     grid(head,show?84:18,show?57:12,earPoint,0xec996d,12,.08,side<0,true);
-    eyes(side);
+
   }
   smile();
   crop();
 
   function eyes(side){
-    // The medial and lateral corners were fitted independently. The iris
-    // shares both gaze axes with its partner, even when a lid is half shut.
-    // Arcs start in the small, rounded inner corner and finish in the
-    // shadow under the lateral fold. Separate cheek and lid controls keep
-    // the lower boundary full when Paul relaxes his mouth.
-    const upperRim=[-9.27,2.37,9.21,13.71,14.41,12.1,8.55,2.51,-4.6];
-    const lowerRim=[-9.27,-13.06,-14.27,-13.72,-13.05,-11.77,-10.46,-8.52,-4.6];
+    // A pair of almond-shaped windows, drawn from the inner corner out.
+    // The pupil centre is independent of eyelid width. Both irises see
+    // one gaze vector in head space even in the middle of a blink.
+    const top=[-7,9.7,19.3,24.4,25,23.6,18.5,10.2,-2.1];
+    const bottom=[-7,-17.8,-23.9,-26.3,-26.4,-24.7,-21.1,-14.2,-2.1];
     function shape(u,s,b){
       const arc=Math.max(0,sin(PI*u));
-      const x=side*(51.92+(side>0?97.6:90.32)*u-2.91*sin(TAU*u));
-      const turn=.53*side-1.02+.24*u;
-      const high=turn+curve(upperRim,u)+arc*(4.86+.5-2.6*s);
-      const low=turn+curve(lowerRim,u)+arc*(4.78*s+.12-(2.35))+.53*s*arc*sin(TAU*(u-.1));
-      const seam=turn-9.27+4.67*u+arc*(-3.91+11.13*s);
+      const x=side*(36.8+116.6*u-1.73*sin(TAU*u));
+      const tilt=(.6*side-.68)*arc;
+      const high=curve(top,u)+arc*(.45-3.4*s)+tilt;
+      const low=curve(bottom,u)+arc*(.57+6.8*s)+tilt;
+      const seam=-7+4.9*u+arc*(-1.4+15.4*s);
       return {x,arc,upper:mix(high,seam,b),lower:mix(low,seam,b)};
     }
-    // The globe already uses both UV channels for the moving iris.
-    // Store the local aperture across the other two channels. Occlusion
-    // follows the lids even while the player looks around.
+    // v controls the soft shadow beneath the lid. The signed circular
+    // coordinate stays with the eye as the two eyelids close.
     patch(show?50:17,show?14:5,(u,v,s,b)=>{
       const {x,arc,upper,lower}=shape(u,s,b),y=mix(lower,upper,v);
-      const bulge=arc*(1.51+(1.13)*3.81*sin(PI*v))*(1-.94*b);
-      return anchored(x,y,s,1.22+bulge,u,v,arc,(x-side*88.64)/irisRadius,(y+3.87)/irisRadius);
+      const bulge=arc*(2.1+5.4*sin(PI*v))*(1-b);
+      return anchored(x,y,s,1.69+bulge,u,v,arc,(x-side*89.3)/irisRadius,(y+3.63)/irisRadius);
     },0xffffff,8,.28,side<0,true);
-
+    // The two tapered ink strokes share the globe curve. On closing
+    // only the upper stroke remains, leaving one clean arc.
     patch(show?50:17,show?6:3,(u,v,s,b)=>{
       const {x,upper,arc}=shape(u,s,b);
-      const taper=pow(arc,.634),w=(3.10+1.92*u-1.26*b)*taper;
-      const dye=(.54+.594*v+.183*u+2.51*ease(.57,.962,v)+2.36*ease(.68,1.,u)+.76*ease(.233,.0,u))*(1.09);
-      return anchored(x+side*ease(.78,1,u)*.73,upper+(v-.13)*w,s,2.08+1.83*arc*(1-b)+sin(v*PI),dye,dye,dye);
-    },0x492517,6,.065,side<0,true);
-    if(show){
-      // Upper-lid shading is evaluated on the skin using the animated
-      // aperture. A second strip here would catch a bright edge on blinks.
-      // The lower lid turns into the cheek and covers the sclera at both
-      // canthi. The catchlights stay on the cornea, never on the eyelid.
-      patch(50,6,(u,v,s,b)=>{
-        const {x,lower,upper,arc}=shape(u,s,b),glow=v*(1-b),tip=1-arc;
-        const t=mix(-.38,-8.35,Math.sqrt(arc))*(1-glow);
-        const y=lower+t+(1.03+3.97*tip)*glow*Math.min(1,5*arc);
-        const h=1.69+1.83*arc*(1-b)+.36*tip;
-        const warmth=ease(.13,.91,v),shadow=.74+.27*arc;
-        return anchored(x,y,s,-1.17+(h+1.17)*ease(.0,.9,v)*(1-b),
-          mix(.99,.358*shadow*(0.93),warmth),mix(.933,.154*shadow*(0.93),warmth),mix(.819,.108*shadow*(0.93),warmth));
-      },skin,2,.08,side<0,true);
-      for(let i=0;i<28;i++){
-        patch(5,1,(u,v,s,b)=>{
-          const t=.157+.74*(i+.5)/28,{x,upper,arc}=shape(t,s,b);
-          const d=(1.41+1.96*sin(i*35))*(.7+.6*arc);
-          return anchored(x+side*(t*4.36*u+.91*v*(1-u)),upper+arc*(u*u*(d+7.43)+1.51),s,
-            2.79+(1-b)*(3.11*arc+(18.72*u-7.4*u*u)*sqrt(arc)*(1.092))-2*b*u, .661,.683,.636);
-        },0x61331d,6,.065,side>0,true);
-      }
-    }
-    // A soft tapered arch follows the smile without crossing the lid.
-    function brow(t,s){
-      const arch=sin(PI*t*.913);
-      return 45.51+11.01*arch-14.15*t*t*t+1.44*gauss((t-.626)/.213,0)
-        +3.12*(1-t)*(1-s)+1.38*t*s-.772*side+(2.61)*(t-.5)+(2.1);
-    }
-    patch(show?30:14,4,(u,v,s)=>{
-      const arch=pow(Math.max(0,sin(PI*u)),.44);
-      const w=arch*(14.7+3.8-5.41*u*u);
-      const z=1.6+1.2*arch*sin(PI*v);
-      const light=.7+.32*v;
-      return anchored(side*(34.76+116.32*u),brow(u,s)+(v-.5)*w+6.1,s,z,light,light,light);
-    },0x935a3b,6,.09,side<0);
-    // Hair strokes: steep where the brow starts, lying flat at the tail.
-    if(show){
-      let noise=side>0?209:371;
-      const random=()=>((noise=Math.imul(noise,1664525)+1013904223>>>0)/4294967296);
-      for(let j=0;j<125;j++){
-        const from=.006+.874*(j+random())/125;
-        const direction=ease(.02,.42,from),slope=(.066+.084*direction)*(.6+.68*random());
-        const base=(random()-.65)*(13.-3.*from),thick=.59+.76*random();
-        const opacity=.52+.6*random(),rise=(18.7-10.3*direction-4.76*from)*(.53+.46*random());
-        patch(1,4,(u,v,s)=>{
-          const t=from+slope*v,fill=sin(PI*sat(t))**.41;
-          const w=thick*(u-.5)*(.05+.95*sin(PI*v**.76));
-          return anchored(side*(34.76+116.32*t-w*(1.-direction)),brow(t,s)+4.34
-            +(base+rise*(1.08-(1-v)**2)+w+1.2*sin(PI*v))*fill,
-            s,3.15+.46*sin(PI*v),opacity,opacity,opacity);
-        },0x583422,6,.094,side>0);
-      }
-    }
-
+      const w=pow(arc,.42)*(6.1+6.2*u-.9*b);
+      const wing=side*ease(.78,1,u)*(3.8+.81*v);
+      const y=upper+(v-.29)*w+(1.+3.*v)*ease(.94,1,u);
+      return anchored(x+wing,y,s,2.52+4.1*arc*(1-b)+.38*sin(PI*v),.9,.91,.94);
+    },0x301b1d,6,.065,side<0,true);
+    patch(show?50:17,show?3:1,(u,v,s,b)=>{
+      const {x,lower,arc}=shape(u,s,b);
+      const w=(1.-b)*pow(arc,.46)*(1.49+3.33*u*u);
+      return anchored(x,lower+(v-.66)*w,s,2.28+2.72*arc*(1-b),1.,1.,1.);
+    },0x59302b,6,.074,side<0,true);
+    // Solid brow, scooped inner end and a swept outer point.
+    patch(show?36:13,4,(u,v,s)=>{
+      const arch=sin(PI*u),sweep=1.8+1.5*side;
+      const y=48.+14.9*arch+12.2*u-13.55*u**4+1.7*side+
+        (s*12.6-9.7)*(1.-u)**2+sweep*s*arch;
+      const w=(15.8-7.6*u)*(1.-u**3.23)*(.49+.51*ease(0,.085,u));
+      return anchored(side*(35.8+121.4*u+3.*v),y+(v-.5)*w,s,2.4+1.1*arch*sin(PI*v),1.,1.,1.);
+    },0x382427,6,.09,side<0);
   }
 
   function smile(){
     // Incisors, brackets and wire are seated in the upper jaw. Opening
     // the lips exposes the same arch instead of stretching each tooth.
-    function bite(t,v,s,h){
+    function bite(t,v,s,h,metal=false){
       const {x,upper,lower,arch}=mouth(t,1);
       const top=upper-8.088*arch+1.493*gauss(t/.17,0);
       const base=lower+(upper-lower)*(.196+.191*t*t)+(1.49)*(3.07+1.49*t*t)-(0.844)*3.64*ease(.47,.86,abs(t));
       const bevel=.48*h;
       const tuck=6.92*ease(.55,.785,abs(t))+2.26*ease(.322,.774,abs(t))*(0.91);
       const seat=.81*(8.79-4.23*ease(.094,.571,abs(t))-3.38*ease(.63,.827,abs(t)));
-      return anchored(x,mix(base,top,v)+(2.41)*arch,1,.23-9.7*arch+bevel-tuck+seat-(1.01)*1.43*arch);
+      const tooth=anchored(x,mix(base,top,v)+(2.41)*arch,1,.23-9.7*arch+bevel-tuck+seat-(1.01)*1.43*arch);
+      if(metal)tooth[1]-=1.78*faceUnit;
+      return tooth;
     }
     if(!show){
       patch(18,3,(u,v,s)=>bite((u*2-1)*.82,v,s,4.9),0xeeb891,6,.12);
@@ -1062,17 +1031,17 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
         const light=gauss((u-.24)/.173,(v-.748)/.194);
         const edgeLight=gauss((u-.774)/.159,(v-.253)/.123);
         const gleam=.237+.204*sin(u*PI)+.854*sin(v*PI)+.136*v+.153*cos(k)+(1.22)*((1.38)*6.86*light+1.91*edgeLight);
-        return [...bite(t,.349-.142*(0.731)+v*.284*(0.731)+.016*sin(k)-.049*(-0.96),s,8.09+2.87*sin(PI*u)),gleam,gleam,gleam];
+        return [...bite(t,.349-.142*(0.731)+v*.284*(0.731)+.016*sin(k)-.049*(-0.96),s,8.09+2.87*sin(PI*u),true),gleam,gleam,gleam];
       },0xc3cdd1,4,.327);
       patch(6,4,(u,v,s)=>{
         const t=middle+(u-.5)*.027;
         const shade=.183+.294*sin(u*PI)+.591*v;
-        return [...bite(t,.303+v*.103-.049*(-0.96),s,10.72+.42*sin(PI*u)),shade,shade,shade];
+        return [...bite(t,.303+v*.103-.049*(-0.96),s,10.72+.42*sin(PI*u),true),shade,shade,shade];
       },0x6e827b,4,.285);
     }
     patch(84,5,(u,v,s)=>{
       const tint=.476+.75*sin(PI*v)+.171*sin(PI*17.*u);
-      return [...bite((u*2-1)*.807,.3218+.0614*v-.049*(-0.96),s,11.26+.647*sin(PI*v)),tint,tint,tint];
+      return [...bite((u*2-1)*.807,.3218+.0614*v-.049*(-0.96),s,11.26+.647*sin(PI*v),true),tint,tint,tint];
     },0xcfc2b4,4,.365);
   }
   function crop(){
@@ -1253,9 +1222,6 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
       const f=k=>mix(mix(anchors[i+k],anchors[j+k],s),mix(anchors[i+k+3*cols],anchors[j+k+3*cols],s),t);
       return new T.Vector3(f(0),f(1)-.143,f(2)).multiplyScalar(1/faceUnit);
     }
-    // Guide field from crown to edge. Roots and tips sample the cut itself;
-    // tiny groups follow a common bend, with a few individual springy hairs.
-    // Combine each layer into one indexed patch for the portrait worker.
     function layer(count,steps,rings,layout){
       const curves=Array.from({length:count},(_,i)=>layout(i));
       const rows=steps+1;
@@ -1268,7 +1234,7 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
           const tangent=p2.clone().sub(p1).multiplyScalar(t).addScaledVector(p1,1.-t).addScaledVector(p0,t-1).normalize();
           const side=n.clone().cross(tangent).normalize();
           const binormal=tangent.clone().cross(side).normalize();
-          const scale=(.007+.993*pow(1-t,.71))*(.84+.49*sin(3.14*t));
+          const scale=(.001+.999*pow(1-t,.82))*(.41+1.12*sin(PI*pow(t,.81)));
           frame={point,side,binormal,scale};
         }
         const circle=cos(TAU*u),lobe=sin(TAU*u);
@@ -1283,72 +1249,78 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
       g.setIndex(new T.BufferAttribute(ix.slice(0,steps*count*strip),1));
       g.computeVertexNormals();
     }
-    function guide(u,v,span,w,fray,tip,rand){
-      const fore=1.-ease(.13,.281,abs(u-Math.round(u)));
-      const temple=ease(.15,.298,abs(u-Math.round(u)));
-      const flat=1.-ease(.38,.75,v);
-      const right=.86*sin(u*TAU+.798)+.29*sin(23.*u-1.9*v);
-      const turn=.017*right*(.69+v)+.009*sin(u*TAU*19.+v*3.);
-      const a=at(u-turn,v+span),b=at(u,v),p=at(u-.42*turn,v+.59*span);
-      const n=new T.Vector3(b.x/226,(b.y-12)/340,(b.z+49)/284).normalize();
-      const side=n.clone().cross(b.clone().sub(a)).normalize();
-      const long=fore*(1.-.53*flat)+.62;
-      const ripple=sin(TAU*(u*15.+v*1.983));
-      const length=fray*(.81+.23*ripple)*long;
-      a.addScaledVector(n,-2.9-.18*w);
-      p.addScaledVector(n,length+3.3).addScaledVector(side,w*(rand-.28));
-      b.addScaledVector(n,length*.91+.93);
-      const forward=ease(120.,235.,b.y)*fore;
-      b.addScaledVector(side,(rand-.5)*13.+.41*w);
-      b.z+=forward*(3.+8.*rand);
-      b.y+=ease(.16,.54,v)*fore*length*.23-tip;
-      return {p0:a,p1:p,p2:b,n,width:w,depth:.433*w+.34,tone:.66+.41*rand,seed:2+Math.floor(20.*rnd())};
+    // Locks are sculpted in three overlapping courses. Their roots and
+    // ridges use the same head sections in the gallery and on the field.
+    // The deliberate negative space between tips keeps the cap readable
+    // at the size of a team portrait.
+    const locks=[];
+    function lock(start,control,end,width,depth,tone){
+      const p0=new T.Vector3(...start),p1=new T.Vector3(...control),p2=new T.Vector3(...end);
+      const n=p1.clone().multiply(new T.Vector3(.94,.76,1.));
+      n.z+=47;n.normalize();
+      locks.push({p0,p1,p2,n,width,depth,tone,seed:2+locks.length%9});
     }
-    const count=show?610:60;
-    layer(count,show?6:4,show?6:4,i=>{
-      const a=(i+.77*rnd())/count,v=i%4?.023+.82*rnd():.004+.139*rnd();
-      return guide(a,v,.09+.167*rnd(),5.1+6.8*rnd(),4.+10.6*rnd(),1.4+4.*rnd(),rnd());
-    });
-    if(!show)return;
-    layer(1640,4,3,i=>{
-      let u,v,fuzz,tip,len;
-      if(i<530){
-        u=(i+rnd())/530*.59-.295;
-        v=.044*rnd();len=.089+.108*rnd();tip=(4.+21.*rnd()**2)*(1.-ease(.235,.29,abs(u)));
-        fuzz=1.04+4.*rnd();
-      }else{
-        u=rnd();v=.036+.831*rnd();len=.064+.079*rnd();tip=2.8*rnd();
-        fuzz=8.+22.*rnd();
+    // Paul wears his hair short. The small offset part leaves his eyebrows
+    // open; a few longer points break the fringe above the racket side.
+    lock([-69,281,111],[-50,273,255],[43,138,206],63,37,1.09);
+    lock([-23,288,108],[57,250,247],[83,157,195],43,35,1.02);
+    lock([42,275,114],[109,239,213],[144,118,158],46,38,.9);
+    lock([94,253,91],[168,202,166],[181,44,128],42,30,1.);
+    lock([135,199,72],[203,173,108],[189,16,108],37,27,.86);
+    lock([-61,276,114],[-84,242,218],[-106,158,187],42,35,.9);
+    lock([-89,268,92],[-167,197,187],[-157,65,149],38,34,1.);
+    lock([-128,232,81],[-191,177,145],[-182,28,108],33,30,.89);
+    lock([-52,291,121],[-38,229,233],[-46,140,223],42,26,.88);
+    lock([-21,298,72],[71,301,205],[133,181,176],49,34,1.1);
+    lock([-71,302,86],[-6,310,237],[65,197,211],40,33,1.14);
+    lock([-88,289,71],[-147,258,215],[-192,121,130],32,28,1.03);
+    for(const side of [-1,1]){
+      const span=(a,b,c,r,h,t)=>lock(...[a,b,c].map(p=>[side*p[0],p[1],p[2]]),r,h,t);
+      span([156,196,50],[225,100,103],[203,-47,56],36,29,.76);
+      span([134,233,49],[242,180,99],[217,20,87],49,28,.95);
+      span([130,262,12],[232,226,66],[237,93,74],45,29,.95);
+      span([128,255,-43],[250,158,27],[233,24,10],51,34,.98);
+      span([157,209,-58],[258,122,-16],[254,18,-60],49,26,.92);
+      span([156,214,-98],[244,99,-81],[239,8,-124],36,24,.85);
+      span([78,291,12],[208,284,55],[253,122,3],48,38,1.10);
+      span([36,307,42],[130,322,163],[202,173,140],48,33,1.04);
+      span([89,295,-45],[204,310,-33],[256,141,-78],52,32,.94);
+      span([42,269,-132],[229,250,-135],[251,92,-151],58,30,.91);
+      span([7,278,-114],[82,375,-38],[213,260,-64],61,28,1.06);
+      span([18,281,-135],[115,298,-223],[199,151,-229],60,36,.96);
+    }
+    // A windswept crest, seen also in silhouette during the turn.
+    lock([-119,252,5],[-37,374,155],[159,268,129],49,37,1.08);
+    lock([-153,246,-36],[-81,346,41],[49,317,118],57,37,.93);
+    lock([-96,285,-57],[14,375,33],[176,310,69],53,31,1.17);
+    lock([-141,262,-84],[-89,383,0],[21,390,-41],49,39,1.01);
+    lock([-99,233,-119],[-53,379,-124],[112,310,-152],50,27,1.);
+    lock([72,283,-73],[126,353,-118],[196,305,-120],46,27,1.04);
+    lock([-3,284,-104],[-94,354,-96],[-213,287,-102],38,24,.98);
+    // Small, forward-swept peaks break the round outline from both sides.
+    lock([-64,273,6],[-43,334,21],[51,363,32],46,36,1.06);
+    lock([-84,267,53],[-9,330,119],[137,309,104],50,41,.96);
+    lock([103,244,53],[157,309,138],[243,196,110],49,36,1.04);
+    lock([-149,238,-54],[-161,325,51],[-88,360,53],52,40,.99);
+    lock([-136,196,-22],[-238,244,53],[-259,167,34],39,28,.91);
+    lock([74,258,-102],[138,333,-58],[211,281,-35],47,36,.95);
+    lock([-29,299,-32],[33,363,-52],[136,341,-94],39,29,.89);
+    // Short courses on the rear skull converge at the nape. Their
+    // quadratic control points are outside the cap, their roots inside.
+    for(const [num,v,len,thickness,reach] of [[12,.071,.41,32,10],[14,.25,.47,38,22],[14,.48,.42,48,27],[11,.68,.29,51,29]]){
+      for(let i=0;i<num;i++){
+        const u=.356+.289*(i+.72*rnd())/num;
+        const dest=v+.062*rnd(),sweep=.014+.012*rnd();
+        const a=at(u-sweep,dest+len),b=at(u,dest);
+        const n=new T.Vector3(b.x,b.y*.69,b.z+53).normalize();
+        const p=at(u-sweep*.25,dest+.52*len);
+        a.addScaledVector(n,-14);b.addScaledVector(n,reach);
+        b.y-=8.+(v<.1?14.:33.)*rnd();b.z-=9.*rnd();
+        p.addScaledVector(n,reach+9.);p.x+=11.;
+        locks.push({p0:a,p1:p,p2:b,n,width:thickness,depth:thickness*.64,tone:.79+.27*rnd(),seed:4+i%6});
       }
-      return guide(u,v,len,.59+1.61*rnd(),fuzz,tip,rnd());
-    });
-    // At the forelock the last centimetre flicks up toward the light.
-    layer(434,5,4,i=>{
-      const u=(i+rnd())/434*.49-.245,v=.057+.483*rnd(),s=1.-ease(.086,.24,abs(u));
-      const width=(.63+3.3*rnd()**1.68);
-      const g=guide(u,v,.10+.195*rnd(),width,4.2+9.1*rnd(),0,rnd());
-      const {p0,p1,p2}=g;
-      const direction=Math.sign(p2.x+87.+35.*sin(u*2))*(12.+18.*rnd());
-      p2.x+=direction*(.27+.73*s);
-      p2.z+=s*(3.+16.*rnd());
-      p2.y+=s*(4.+9.*rnd())*ease(.77,.3,v);
-      p1.x+=direction*.29;
-      p1.z+=s*13.;
-      p0.y-=4.;
-      return g;
-    });
-    // Short flyaways break the cap silhouette. Their roots cross the
-    // front perimeter obliquely instead of forming a fringe of straight lines.
-    layer(610,4,3,i=>{
-      const u=(i+rnd())/610-.5,t=i%3===0;
-      const v=t?.116+.621*rnd():.001+.047*rnd();
-      const g=guide(u,v,.084+.09*rnd(),.59+1.38*rnd(),t?14.+19.*rnd():3.+7.1*rnd(),0,rnd());
-      const r=rnd(),q=sin(9.*u+v*4.);
-      g.p2.x+=13.8*q+9.*(r-.44);
-      g.p2.y+=t?6.*r:-(9.+18.*rnd())*ease(.292,.198,abs(u));
-      g.p2.z+=11.*q*ease(32.,128.,g.p2.y)+4.*r;
-      g.p1.x+=8.*q;
-      return g;
-    });
+    }
+    layer(locks.length,show?17:6,show?14:6,i=>locks[i]);
   }
 }
+

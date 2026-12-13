@@ -73,7 +73,7 @@ export function mobilePortrait(aspect) {
 
 
 // One source of truth for the upper camera and the projected rig tests.
-export const portraitHeight=.546;
+export const portraitHeight=.578;
 export function chestAim(phase,drop,aspect,portrait){
   return -.019+.056*phase-drop-(portrait?mobilePortrait(aspect):0);
 }

@@ -3,7 +3,7 @@
 // joint (not the hair tips, the jaw, or the centre of the source atlas).
 const portraitGates=[
   [.317,.174,.268], [1.04,-.022,.764], [.310,.155,.255], [.433,.201,.464],
-  [.366,.147,.358], [.405,.200,.354], [.561,.160,.296], [.327,.094,.25]
+  [.366,.147,.358], [.405,.200,.354], [.561,.160,.296], [.344,.104,.25]
 ];
 const eased=t=>{t=Math.min(1,Math.max(0,t));return t*t*t*(10+t*(-15+6*t));};
 const mix=(a,b,k)=>a+(b-a)*k;

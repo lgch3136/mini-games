@@ -1,9 +1,9 @@
 import {makePosePages,validPages,bindPosePages} from "./court-poses.mjs?v=courttoon3";
 import {gripSurface} from "./court-grip.mjs?v=courtface1";
 import {shuttleHand,makeGrip,courtElbows} from "./court-hand.mjs?v=courtface1";
-import {finishPaul} from "./court-bounce.mjs?v=courtglass1";
-import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=courtglass1";
-import {articulate,patchNormals} from "./river-figure.mjs?v=courtglass1";
+import {finishPaul} from "./court-bounce.mjs?v=courtmanga1";
+import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=courtmanga1";
+import {articulate,patchNormals} from "./river-figure.mjs?v=courtmanga1";
 import {shuttleGeometry} from "./shuttle.mjs?v=sculpt2";
 
 // Hold only the immutable CPU-side bind mesh while the selector is open.

@@ -1,5 +1,5 @@
 // The first image and the live figure share a camera pivot and a transparent background.
-import {openStage,plateView} from "./court-frame.mjs?v=courtface1";
+import {openStage,plateView} from "./court-frame.mjs?v=courtmanga1";
 import {playMedal,primeTakes,playRallyTap} from "./audio-takes.mjs?v=courtface1";
 export function selectionHall(menu){
   const ranges=menu.querySelector("#hall-range"),health=menu.querySelector("#hall-life");

@@ -1,6 +1,6 @@
 import {cutCostume,patternTools} from "./pattern-room.mjs?v=courtface1";
 import {mountInk,expression} from "./portrait-ink.mjs?v=courtface1";
-import {bindImpact} from "./surface-impact.mjs?v=courtglass1";
+import {bindImpact} from "./surface-impact.mjs?v=courtmanga1";
 // A fixed-UV skull and bind-pose limbs for the martial artist. Both gallery
 // and field figures share the retargeted skeleton and keep the painted gi.
 const paintURL=new URL("./assets/fighter-paint.webp",import.meta.url).href;

@@ -2,7 +2,7 @@ import {courtBeacons} from "./court-beacon.mjs?v=courtface1";
 import {guestFlights,footballGeometry} from "./guest-props.mjs?v=courtface1";
 import {shuttleGeometry} from "./shuttle.mjs?v=sculpt2";
 import {shotCourse,airTrails,FlightHistory} from "./flight-course.mjs?v=nocturne1";
-import {spellTint} from "./surface-impact.mjs?v=courtglass1";
+import {spellTint} from "./surface-impact.mjs?v=courtmanga1";
 // Directional bolts, cart shells and hero shots follow the same live simulation positions.
 // Each shape occupies at most one instanced draw regardless of the size of the wave.
 function laneShotGeometry(T,kind){
