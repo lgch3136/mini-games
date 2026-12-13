@@ -1,9 +1,9 @@
 import {makePosePages,validPages,bindPosePages} from "./court-poses.mjs?v=courtface1";
 import {gripSurface} from "./court-grip.mjs?v=courtface1";
 import {shuttleHand,makeGrip,courtElbows} from "./court-hand.mjs?v=courtface1";
-import {finishPaul} from "./court-bounce.mjs?v=courtface1";
-import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=courtface1";
-import {articulate,patchNormals} from "./river-figure.mjs?v=rallypose1";
+import {finishPaul} from "./court-bounce.mjs?v=courtsmile2";
+import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=courtsmile2";
+import {articulate,patchNormals} from "./river-figure.mjs?v=courtsmile2";
 import {shuttleGeometry} from "./shuttle.mjs?v=sculpt2";
 
 // Hold only the immutable CPU-side bind mesh while the selector is open.
@@ -392,12 +392,21 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     grid(hip,show?76:25,show?18:6,(u,v)=>{
       const a=tau*u,c=cos(a),s=sin(a),[x,y,z]=neckPin(a);
       const w=v*v*(3-2*v),height=mix(y-.028,.884,v);
-      const occlusion=ease(height,.654+.022*s,.771+.012*s)*(.65+.125*c);
+      const occlusion=ease(height,.654+.022*s,.771+.012*s)*(.519+.093*c);
       const muscle=bump(Math.abs(s)-.517-.31*v,.12)*bump(height-.7,.14);
-      const tone=(.847+.047*muscle+.045*sin(v*pi)-.115*v*v)*(1-occlusion);
-      return [mix(x*.989,(show?.069:.076)*s,w)-.008*s*sin(pi*v),height,
-        mix(z,.023+(show?.079:.081)*c,w)-.019*Math.max(0,c)*sin(pi*v),
-        tone,tone*(.759-.18*occlusion),tone*(.621-.14*occlusion)];
+      const tone=(.921+.097*muscle+.062*sin(v*pi)-.079*v*v)*(1-occlusion);
+      const fold=ease(v,.202,.695);
+      const back=ease(-c,.13,.936);
+      const chin=ease(c,.28,.927);
+      const taper=(show?1.:.73)*(0.764)*fold;
+      if(show){
+        const bound=1.022-.223*v;
+        const dye=.412-.15*v;
+        return [x*bound,y-.020*v+.0006,z*bound,dye,dye*.82,dye*.68];
+      }
+      return [mix(x*.989,(show?.069:.076)*s,w)-.008*s*sin(pi*v)+.013*s*taper,height,
+        mix(z,.023+(show?.079:.081)*c,w)-.019*Math.max(0,c)*sin(pi*v)+taper*(.02491*chin-.0126*(1.0)*back),
+        tone*1.04,tone*(.842-.146*occlusion),tone*(.633-.114*occlusion)];
     },skin,2,.12,false,true);
     const shirt=[[-.023,.238,.158,0],[-.005,.249,.165,0],[.052,.242,.164,0],[.132,.218,.146,.002],[.245,.202,.139,.005],[.405,.215,.151,.006],[.515,.236,.155,.01],[.611,.251,.142,0],[.667,.254,.127,-.006],[.702,.199,.114,-.011],[.736,.086,.089,0]];
     // Both meshes meet on the same raglan curve. The two halves of each
@@ -763,6 +772,7 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
   const flex=show?courtElbows(T):null;
   const rig=articulate(T,{root,body,hip,head,arms,legs,freeHand,flex,blinks:true,expression,detailUV:true,reusableSkin,armGain,legGain},2,new Set(),[racket,grip],null);
   if(show&&paint&&!reusableSkin&&finishPaul(rig.skin.geometry))courtGeometry.set(T,rig.skin.geometry);
+  if(show)rig.skin.material.side=T.DoubleSide;
   rig.skin.material.defines={...rig.skin.material.defines,COURT_JUNIOR:1};
   rig.skin.material.userData.courtGaze={value:gaze};
   if(flex){
@@ -773,6 +783,8 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
   }
   rig.skin.material.userData.courtLid=expression.lid;
   rig.skin.material.userData.courtSmile=smileLevel;
+  rig.skin.material.userData.courtProfile={value:new T.Vector2(
+    1/(head.scale.y*body.scale.y*faceUnit),(.80+legGain+.844+.143*head.scale.y)*body.scale.y)};
   rig.skin.material.userData.courtIrisScale=1/(head.scale.y*body.scale.y*faceUnit*irisRadius);
   const disposePages=rig.skin.geometry.userData.posePages?bindPosePages(T,rig.skin):null;
   rig.wrists[0].attach(racket);
@@ -904,13 +916,17 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     }
     head.rotation.set(
       -hip.rotation.x*.79-.161*jump-.375*high+.203*jump*follow-.259*arc+.106*showTap-.021*watching+.064*collecting+.046*nod-.055*delight,
-      .038*sin(time*.88)-hip.rotation.y*.87+(exhibit?.211:.042)-.137*high-.815*watching+.043*(showTap-watching)-.125*delight,
-      -.011*breath+.104*showTap-.106*Number(exhibit)+.066*delight+.027*shift*Number(exhibit));
+      .038*sin(time*.88)-hip.rotation.y*.87+(exhibit?.17:.042)-.137*high-.815*watching+.043*(showTap-watching)-.125*delight,
+      -.008*breath+(0.214*showTap-0.217+.037*shift)*Number(exhibit)+.10*delight);
     for(let j=0;j<2;j++){arms[j].position.copy(anchors[j]);arms[j].rotation.set(-.31,0,j?.20:-.23);legs[j].position.copy(hips[j]);legs[j].rotation.set(0,0,0);}
     // Relax before the first tap and keep the lips together through the
     // high point. At the catch, the smile follows the eyes and the wrist.
     const intent=lipRamp(drill,.137,1.487,.262)*(1-lipRamp(drill,2.079,3.576,.283));
-    expression.smile=clamp((exhibit?(.921+.026*breath+.063*delight-.011*nod)*(1-intent):.441+.041*breath)-.341*backswing+.238*follow);
+    // The first smile returns as the cork falls. Let the second, wider
+    // smile build across the catch without doubling the speed at the nod.
+    const caught=lipRamp(drill,2.24,3.79,.245)*(1-lipRamp(drill,3.91,4.97,.222));
+    const grin=(.518+.019*breath-.021*nod)*(1-intent)+.421*caught;
+    expression.smile=clamp((exhibit?grin:.441+.041*breath)-.341*backswing+.238*follow);
     if(portrait&&concentration>0){
       // This is the closed phase of the same smile. Preserve the gaze
       // and camera so a profile can be compared at the same head angle.
@@ -918,7 +934,7 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     }
     smileLevel.value=show?expression.smile:.67;
     const glance=exhibit?ease(drill,3.51,3.68)*(1-ease(drill,4.08,4.29)):0;
-    gaze.set((exhibit?-.092:.007)+.023*shift-.215*followEye+.101*(showTap-followEye)+.09*glance+.10*swing,
+    gaze.set((exhibit?-.047:.007)+.023*shift-.215*followEye+.101*(showTap-followEye)+.09*glance+.10*swing,
       .012-.196*showTap+.126*followEye+.269*arc+.105*jump+.215*high-.029*glance);
     rig.pose(phase,run,null,time);
     // Right handed, with an open elbow and the free arm counterbalancing the shoulder.

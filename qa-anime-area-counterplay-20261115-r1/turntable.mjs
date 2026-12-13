@@ -3,7 +3,7 @@
 // joint (not the hair tips, the jaw, or the centre of the source atlas).
 const portraitGates=[
   [.317,.174,.268], [1.04,-.022,.764], [.310,.155,.255], [.433,.201,.464],
-  [.366,.147,.358], [.405,.200,.354], [.561,.160,.296], [.316,.084,.231]
+  [.366,.147,.358], [.405,.200,.354], [.561,.160,.296], [.327,.094,.25]
 ];
 const eased=t=>{t=Math.min(1,Math.max(0,t));return t*t*t*(10+t*(-15+6*t));};
 const mix=(a,b,k)=>a+(b-a)*k;
@@ -24,7 +24,9 @@ export function portraitCamera(out,id,aspect,yaw){
   // Widen to see the knot of the scarf, the back emblem, or the full
   // 67 panel. Following the cloth prevents a cut at the profile.
   const base=half+rear*(id===7?.267:.136);
-  const hairSweep=id===2?.09*Math.sin(yaw)**2:0;
+  // The occipital curve and the tip of the nose sweep a wider arc
+  // than the ears. Pull back continuously towards either profile.
+  const hairSweep=(id===2?.09:id===7?.043:0)*Math.sin(yaw)**2;
   out.half=Math.max(base,(span+hairSweep+rear*(id===7?.107:.023))/aspect);
   // Move the head toward the upper third on a tall display. Only spend
   // the extra space introduced by the horizontal fit, never hair room.

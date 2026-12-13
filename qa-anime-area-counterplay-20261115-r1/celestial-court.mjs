@@ -1,4 +1,4 @@
-import {bindLitSurface} from "./surface-impact.mjs?v=courtface1";
+import {bindLitSurface} from "./surface-impact.mjs?v=courtsmile2";
 
 // An evening sky, layered mountain silhouettes and an engraved brass astrolabe.
 export function celestialCourt(T,scene,field){
