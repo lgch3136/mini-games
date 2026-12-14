@@ -1,9 +1,9 @@
 import {makePosePages,validPages,bindPosePages} from "./court-poses.mjs?v=courttoon3";
 import {gripSurface} from "./court-grip.mjs?v=courtface1";
 import {shuttleHand,makeGrip,courtElbows} from "./court-hand.mjs?v=courtface1";
-import {finishPaul} from "./court-bounce.mjs?v=courtmanga1";
-import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=courtmanga1";
-import {articulate,patchNormals} from "./river-figure.mjs?v=courtmanga2";
+import {finishPaul} from "./court-bounce.mjs?v=ink67b320cbdbc4";
+import {sculptPaul,faceUnit,irisRadius} from "./paul-portrait.mjs?v=ink67b320cbdbc4";
+import {articulate,patchNormals} from "./river-figure.mjs?v=ink67b320cbdbc4";
 import {shuttleGeometry} from "./shuttle.mjs?v=sculpt2";
 
 // Hold only the immutable CPU-side bind mesh while the selector is open.
@@ -508,7 +508,7 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
       grid(hip,12,4,(u,v)=>cloth(-.105+.097*u+.024*k,.473+.064*u+.014*v-.021*k,.0035),k===2?gold:cream);
     }
     oval(hip,cloth(-.102,.463,.0025),[.018,.018,.006],cream);
-    // No. 67. Cut varsity digits into horizontal runs, bend each one onto
+    // Jersey 6&7. Cut varsity digits into horizontal runs, bend each one onto
     // the actual cloth and use the same bone weights as the underlying jersey.
     // Right is negative x when viewing the back of the player.
     function shirtBack(x,y,lift){
@@ -535,21 +535,44 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
           const t=mix(y0-(j===1?r:0),y1+(j===rows.length-1?r:0),1-v);
           const x=mix(mix(a0,a1,1-v)-r,mix(b0,b1,1-v)+r,u);
           const light=.91+.09*v;
-          return [...shirtBack(.00127*(left+x+.047*(67-t)),.516-.00140*t,depth),light,light,light];
+          return [...shirtBack(.00116*(left+x+.047*(66-t)),.516-.00136*t,depth),light,light,light];
         },paint);
       }
     }
+    // The ampersand is a ribbon through five smoothly joined cubic
+    // curves. Its two counters stay open even when the back bends.
+    function ampersand(level){
+      const path=[
+        [30,105, 14,88, -6,66, -15,52],
+        [-15,52, -28,32, -9,19, 6,28],
+        [6,28, 21,37, 15,52, -4,62],
+        [-4,62, -21,71, -28,76, -28,87],
+        [-28,87, -28,116, 18,112, 26,65]
+      ];
+      const half=[10.8,9.4,7][level],depth=[.0027,.00405,.0052][level];
+      grid(hip,show?3:1,show?95:30,(u,v)=>{
+        const f=(1-v)*5,j=Math.min(4,f|0),t=f-j,s=1-t;
+        const [x0,y0,x1,y1,x2,y2,x3,y3]=path[j];
+        const dx=s*s*(x1-x0)+2*s*t*(x2-x1)+t*t*(x3-x2);
+        const dy=s*s*(y1-y0)+2*s*t*(y2-y1)+t*t*(y3-y2);
+        const w=(2*u-1)*half/Math.hypot(dx,dy);
+        const px=s*s*s*x0+3*s*s*t*x1+3*s*t*t*x2+t*t*t*x3+w*dy;
+        const py=s*s*s*y0+3*s*s*t*y1+3*s*t*t*y2+t*t*t*y3-w*dx;
+        return shirtBack(.00116*(px+.047*(66-py)),.516-.00136*py,depth+.0002*v);
+      },[0x921b2c,0xffad45,cream][level]);
+    }
     for(let i=show?0:2;i<=2;i++){
-      varsity([[0,14,64],[14,0,78],[22,0,78]],-87,i);
-      varsity([[22,0,23],[51,0,23]],-87,i);
-      varsity([[22,55,78],[32,55,78]],-87,i);
-      varsity([[51,0,64],[65,0,78],[73,0,78]],-87,i);
-      varsity([[73,0,23],[110,0,23]],-87,i);
-      varsity([[73,55,78],[110,55,78]],-87,i);
-      varsity([[110,0,78],[118,0,78],[132,14,64]],-87,i);
-      varsity([[0,0,76],[22,0,76]],9,i);
-      varsity([[22,51,76],[92,16,42],[132,16,42]],9,i);
-      varsity([[22,0,20],[34,0,20]],9,i);
+      ampersand(i);
+      varsity([[0,14,64],[14,0,78],[22,0,78]],-126,i);
+      varsity([[22,0,23],[51,0,23]],-126,i);
+      varsity([[22,55,78],[32,55,78]],-126,i);
+      varsity([[51,0,64],[65,0,78],[73,0,78]],-126,i);
+      varsity([[73,0,23],[110,0,23]],-126,i);
+      varsity([[73,55,78],[110,55,78]],-126,i);
+      varsity([[110,0,78],[118,0,78],[132,14,64]],-126,i);
+      varsity([[0,0,76],[22,0,76]],49,i);
+      varsity([[22,51,76],[92,16,42],[132,16,42]],49,i);
+      varsity([[22,0,20],[34,0,20]],49,i);
     }
     if(show){
       // Three tapered feathers on the yoke above the number.
@@ -853,11 +876,13 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     courtMotion.focus=mix(courtMotion.focus,st.focus,weight);
     courtMotion.blink=mix(courtMotion.blink,st.lid,weight);
   }
-  let sampled=-1;
+  let sampled=-1,drillOrigin=0;
+  // Restart a one-shot exhibition without resetting the breathing or the shift of weight.
+  function cueRally(t){drillOrigin=t;sampled=-1;}
   function sampleContacts(cycle){
     sampled=cycle;
     for(let i=0;i<toss.length;i++){
-      const t=period*cycle+toss[i]-.05;
+      const t=drillOrigin+period*cycle+toss[i]-.05;
       animate(t,false,0,0,null,0,0,{},t,true,true);
       const p=volley[i];
       if(i===0||i===3)rig.wrists[1].localToWorld(p.copy(fingertip));
@@ -869,7 +894,7 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     // The field passes a Q aim vector in argument ten. Only the studio
     // passes the boolean true, never let aim coordinates drive pose weights.
     exhibit=show&&exhibit===true;
-    const exhibitionTime=(time+.05)%period,cycleId=Math.floor((time+.05)/period);
+    const exhibitionTime=(time-drillOrigin+.05)%period,cycleId=Math.floor((time-drillOrigin+.05)/period);
     const drill=exhibit&&!portrait?exhibitionTime:0;
     if(cork&&!sampling&&drill>=toss[0]&&drill<=toss[3]&&cycleId!==sampled)sampleContacts(cycleId);
     body.rotation.y=face||0;body.position.y=0;
@@ -917,7 +942,7 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
     head.rotation.set(
       -hip.rotation.x*.79-.161*jump-.375*high+.203*jump*follow-.259*arc+.106*showTap-.021*watching+.064*collecting+.046*nod-.055*delight,
       .038*sin(time*.88)-hip.rotation.y*.87+(exhibit?.17:.042)-.137*high-.815*watching+.043*(showTap-watching)-.125*delight,
-      -.008*breath+(0.214*showTap-0.217+.037*shift)*Number(exhibit)+.10*delight);
+      -.008*breath+(0.149*showTap-0.152+.037*shift)*Number(exhibit)+.10*delight);
     for(let j=0;j<2;j++){arms[j].position.copy(anchors[j]);arms[j].rotation.set(-.31,0,j?.20:-.23);legs[j].position.copy(hips[j]);legs[j].rotation.set(0,0,0);}
     // Relax before the first tap and keep the lips together through the
     // high point. At the catch, the smile follows the eyes and the wrist.
@@ -1095,5 +1120,5 @@ export function paulFigure(T,team,ground,show=false,paint=true,paged=false){
   }
   const rallyIdle=(t,_amp,portrait=false,focus=0)=>animate(t,false,0,0,null,0,0,{},t,true,false,portrait,focus);
   return {g:root,body,hip,head,arms,legs,soles:rig.feet.map(f=>f.ankle),plantsFeet:true,teamRing:ring,
-    courtMotion,pocketShuttle,practiceShuttle:cork,storeExpression,blendExpression,solveBends:flex?.pose,castPalm:sweet,effectPalm:sweet,spellMount:sweet,animate,rallyIdle,exhibit:rallyIdle,setBlink:rig.setBlink,disposeSkin(){disposePages?.();rig.dispose();}};
+    courtMotion,cueRally,pocketShuttle,practiceShuttle:cork,storeExpression,blendExpression,solveBends:flex?.pose,castPalm:sweet,effectPalm:sweet,spellMount:sweet,animate,rallyIdle,exhibit:rallyIdle,setBlink:rig.setBlink,disposeSkin(){disposePages?.();rig.dispose();}};
 }

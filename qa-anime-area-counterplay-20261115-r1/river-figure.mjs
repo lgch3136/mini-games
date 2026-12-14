@@ -24,7 +24,7 @@ export function patchNormals(T,g){
 
 export {sculptPortrait as sculptHead} from "./hero-visage.mjs?v=overture3";
 import {actorStrides,footTrack} from "./river-roles.mjs?v=courtface1";
-import {bindImpact} from "./surface-impact.mjs?v=courtmanga2";
+import {bindImpact} from "./surface-impact.mjs?v=ink67b320cbdbc4";
 import {elasticHands} from "./elastic-arm.mjs?v=sculpt2";
 const bound = value => Math.max(0, Math.min(1, value));
 const ease = value => { const x = bound(value); return x * x * (3 - 2 * x); };

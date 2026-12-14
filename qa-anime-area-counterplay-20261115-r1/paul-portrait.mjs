@@ -5,7 +5,7 @@ const {sin,cos,sqrt,abs,exp,pow,PI}=Math, TAU=2*PI;
 const sat=t=>Math.max(0,Math.min(1,t)), mix=(a,b,t)=>a+(b-a)*t;
 const ease=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t);};
 const gauss=(x,y)=>{const d=x*x+y*y;return d>42?0:exp(-d);};
-export const faceUnit=.000867, irisRadius=26.6;
+export const faceUnit=.000867, irisRadius=28.75;
 // A little animation-style compression below the eye line. Apply the
 // same deformation to anchored detail and the skin to keep every profile.
 // A sagittal slice in head units. The first column is measured above
@@ -760,7 +760,7 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
       const occiput=ease(-60,-302,z)*ease(-278,-170,y);
       pos[i+2]+=faceUnit*occiput*(57.5+7.*gauss(0,(y-63.)/94.)+19.*ease(42.,-133.,y)-11.*ease(135.,260.,y));
       const corner=ease(62.,161.,abs(x))*ease(-306.,-231.,y)*ease(-90.,-186.,y);
-      pos[i]+=faceUnit*corner*Math.sign(x)*(10.3+3.9*ease(0.,94.,z));
+      pos[i]+=faceUnit*corner*Math.sign(x)*(7.2+3.4*ease(0.,94.,z));
       const chin=gauss(x/91.,(y+263.)/33.)*ease(85.,182.,z);
       pos[i+2]-=faceUnit*(chin*7.19-4.62*gauss(x/54.,(y+300.)/20.)*ease(90.,188.,z));
       pos[i]+=faceUnit*Math.sign(x)*gauss((abs(x)-114.)/51.,(y+269.)/37.)*ease(-10.,132.,z)*3.8;
@@ -939,20 +939,100 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
   }
   smile();
   crop();
+  // Deform the whole facial shell in head space, including the points
+  // attached to it. Re-evaluate the combined blink/smile target so that
+  // there is no sliding of the lids, wire or hairline in intermediate poses.
+  const cheekSweep=[
+    [-306,0],[-284,2.1],[-263,13.8],[-249,19.7],[-218,21.1],[-194,19.4],
+    [-172,20.7],[-148,23.4],[-121,23.6],[-96,20.1],[-74,13.8],[-52,7.8],
+    [-31,3.7],[-8,1.21],[20,.15],[47,0]
+  ];
+  function silhouette(mesh){
+    const g=mesh.geometry;if(!g)return;
+    const pos=g.attributes.position.array, kind=g.userData.figureFinish;
+    if(![4,6,8,9,11,12].includes(kind))return;
+    const d=g.userData.portraitDeltas;
+    const shape=(p,x0,y0,z0,grin)=>{
+      const x=x0/faceUnit,y=(y0-.143)/faceUnit,z=z0/faceUnit,a=abs(x);
+      // Seat the enamel and wire in the upper jaw for the whole expression.
+      if((kind===4||kind===6)&&y< -124&&z>140)grin=0;
+      const head=ease(-390,-266,y);
+      const front=ease(-4,164,z);
+      const cheek=gauss((a-153.)/84.,(y+112.-grin*22.)/89.);
+      const arch=gauss(x/101.,(y+181.)/50.);
+      const pad=gauss((a-130.)/73.,(y+167.)/100.);
+      const high=ease(90,334,y);
+      const up=gauss((a-94.)/61.,(y+161.)/48.),skinFront=ease(91,181,z);
+      const jaw=gauss((a-113.)/73.,(y+237.)/87.);
+      const temple=gauss((a-162.)/81.,(y-8.)/99.);
+      const brow=gauss((a-100.)/102.,(y-37.)/57.);
+      const width=1.+head*(.012+.026*pad+.016*cheek+.024*jaw-.022*temple)-.027*high;
+      // A broad curve through both cheekbones keeps the middle of the
+      // sagittal section, lower lip and dental arch in their rest positions.
+      const away=ease(18,136,a),oval=away*ease(-77,-232,y)*head;
+      const smile=front*grin,corner=ease(59,98,a);
+      p[0]=x0*(width-.052*arch*skinFront);
+      p[1]=y0+faceUnit*(6.*oval*(1.-skinFront*up)-15.4*high
+        +smile*((3.3*cheek-2.6*up)*corner+4.6*brow)
+        -2.5*front*brow);
+      p[2]=z0+faceUnit*(away*front*(9.*cheek+5.2*pad+2.7*cheek*grin)
+        -smile*ease(-211,-275,y)*6.8*gauss(x/99.,(y+268.)/77.)
+        +8.6*ease(-243,-348,z)*ease(-60,-227,y));
+      // Ease the cheek into the jaw in transverse sections. Share the
+      // sweep with the ear root and sideburns, keeping the lips, eyelids,
+      // bridge and chin clear. Measure laterally and in depth so the same
+      // ridge does not simply reappear on the three-quarter turn.
+      const level=(p[1]-.143)/faceUnit,depth=p[2]/faceUnit,across=abs(p[0])/faceUnit;
+      if(level<46 && level> -305 && across>79){
+        const taper=meridian(cheekSweep,level);
+        const bone=ease(84.,191.,across);
+        const earSeat=ease(-171.,18.,depth);
+        const wing=1.-.31*ease(108.,205.,depth);
+        const cheekPlane=ease(76.,171.,across)*ease(9.,158.,depth);
+        const dx=taper*bone*earSeat*wing
+          + (kind===12?ease(150,261,across)*ease(22,-62,level)*8.:0.);
+        p[0]-=Math.sign(x0)*faceUnit*dx;
+        p[2]-=faceUnit*taper*.77*cheekPlane;
+      }
+    };
+    const base=[],grin=[],shut=[],both=[];
+    for(let i=0;i<pos.length;i+=3){
+      const x=pos[i],y=pos[i+1],z=pos[i+2];
+      shape(base,x,y,z,show?0:.67);
+      if(d){
+        shape(grin,x+d[0][i],y+d[0][i+1],z+d[0][i+2],1);
+        if(d.length===3){
+          shape(shut,x+d[1][i],y+d[1][i+1],z+d[1][i+2],0);
+          const plus=j=>pos[j]+d[0][j]+d[1][j]+d[2][j];
+          shape(both,plus(i),plus(i+1),plus(i+2),1);
+          for(let k=0;k<3;k++){
+            d[1][i+k]=shut[k]-base[k];
+            d[2][i+k]=both[k]-grin[k]-shut[k]+base[k];
+          }
+        }
+        for(let k=0;k<3;k++)d[0][i+k]=grin[k]-base[k];
+      }
+      pos[i]=base[0];pos[i+1]=base[1];pos[i+2]=base[2];
+    }
+    g.computeVertexNormals();
+  }
+  head.children.forEach(silhouette);
+
+
 
   function eyes(side){
     // A pair of almond-shaped windows, drawn from the inner corner out.
     // The pupil centre is independent of eyelid width. Both irises see
     // one gaze vector in head space even in the middle of a blink.
-    const top=[-7,9.7,19.3,24.4,25,23.6,18.5,10.2,-2.1];
-    const bottom=[-7,-17.8,-23.9,-26.3,-26.4,-24.7,-21.1,-14.2,-2.1];
+    const top=[-6.6,10.8,21.8,26.3,27.4,24.7,19.5,12.3,-1.6];
+    const bottom=[-6.6,-17.1,-23.8,-26.2,-26.5,-24.8,-20.9,-14.1,-1.6];
     function shape(u,s,b){
       const arc=Math.max(0,sin(PI*u));
-      const x=side*(36.8+116.6*u-1.73*sin(TAU*u));
+      const x=side*(36.5+109.6*u-1.03*sin(TAU*u));
       const tilt=(.6*side-.68)*arc;
-      const high=curve(top,u)+arc*(.45-3.4*s)+tilt;
-      const low=curve(bottom,u)+arc*(.57+6.8*s)+tilt;
-      const seam=-7+4.9*u+arc*(-1.4+15.4*s);
+      const high=curve(top,u)+arc*(.32-5.45*s)+tilt;
+      const low=curve(bottom,u)+arc*(.37+10.6*s)+tilt;
+      const seam=-7+4.9*u+arc*(-1.4+17.4*s);
       return {x,arc,upper:mix(high,seam,b),lower:mix(low,seam,b)};
     }
     // v controls the soft shadow beneath the lid. The signed circular
@@ -960,29 +1040,29 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     patch(show?50:17,show?14:5,(u,v,s,b)=>{
       const {x,arc,upper,lower}=shape(u,s,b),y=mix(lower,upper,v);
       const bulge=arc*(2.1+5.4*sin(PI*v))*(1-b);
-      return anchored(x,y,s,1.69+bulge,u,v,arc,(x-side*89.3)/irisRadius,(y+3.63)/irisRadius);
+      return anchored(x,y,s,1.69+bulge,u,v,arc,(x-side*88.3)/irisRadius,(y+3.63)/irisRadius);
     },0xffffff,8,.28,side<0,true);
     // The two tapered ink strokes share the globe curve. On closing
     // only the upper stroke remains, leaving one clean arc.
     patch(show?50:17,show?6:3,(u,v,s,b)=>{
       const {x,upper,arc}=shape(u,s,b);
-      const w=pow(arc,.42)*(6.1+6.2*u-.9*b);
+      const w=pow(arc,.42)*(5.7+5.5*u-.9*b);
       const wing=side*ease(.78,1,u)*(3.8+.81*v);
       const y=upper+(v-.29)*w+(1.+3.*v)*ease(.94,1,u);
       return anchored(x+wing,y,s,2.52+4.1*arc*(1-b)+.38*sin(PI*v),.9,.91,.94);
     },0x301b1d,6,.065,side<0,true);
     patch(show?50:17,show?3:1,(u,v,s,b)=>{
       const {x,lower,arc}=shape(u,s,b);
-      const w=(1.-b)*pow(arc,.46)*(1.49+3.33*u*u);
+      const w=(1.-b)*pow(arc,.46)*(.65+3.33*u*u);
       return anchored(x,lower+(v-.66)*w,s,2.28+2.72*arc*(1-b),1.,1.,1.);
     },0x59302b,6,.074,side<0,true);
     // Solid brow, scooped inner end and a swept outer point.
     patch(show?36:13,4,(u,v,s)=>{
       const arch=sin(PI*u),sweep=1.8+1.5*side;
-      const y=48.+14.9*arch+12.2*u-13.55*u**4+1.7*side+
+      const y=54.+12.3*arch+10.9*u-13.14*u**4+1.7*side+
         (s*12.6-9.7)*(1.-u)**2+sweep*s*arch;
-      const w=(15.8-7.6*u)*(1.-u**3.23)*(.49+.51*ease(0,.085,u));
-      return anchored(side*(35.8+121.4*u+3.*v),y+(v-.5)*w,s,2.4+1.1*arch*sin(PI*v),1.,1.,1.);
+      const w=(13.3-6.4*u)*(1.-u**3.23)*(.105+.895*ease(0,.115,u));
+      return anchored(side*(33.5+125.2*u+5.*v),y+(v-.5)*w,s,2.4+1.1*arch*sin(PI*v),1.,1.,1.);
     },0x382427,6,.09,side<0);
   }
 
@@ -1238,8 +1318,10 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
           frame={point,side,binormal,scale};
         }
         const circle=cos(TAU*u),lobe=sin(TAU*u);
-        const p=frame.point.clone().addScaledVector(frame.side,circle*width*frame.scale)
-          .addScaledVector(frame.binormal,lobe*depth*frame.scale);
+        const ridge=.94+.081*cos(6*TAU*u+2.65*t+seed)+.052*cos(3*TAU*u+seed-1.43*t);
+        const sweep=sin(PI*t)*cos(seed)*width*.137;
+        const p=frame.point.clone().addScaledVector(frame.side,circle*width*frame.scale+sweep)
+          .addScaledVector(frame.binormal,lobe*depth*frame.scale*ridge);
         return [p.x*faceUnit,.143+p.y*faceUnit,p.z*faceUnit,tone,tone,tone,
           seed+u,t];
       },0x191720,9,.145,false,true);
@@ -1262,8 +1344,8 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     }
     // Paul wears his hair short. The small offset part leaves his eyebrows
     // open; a few longer points break the fringe above the racket side.
-    lock([-69,281,111],[-50,273,255],[43,138,206],63,37,1.09);
-    lock([-23,288,108],[57,250,247],[83,157,195],43,35,1.02);
+    lock([-69,281,111],[-50,273,255],[63,149,212],61,36,1.09);
+    lock([-23,288,108],[57,250,247],[98,140,190],43,34,1.02);
     lock([42,275,114],[109,239,213],[144,118,158],46,38,.9);
     lock([94,253,91],[168,202,166],[181,44,128],42,30,1.);
     lock([135,199,72],[203,173,108],[189,16,108],37,27,.86);
@@ -1293,15 +1375,15 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
     lock([-119,252,5],[-37,374,155],[159,268,129],49,37,1.08);
     lock([-153,246,-36],[-81,346,41],[49,317,118],57,37,.93);
     lock([-96,285,-57],[14,375,33],[176,310,69],53,31,1.17);
-    lock([-141,262,-84],[-89,383,0],[21,390,-41],49,39,1.01);
+    lock([-141,262,-84],[-86,377,0],[32,349,-23],49,39,1.01);
     lock([-99,233,-119],[-53,379,-124],[112,310,-152],50,27,1.);
     lock([72,283,-73],[126,353,-118],[196,305,-120],46,27,1.04);
     lock([-3,284,-104],[-94,354,-96],[-213,287,-102],38,24,.98);
     // Small, forward-swept peaks break the round outline from both sides.
-    lock([-64,273,6],[-43,334,21],[51,363,32],46,36,1.06);
+    lock([-64,273,6],[-43,334,21],[62,348,22],46,36,1.06);
     lock([-84,267,53],[-9,330,119],[137,309,104],50,41,.96);
     lock([103,244,53],[157,309,138],[243,196,110],49,36,1.04);
-    lock([-149,238,-54],[-161,325,51],[-88,360,53],52,40,.99);
+    lock([-149,238,-54],[-161,325,51],[-64,350,63],52,40,.99);
     lock([-136,196,-22],[-238,244,53],[-259,167,34],39,28,.91);
     lock([74,258,-102],[138,333,-58],[211,281,-35],47,36,.95);
     lock([-29,299,-32],[33,363,-52],[136,341,-94],39,29,.89);
@@ -1320,7 +1402,29 @@ export function sculptPaul({T,head,show,grid,oval,pipe,skin,lit}){
         locks.push({p0:a,p1:p,p2:b,n,width:thickness,depth:thickness*.64,tone:.79+.27*rnd(),seed:4+i%6});
       }
     }
-    layer(locks.length,show?17:6,show?14:6,i=>locks[i]);
+        // A soft side part. Secondary ribbons split late, spring away
+    // at different angles and cast their own shadows. Keep their roots
+    // inside the primary locks rather than floating over the scalp.
+    if(show){
+      const primaries=locks.slice(0,50);
+      for(let k=0;k<primaries.length;k++){
+        const m=primaries[k],n=m.n,side=n.clone().cross(m.p2.clone().sub(m.p0)).normalize();
+        for(let f=0;f<(k<12?3:2);f++){
+          const dir=f%2===1?-1:1,reach=dir*(.49+.27*rnd());
+          const width=m.width*(.145+.204*rnd());
+          const a=m.p0.clone().lerp(m.p1,.245).addScaledVector(side,m.width*reach*.72).addScaledVector(n,-2.1);
+          const b=m.p1.clone().addScaledVector(side,reach*m.width*1.17).addScaledVector(n,m.depth*(.58+.76*rnd()));
+          const c=m.p2.clone().addScaledVector(side,dir*(8+25*rnd())).addScaledVector(n,-3.+15.*rnd());
+          c.y+=k<16?6.+(rnd()-.51)*43.:(rnd()-.13)*22.;
+          if(k<12&&f===2){c.y+=39.;b.z+=9.;}
+          if(k>11&&k<36){b.z+=13.*dir;c.z+=9.*dir;c.y-=11.*sin(k*4.2);}
+          if(k>35){c.y=Math.min(c.y,341.+11.*cos(k*15.));b.y-=9.;}
+          locks.push({p0:a,p1:b,p2:c,n,width,depth:width*.77,tone:.76+.41*rnd(),seed:2+(k*3+f)%9});
+        }
+      }
+    }
+
+    layer(locks.length,show?17:6,show?16:6,i=>locks[i]);
   }
 }
 

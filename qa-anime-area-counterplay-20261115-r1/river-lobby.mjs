@@ -1,6 +1,6 @@
 import {selectionHall} from "./selection-hall.mjs?v=courtmanga1";
 import {primeGallery} from "./gallery-catalog.mjs?v=courtface1";
-import {livingRoster} from "./living-roster.mjs?v=courtmanga1";
+import {livingRoster} from "./living-roster.mjs?v=ink67b320cbdbc4";
 import {skillGuide} from "./skill-guide.mjs?v=courtface1";
 import {supportDraft} from "./summoner-controls.mjs?v=sculpt2";
 import {draftScore} from "./draft-score.mjs?v=gloaming1";
@@ -12,7 +12,7 @@ const choices = document.getElementById("choices");
 const start = document.getElementById("start");
 const music=draftScore(document.getElementById("menu"),document.getElementById("draft-music"));
 const hall=selectionHall(document.getElementById("menu"));
-const runtime = new URL("./game.min.js?v=courtmanga2",import.meta.url);
+const runtime = new URL("./game.min.js?v=ink67b320cbdbc4",import.meta.url);
 let gestureTicket=0;
 let warming = false, opening = false, selected = 0;
 
