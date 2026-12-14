@@ -1,0 +1,16 @@
+body{background:radial-gradient(ellipse at 36% 0%,#203456,transparent 75%),repeating-linear-gradient(110deg,#081228 0 2px,#0a152a 3px 5px) fixed;min-height:100dvh;color:#ebeef5}
+.in-game .court{outline:1px solid #8c683f}
+.in-game .hud,.in-game #aimbox,.in-game .streakcue,#setup{background:linear-gradient(135deg,#1c304c,#121f35);border:1px solid #3b506d}
+#goal{color:#ffe0a4}
+#notice{color:#fcde9b}
+.in-game .hud{border-top:3px solid #bf8e52}
+button,select{border-color:#517495;background:#263c5b}
+button:hover{background:#355175}
+#start,#fire{background:linear-gradient(#ffe9b4,#edb769);border-color:#eeca90;color:#251c19;box-shadow:0 3px 0 #804b27}
+#start:hover,#fire:hover{filter:brightness(1.08)}
+#aimbox input{accent-color:#e8b46b}
+#setup h2,h1{color:#ffe5b3}
+h1{text-shadow:1px 3px #994d24}
+.keys,small,.intro{color:#b6c9dd}
+#start-cue{background:#0d192c}
+#overlay{background:#0a1428ee}

@@ -1,0 +1,23 @@
+body{background:radial-gradient(ellipse at 50% -20%,#583121,#251e22 42%,#071b23 82%,#040d12)!important}
+#game-wrap{border-color:#966249!important;box-shadow:0 18px 85px #000a,0 0 40px #ae5a1f24!important}
+#menu{background:url(coppermine.webp) center/cover!important}
+#menu>.panel{background:linear-gradient(175deg,#1d1721e8,#1a2025ed 60%,#092532f0)!important;border:1px solid #f4c97e88!important;box-shadow:inset 0 0 0 4px #27131730,0 16px 35px #020e1390!important;max-width:min(94%,486px)!important}
+#menu .panel>.menu-cover{display:none}
+#menu .panel h1{letter-spacing:.08em;color:#ffe19b;font-weight:900;text-shadow:0 3px 1px #94360d,0 6px 14px #070e11}
+#menu .panel h1 small{color:#93e9f4;font:700 12px/2.2 system-ui,sans-serif;text-shadow:none;letter-spacing:.20em}
+#menu .panel #start-btn{background:linear-gradient(#ffe47a,#fca139);color:#3f210d}
+#hud :is(#contract-status,#stats){text-shadow:0 1px 2px #110910,0 0 4px #080212}
+#hud #stats :is(button,.chip),#hud #feedback{background:#201420e3;border-color:#cb934c}
+#hud #word-bar{background:linear-gradient(#202734f5,#101720ed);border-color:#e3ad61}
+#contract-reference:not(:empty){width:fit-content;max-width:100%;background:#1b151bda;color:#ffe1b3;padding-inline:6px;border-radius:4px}
+@media(min-width:900px) and (min-height:650px){#hud #feedback{max-width:calc(50% - 54px)}}
+@media(max-width:600px) and (orientation:portrait){#hud #contract-status{background:#1b151cca;padding:4px 6px;border-radius:6px}}
+@media (max-width:600px) and (orientation:portrait){
+ #hud #contract-status{background:linear-gradient(90deg,#160e19d9,#160e19a1 33%,#160e1900 46%);padding:1px 0}
+ #hud #contract-next{font-size:12px;line-height:1.4}
+ #hud #contract-reference{font-size:10px;padding-inline:3px}
+}
+
+@media(max-width:600px) and (orientation:portrait) and (min-height:690px){
+ #hud #feedback{top:auto;bottom:164px;font-size:11px;max-width:90%;width:fit-content;white-space:normal}
+}

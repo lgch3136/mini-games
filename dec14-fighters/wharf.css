@@ -1,0 +1,25 @@
+.ring-scenery{overflow:hidden}
+.wharf{position:absolute;height:100%;width:auto;left:var(--sunpan,50%);transform:translateX(calc(-1 * var(--sunpan,50%)));pointer-events:none}
+.ring-wide .wharf{width:100%;left:0;transform:none}
+.arena[data-venue=ferry] .wharf{display:none}
+#hud{isolation:isolate;background:linear-gradient(#0e142f86,transparent 24%,transparent 83%,#080b1970)}
+.fighter-hud.p1,.power-left{--key:#4fedd9;--hi:#c3ffec;--lo:#0e858a}
+.fighter-hud.p2,.power-right{--key:#ff9e56;--hi:#ffe6a1;--lo:#cf452b}
+.fighter-hud .name{position:relative;letter-spacing:.1em;line-height:1.25;color:#fff9da;text-shadow:1px 2px #121627}
+.fighter-hud .name:before{content:"";position:absolute;inset:-3px -1% -4px;z-index:-1;transform:skewX(-13deg);background:linear-gradient(90deg,var(--key) 0 1%,#151529ea 1% 23%,#0e1c3269 80%,#141731cd)}
+.p2 .name:before{transform:scaleX(-1) skewX(-13deg)}
+.name b{padding-inline:2%}.name span{padding-inline:1%;font-weight:bold;text-shadow:0 0 4px #14040d}
+.health{position:relative;border:1px solid #fff5c7;box-shadow:0 0 0 2px #1d1826,0 2px 0 1px #1d1826; background:#341a28}
+.health i{background:linear-gradient(var(--hi),var(--key) 52%,color-mix(in srgb,var(--key) 86%,#0d1b30) 52%,var(--lo))}
+.health:after,.power-hud>div:after{position:absolute;content:"";inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#14142d52 calc(10% - 1px) 10%);border-top:1px solid #fff9}
+.guard{background:#15172f;transform:skewX(-13deg)}
+.guard i{background:#ffe9ae}
+.timer{filter:drop-shadow(0 2px 2px #1e0f2480);white-space:nowrap}
+.timer:before{content:"";position:absolute;inset:-13% 0 -6%;z-index:-1;clip-path:polygon(50% 0%,100% 11%,84% 78%,50% 100%,16% 78%,0 11%);background:linear-gradient(#282137dc,#0d0f21d9 88%,#ffe2a6 92%)}
+.timer small{color:#ffe9af}
+.timer b{font-family:Georgia,serif;color:#fff7ce;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+.power-hud>div{background:#0f182ce3;border:1px solid var(--hi);box-shadow:0 1px 5px #101932}
+.power-hud i{background:linear-gradient(90deg,var(--lo),var(--key))}
+.power-hud span{color:var(--hi);font-weight:bold}
+#word-line strong{color:#ffedc5;opacity:.86}
+@media(max-width:560px){.timer small{letter-spacing:.02em}.name span{letter-spacing:0}.power-hud>div{height:8px}.power-hud span{bottom:10px}}

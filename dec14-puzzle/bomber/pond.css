@@ -1,0 +1,20 @@
+body{background:radial-gradient(ellipse at 50% 30%,#154b48,#031924 66%,#020b15)!important}
+#game-wrap{border-color:#608878!important;box-shadow:0 18px 80px #0008,0 0 45px #3bd4c526!important}
+#hud :is(#mission,#build-status,#pickup-offer,#guard-status){text-shadow:0 1px 3px #001410,0 0 4px #031312}
+#hud #build-status{color:#cae4df}
+#menu{background:linear-gradient(#01171c06,#041e2330),url(moonpond.webp) center/cover!important}
+#menu>.panel{background:linear-gradient(170deg,#041c24d4,#042b33ed 60%,#031c25e8)!important;border:1px solid #9ab89b9a!important;box-shadow:inset 0 0 0 5px #132b303b,0 16px 35px #020e1390!important}
+#menu .panel>.menu-cover{display:none}
+#menu .panel h1{font-family:STSong,Songti SC,serif;letter-spacing:.1em;color:#ffefb0;font-weight:900;text-shadow:0 3px 1px #712b20,0 6px 14px #070e11}
+#menu .panel h1 small{color:#9ae9d4;font:700 12px/2.2 system-ui,sans-serif;text-shadow:none;letter-spacing:.20em}
+#menu .panel #start-btn{background:linear-gradient(#ffde86,#f7ac4e);color:#3f210d}
+#menu .panel .difficulty.selected{color:#caffee;border-color:#79f4cf;background:#105049}
+#hud .chip,#stats button{background:#092027e0;border-color:#cb9e55b5}
+#hud #word-bar{background:linear-gradient(#163336f2,#071e23ed)}
+
+@media(max-width:600px) and (orientation:portrait){
+ #game-wrap{background:linear-gradient(175deg,#07151d,#06232b 52%,#041721)}
+ #hud #mission{top:calc(93px + env(safe-area-inset-top));font-size:10px}
+ #hud #word-bar{margin-top:calc(45px + env(safe-area-inset-top))}
+ #touch-controls button{background:linear-gradient(#193b3b,#0c2129);border-color:#cca863;color:#ffdd91}
+}

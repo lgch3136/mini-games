@@ -1,0 +1,68 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101c29"><meta name="arcade-build" content="qa-fogharbor-pier-crossing-20261214-r16"><title>雾港守灯人 · 东栈取火 R16 独立候选</title><link rel="stylesheet" href="../../qa-fogharbor-east-settlement-20261123-r3/style.css?v=lamp-cover-r1"><style>#bomb-king,#pier-credit{grid-column:1/-1;grid-row:5;justify-self:center;width:max-content;max-width:86vw;padding:3px 9px;background:#0a1824;color:#ffe3a0;border:1px solid #af965c;border-radius:4px;font-size:12px;pointer-events:none}#bomb-king:empty,#pier-credit:empty{display:none}#pier-credit{color:#c4f8e8;border-color:#589586}#pause-east{color:#c4f8e8;margin:0 0 10px;font-size:13px}#result-damage{margin:.85rem auto 1rem;padding:.55rem .72rem;max-width:38rem;text-align:left;border-left:2px solid #ffad84;background:#271f2b;color:#fff3e0;line-height:1.48}#result-damage p{margin:.22rem 0;font-size:clamp(.79rem,2.6vw,.95rem)}#damage-retry{color:#e5dace}</style><style>
+#menu .cover{background:#0a2130;overflow:hidden}
+#menu .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#051320 1%,#061628e8 28%,#07172400 62%),linear-gradient(0deg,#030d1d99 0%,transparent 38%);pointer-events:none}
+#menu .intro .primary{background:#f9c876;color:#182433;box-shadow:inset 0 1px #fff4c6,0 4px #885338}
+#menu .intro>small{color:#bcd1d7}
+#menu .intro h1{letter-spacing:.1em;color:#f6f3dc}
+#hud .top,#hud .bottom{filter:drop-shadow(0 1px 3px #03111d)}
+#hud .top #mission, #hud .bottom>*{color:#e1f1e8}
+#hud #clock{color:#ffe5a0;font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ #menu .cover>svg{width:167%;position:absolute;right:-22%;top:0;height:min(106vw,75dvh)}
+ #menu .cover::after{background:linear-gradient(90deg,#071725eb,#07172544 70%,transparent 90%),linear-gradient(0deg,#051320 26%,#051320aa 55%,transparent 77%)}
+}
+</style></head><body>
+<main id="stage"><canvas id="game" aria-label="雾港守灯人战场"></canvas>
+<div id="hud" hidden><div class="top"><div><b class="brand">雾港守灯人</b><small id="mission">巡亮港灯</small></div><div id="clock">00:00</div><div class="top-actions"><button id="mute" aria-label="关闭音效">声</button><button id="pause" aria-label="暂停">暂停</button></div><div class="health"><i id="hpbar"></i><span id="hp"></span></div><div id="boss" hidden><span>潮王</span><i id="bossbar"></i></div><div id="bomb-king" role="status"></div><div id="pier-credit" role="status"></div><div id="toast" role="status"></div></div><div class="bottom"><span id="build"></span><span id="level"></span><div class="xp"><i id="xpbar"></i></div></div><div id="joystick" aria-label="触控移动区域"><span></span></div><button id="bomb" type="button" aria-label="施放震潮弹，快捷键 Q"><span id="bomb-label">震潮弹</span><small>Q · 主动爆破</small></button><button id="dash">冲刺 <small>SPACE</small></button></div>
+<section id="menu" class="screen"><div class="cover"><svg viewBox="0 0 1400 800" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="night" x2="0" y2="1"><stop stop-color="#091932"/><stop offset=".44" stop-color="#1d5771"/><stop offset=".66" stop-color="#59a699"/><stop offset="1" stop-color="#152d3a"/></linearGradient>
+<linearGradient id="tide" x2="0" y2="1"><stop stop-color="#508d99"/><stop offset=".54" stop-color="#123b50"/><stop offset="1" stop-color="#07192b"/></linearGradient>
+<linearGradient id="wall"><stop stop-color="#263947"/><stop offset=".36" stop-color="#938974"/><stop offset=".42" stop-color="#ecd094"/><stop offset=".74" stop-color="#9d7b52"/><stop offset=".76" stop-color="#49586a"/><stop offset="1" stop-color="#24354c"/></linearGradient>
+<radialGradient id="moon-halo"><stop stop-color="#fff1be" stop-opacity=".59"/><stop offset="1" stop-color="#96c5be" stop-opacity="0"/></radialGradient>
+<radialGradient id="fire-halo"><stop stop-color="#fffadb"/><stop offset=".065" stop-color="#ffe998"/><stop offset=".24" stop-color="#ffac46" stop-opacity=".44"/><stop offset="1" stop-color="#ffc954" stop-opacity="0"/></radialGradient>
+<linearGradient id="cast"><stop stop-color="#f4e298" stop-opacity="0"/><stop offset=".75" stop-color="#fbdf8a" stop-opacity=".24"/><stop offset="1" stop-color="#fff8c0" stop-opacity=".78"/></linearGradient>
+<pattern id="stars" width="291" height="167" patternUnits="userSpaceOnUse"><path d="M2 47h2m115-16h3m94 27h1m-41 14h2m35 64h2m-119-16h1m-83 24h2m156-4h1" fill="none" stroke="#b6f6f1" stroke-width="1.5"/><path d="M263 32v7m-3-4h6" stroke="#f7d891"/></pattern>
+<pattern id="lines" width="117" height="35" patternUnits="userSpaceOnUse"><path d="M4 12h31m8 4h20m4-9h23m12 23h9m-89-7h34" fill="none" stroke="#79b4b5" stroke-width="1.5" stroke-linecap="round" opacity=".54"/></pattern>
+<g id="fishhouse"><path fill="#10263a" d="M0 0v-46l23-21 34 25v42Z"/><path fill="#1b364b" d="M57 0v-42l13-2v42Z"/><path fill="#071c30" d="m-5-40 28-29 40 1 12 26H58L23-62-1-36Z"/><path d="M7-22h6v7H7Zm10 0h6v7h-6Zm24-7h6v13h-6Z" fill="#f4ab62"/></g>
+<g id="mast"><path d="M0 5v-181m-32 33h65m-57 54h44" stroke="#0b2634" stroke-width="4"/><path d="m0-168 21 5-21 4" fill="#f08743"/><path d="M-53 0 0-162 53 0" fill="none" stroke="#10283c" stroke-width="1.7"/></g>
+<g id="lamp-post"><path d="M-7 42v-98H7v98" fill="#0e2333"/><path d="M-12-60v-27H12v27Z" fill="#facb72" stroke="#12212a" stroke-width="5"/><path d="m-19-88 19-16 19 16Zm4 31h30v6h-30Z" fill="#0c202c"/><path d="M0-88v25" stroke="#805738" stroke-width="3"/><circle cy="-73" r="72" fill="url(#fire-halo)"/></g>
+</defs>
+<path fill="url(#night)" d="M0 0h1400v800H0z"/><path fill="url(#stars)" opacity=".76" d="M0 0h1400v380H0z"/>
+<circle cx="807" cy="207" r="275" fill="url(#moon-halo)"/><circle cx="807" cy="207" r="93" fill="#cef0d9"/>
+<path fill="#4f8c9f" opacity=".6" d="m435 207 138-33 49 6 61-14 67 23 81 8-83 12-65-8-60 24zm253 45 58-12 34 3 63-17 49 5 58-12 65 21-123 14Z"/>
+<path d="m854 110 13 8 16-13m-42 16 8 5 8-8m49 17 7 3 8-7" fill="none" stroke="#102638" stroke-width="3.3" stroke-linecap="round"/>
+<path fill="#24516b" d="m0 465 331-69 142 29 95-78 78 39 50-19 65 24 79-10 60 76 124 26 178-102 44 9 49-52 57 10 48-57v251H0Z"/>
+<path fill="#183f54" d="m0 446 317 7 68-54 98 56 159-10 80-29 60 43 63-19 64 40 72-18 153-17 60-22 142-62 64 4v170H0Z"/>
+<path fill="url(#tide)" d="M0 509h1400v291H0Z"/><path fill="url(#lines)" d="M0 510h1400v290H0Z"/>
+<g fill="none" stroke-linecap="round"><path d="M693 525h190m-144 12h71m-31 17h53m-94 8h45m25 7h45m-91 8h71m-46 9h32m-100 16h74m11 22h56m-104 10h46m-119 5h50m25 14h78" stroke="#a8dbc7" stroke-width="3"/><path d="M502 519h155m-75 16h46m-33 7h76m-88 15h43m-66 18h60m360 5h150m-123 12h128m-68 9h74m-101 10h57m-64 14h122m-86 9h95m-71 10h43m-106 16h73m-25 10h89m-64 18h56" stroke="#dfaf5f" stroke-width="3"/></g>
+<g transform="translate(3 -1)">
+<use href="#fishhouse" x="541" y="504"/><use href="#fishhouse" x="589" y="504"/><use href="#fishhouse" x="1172" y="509"/><use href="#fishhouse" x="1212" y="506"/><use href="#fishhouse" x="1317" y="513"/>
+<path d="m795 562 39-28 45 3 65-65 38 2 62-26 57 39 73 6 32 20 108 21 39 41-432-7Z" fill="#0a2738"/>
+<path d="m824 548 69-12 55-47 31 5-58 18-18 39zm285-34 76-11 32 34-17-9-61 12zm-157 0 93-18 16 5-53 11-42 21 23-14Z" fill="#365465"/>
+<path d="M952 494h164v-29l-14-10H965l-13 16Z" fill="#15263b"/><path d="M965 469h139l-34-217h-73Z" fill="url(#wall)" stroke="#132b41" stroke-width="4"/>
+<path d="m986 325 94 1 10 62-114-1Z" fill="#973f37"/><path d="m986 325 29 1-5 61-34 1Zm69 1 25 1 10 61-27-1Z" fill="#512838"/><path d="m1018 327 34 1 7 58h-46Z" fill="#cb5941"/>
+<path d="M1012 466v-35q0-23 18-22t18 21v36Z" fill="#122437" stroke="#b99255" stroke-width="4"/>
+<path d="M1023 284h13v22h-13Zm1 61h12v21h-12Zm-2 84h16v19h-16Z" fill="#ffcf64" stroke="#483536" stroke-width="3"/>
+<path d="M975 236h119v18H975Zm9 18h99v9h-99Zm3-65h94v-6h-94Z" fill="#0e2436"/>
+<path fill="#ffeea5" stroke="#162638" stroke-width="7" d="M996 187h76v49h-76z"/>
+<path d="M984 181q50-71 101 0Z" fill="#9a4534" stroke="#111f31" stroke-width="4"/>
+<path d="m983 182 47-39-11 38z" fill="#cb7951"/><path d="M1034 148V99m-18 44h34m-22 37v59m23-59v59m-78-28h119m-117 26v-30m118 30v-30" stroke="#0d2637" stroke-width="4"/>
+<path d="m1034 106 47-9-9 12 15 8-53-1Z" fill="#f18a4c"/>
+<path d="m1019 197-660 61-13 244 675-284Z" fill="url(#cast)"/><path d="m1056 209 344-102v84l-344 25Z" fill="#ffe7a6" opacity=".3"/>
+<circle cx="1036" cy="209" r="138" fill="url(#fire-halo)"/><circle cx="1036" cy="209" r="8" fill="#fffce2"/>
+<path d="M870 508h105v-46l-60-30-45 37Z" fill="#152e3c"/><path d="m857 468 53-43h33l36 33h-17l-46-24-40 34Z" fill="#733f33"/>
+<path d="M890 472h10v17h-10Zm15 0h10v17h-10zm38-5h11v18h-11Z" fill="#ffc870"/>
+</g>
+<g><use href="#mast" x="1252" y="620"/><use href="#mast" x="1368" y="601"/><path d="m1166 603 105 10 129-24v48l-186 2z" fill="#081828"/><path d="m1179 610 86 13 135-22" stroke="#ae7841" stroke-width="3" fill="none"/></g>
+<path d="m0 584 625 7 245 209H0Zm891 216 509-111v111Z" fill="#061729"/>
+<path d="m516 597 104 4 206 198m-156-17 730-69m-776-38 116 3m-91 23 98-4m-69 46 118-6" stroke="#846545" stroke-width="5" fill="none"/>
+<path d="M492 540q102 65 159 40 40 63 110 104m276 10q140 64 213-50l150 14" stroke="#051724" stroke-width="5" fill="none"/>
+<use href="#lamp-post" x="644" y="585"/><use href="#lamp-post" x="761" y="684"/><use href="#lamp-post" x="1037" y="701"/><use href="#lamp-post" x="1250" y="644"/>
+<path d="m736 790 664-80v90H736Z" fill="#051523"/>
+</svg>
+</div><div class="intro"><span class="eyebrow">东栈取火 R16 · 更新<time datetime="2026-12-14">2026-12-14</time></span><h1>雾港<br><em>守灯人</em></h1><p class="lead">三灯齐亮，东栈桥取火。<br>见红浪先让潮怪过，见绿菱再抢余烬。</p><button id="start" class="primary">提灯出港 <span>→</span></button><div class="music-controls"><button type="button" data-music-toggle aria-pressed="true">配乐：开</button><label for="music-volume-menu">音乐音量</label><input id="music-volume-menu" data-music-volume type="range" min="0" max="100" value="60" aria-label="音乐音量"></div><div class="instructions">WASD / 方向键移动　空格冲刺　Q 震潮弹　P 暂停<br>触屏：左侧摇杆移动，右侧按钮冲刺 / 震潮弹</div><details class="play-rules"><summary>查看玩法、灯塔与成长规则</summary><p>移动避围 · 铜灯自动开火 · 三选一构筑<br>灯圈内累计 3 秒，激活自动守灯炮。离圈每秒回退 0.2 秒进度；HUD 显示进圈倒数或暂离时还保留的进度。<br>诱敌到塔旁，275范围内每1.6秒射击；三灯全亮变为每秒。<br>每盏灯回复20生命、掉落10经验，降低下轮潮王基础生命180。<br>点灯触发 6 秒灯火迸发，射击间隔缩短 40%。<br>首只潮王在 140 秒抵港。<br>每次击退后 75 秒再临，提前 10 秒预警。<br>后续潮王生命加成每轮 +20%，最高 +100%。<br>3分钟起每90秒获得守灯历练，最多5阶：<br>每阶铜灯伤害+8%（累计），生命上限+5并回复5。<br>8级后升级需求每级+18余烬。<br>三灯全亮并击退潮王后继续守港；本局自然结束才计为守港成功。<br>不设通关结算，只有生命归零才结束。</p><p class="bomb-help">Q 震潮弹：原地短引信爆破，范围伤害并清除飞行敌弹。<br>12 秒冷却，不提供无敌，仍可清飞行敌弹。按 Q 后有 0.22 秒引信；建议在身边的红色实线圈倒计时过半时按，不要等几乎填满。只能拆一个近身、即将引爆的红圈，其他圈仍可伤人。<br>升级“裂潮爆破弹”：每第 3 轮自动发射橙色爆破弹，炸伤附近敌人，不清弹。</p></details><small id="record"></small><small id="art-status" role="status">战场初始化中…</small><details class="art-diagnostics"><summary>查看素材加载状态</summary><pre id="art-metrics"></pre></details><small class="disclaimer">仍支持冲刺预输入：冷却最后 0.22 秒按空格或点冲刺，可预输入一次；冷却结束才冲刺，暂停会清除预输入。<br>上一版点灯进度保留：进圈会提示剩余时间，暂离会显示保留进度正在回退。<br>上一版震潮拆圈保留：虚线仍是敌人瞄准，实线才是已落下的红圈。震潮弹引爆时，红圈剩余不超过 0.35 秒、圈心在震潮弹范围内且红圈正覆盖玩家，才可拆最先要炸的一个。拆成会显示「拆解 1 爆圈」。不改爆圈伤害或冷却。<br>点亮港灯后，靠近火力边缘会看见一段金色虚线。引敌入线，灯塔才可能开炮；这不是安全区。<br>本页独立试玩，不读取或保存跨页成绩。<br>先进入基础战场，整张地面图在后台加载。右侧木栈台不改变可走范围；三灯全亮后，东栈桥出现潮怪时，可从海侧琥珀线把成群潮怪引进东灯炮的边缘，也可绕去拾取成团余烬。炮线不是安全区。退回东灯朝海的金线内侧，东灯会优先挑能扩散的成群潮怪；贴身受围时恢复普通瞄准。地上两枚金楔表示东灯将就绪，当前选中的敌群满足扩散条件；珊瑚色双浪提示潮怪正靠岸；绿菱框出现后才有余烬可捡。暂停或结算可看首次离开东灯海侧炮线、折返时的生命。</small></div></section>
+<section id="upgrade" class="screen panel" hidden><div class="panelbody"><span class="eyebrow">KEEP THE FIRE GROWING</span><h2>把余烬，铸成新火力。</h2><p id="upgrade-note">升级决策期间，潮汐暂停。</p><div id="cards"></div><p class="hint">数字键 1 / 2 / 3 或点选 · 选择后立即继续</p></div></section>
+<section id="paused" class="screen panel" hidden><div class="panelbody compact"><span class="eyebrow">THE HARBOR CAN WAIT</span><h2>暂歇片刻</h2><p>时间与敌群已停止。失焦会自动暂停。</p><div id="stats"></div><p id="pause-east" hidden></p><small id="pause-art-status" class="pause-art-status">战场初始化中…</small><div class="music-controls"><button type="button" data-music-toggle aria-pressed="true">配乐：开</button><label for="music-volume-pause">音乐音量</label><input id="music-volume-pause" data-music-volume type="range" min="0" max="100" value="60" aria-label="音乐音量"></div><button id="resume" class="primary">继续守灯 →</button><button id="restart-pause" class="secondary">重新开始</button></div></section>
+<section id="result" class="screen panel" hidden><div class="panelbody compact"><span class="eyebrow" id="result-tag"></span><h2 id="result-title"></h2><p id="result-stats"></p><p id="result-east" hidden></p><aside id="result-damage" hidden aria-label="受击复盘"><p id="damage-sources"></p><p id="damage-retry"></p></aside><button id="restart" class="primary">再守一夜 →</button><button id="home" class="secondary">返回港口</button></div></section><div id="error" hidden role="alert"></div>
+</main><script type="module" src="pier.mjs"></script></body></html>

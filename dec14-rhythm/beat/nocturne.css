@@ -1,0 +1,122 @@
+body {
+  background:#030f24 url("nocturne.webp") center / cover no-repeat;
+  color:#eef6ff;
+}
+#game-wrap {
+  box-shadow:0 0 20px #00112592,0 0 75px #00192a70;
+  border-radius:14px;
+  border:1px solid #e4c99782;
+  background:#07162d;
+}
+#game-wrap .overlay {
+  background:linear-gradient(135deg,#0c2547e0,#06172be6 35%,#041327ed 77%,#092641e6);
+  backdrop-filter:none;
+}
+#menu .panel h1 {color:#fff2be;letter-spacing:.12em;text-shadow:0 2px 10px #001123}
+#menu .panel h1 small {color:#a2dbef;letter-spacing:.32em;font-weight:600}
+#menu #qa-notice {color:#bfd2e4}
+#menu .menu-scroll {padding-top:18px}
+#menu select,#menu .seg-btn,#menu .difficulty,#menu .menu-disclosure,
+#game-wrap #paused button,#game-wrap #over .btn-sub {
+  background:#061833e3;
+  color:#daeffb;border-color:#79b5dc5e;
+}
+#menu .menu-disclosure > summary {color:#d1e3f3}
+#menu .seg-btn.selected,#menu .difficulty.selected {
+  background:linear-gradient(180deg,#12607c,#143856);
+  color:#fff6cf;border-color:#ffdb96bc;box-shadow:none;
+}
+#menu .opt-label,#menu .session-settings label {color:#accee7}
+#menu #song-detail {color:#8bbbd7}
+#menu .menu-actions {
+  background:#061325;border-top-color:#dfc59977;
+  box-shadow:0 -4px 16px #0002;
+}
+#game-wrap #start-btn,#over .btn-main,#paused .btn-main {
+  background:linear-gradient(165deg,#ffe9ac,#ecb96d);
+  color:#0d2541;border:1px solid #ffe9bc;box-shadow:none;border-radius:7px;
+}
+#game-wrap #joy-start {border-color:#8ac9dc88;background:#103650;color:#d6faff;border-radius:7px}
+#game-wrap #hud .top {gap:6px;top:1px;flex-wrap:nowrap}
+#hud .chips {align-items:center;font-weight:650;font-size:12px}
+#hud .chip {white-space:nowrap;border:0;background:none;padding:2px 4px;color:#bfd9ea}
+#hud .score-symbol,#hud #score {color:#ffdd97}
+#hud #score {font-variant-numeric:tabular-nums;font-size:18px}
+#hud .life-wrap {height:6px;border:0;background:#48626b7d}
+#hud #life-bar {background:linear-gradient(90deg,#4de2ef,#9dffde)}
+#hud #pause-btn,#hud #mute-btn,#hud #exit-btn {
+  border:0;background:transparent;border-radius:4px;
+  font-size:12px;color:#eefaff;
+  padding:0 8px;min-height:42px;
+}
+#hud #pause-btn:hover,#hud #mute-btn:hover,#hud #exit-btn:hover {background:#76c5e724}
+#hud #feedback {
+  bottom:auto;top:8.5%;width:max-content;max-width:calc(100% - 42px);
+  background:#04162cda; border-color:#b8d9e95e;
+  font-size:11px;color:#def3f5;line-height:1.35;
+  text-align:center;white-space:normal;border-radius:5px;
+  padding:4px 8px;
+}
+#hud #word-bar:not(.hidden) ~ #feedback {top:18%}
+#hud #word-bar {top:8%;background:#0a2135e6;border-color:#84d2d9a1}
+#hud .song-progress {bottom:1.8%;font-size:11px;color:#acc7da}
+#hud .song-progress em {background:linear-gradient(90deg,#9de3f6,#f7e4ab)}
+#game-wrap #over .two-bar-actions {background:#0b243e;border-color:#e9c185ae}
+#game-wrap #over #two-bar-title {color:#ffe9aa}
+#game-wrap #over .result-advice,#game-wrap #over #over-stats>div {background:#0b243e;border-color:#3d7fa282}
+#game-wrap #over #over-stats span {color:#bcd8e9}
+@media(max-width:600px) and (orientation:portrait){
+  #game-wrap {border:0;border-radius:0}
+  #game-wrap .overlay {background:linear-gradient(#06152db5,#04142adb 26%,#041224eb 79%,#051326e8)}
+  #game-wrap #hud .top{top:max(0px,env(safe-area-inset-top));left:7px;right:7px;gap:3px}
+  #hud .top>.chips:first-child,#hud .top>.chips:last-child {width:auto;gap:3px}
+  #hud .top>.chips:first-child {font-size:11px}
+  #hud .chips .chip{padding:0 3px}
+  #hud #pause-btn,#hud #mute-btn,#hud #exit-btn {padding-inline:6px;min-width:39px;min-height:44px}
+  #hud #score {font-size:16px}
+  #hud .life-wrap {min-width:16px;max-width:none}
+  #hud #feedback {font-size:10px}
+  #hud .song-progress {font-size:10px;bottom:max(1.8%,env(safe-area-inset-bottom))}
+}
+@media(max-height:595px) {
+  #hud .chip:nth-child(2),#hud .chip:nth-child(4) {display:none}
+  #hud #pause-btn,#hud #mute-btn,#hud #exit-btn {min-height:30px}
+  #hud .song-progress {bottom:2px;font-size:9px}
+}
+
+@media(max-aspect-ratio: 4/5){
+  body {background-image:url("nocturne-tall.webp")}
+}
+#game-wrap:has(.overlay:not(.hidden)) #hud {visibility:hidden}
+#game-wrap #menu .menu-cover {object-fit:cover}
+/* Wide displays leave both illustrated wings exposed. Dock the spelling
+   prompt in one wing rather than covering the incoming middle lanes. */
+@media(min-width:1040px) and (min-aspect-ratio: 3/2) {
+  #game-wrap {overflow:visible}
+  #game-wrap>canvas,#game-wrap>.overlay {border-radius:inherit}
+  #game-wrap #hud #word-bar {
+    top:26%;left:calc(75% + 25vw);width:min(235px,calc(48vw - 50% - 24px));
+    max-width:none; padding:10px 10px 11px; border-radius:4px 14px 4px 14px;
+    border-color:#f1d7a68a;background:linear-gradient(#061938d9,#061a2fe3);
+    box-shadow:0 9px 25px #06152765;
+  }
+  #wb-kind {display:block;color:#f3d595;font-size:11px;margin:0 0 4px}
+  #wb-word {font-size:17px;letter-spacing:.12em;overflow-wrap:anywhere}
+  #wb-word .next {border-color:#ffde9f}
+  #wb-word .got {color:#9affcc}
+  #wb-zh {font-size:12px;color:#d8ebff;margin-top:4px}
+  #game-wrap #hud #feedback {
+    width:min(234px,calc(48vw - 50% - 24px));max-width:none;
+    left:calc(25% - 25vw);top:31.5%;font-size:12px;line-height:1.45;
+    background:#05172bb8;border:0;
+  }
+}
+#duet-light {position:fixed;inset:0;overflow:hidden;pointer-events:none;contain:strict}
+#duet-light i {
+  position:absolute;display:block;width:46px;height:26px;border-radius:50%;
+  opacity:0;background:radial-gradient(closest-side,#fffde6,var(--tone) 22%,transparent);
+}
+#duet-light i:after {
+  content:"";position:absolute;inset:-3px 14px;background:#fff7c8;
+  clip-path:polygon(50% 0%,59% 42%,100% 50%,59% 58%,50% 100%,41% 58%,0% 50%,41% 42%);
+}

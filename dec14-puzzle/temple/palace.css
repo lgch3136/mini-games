@@ -1,0 +1,39 @@
+body{background:radial-gradient(ellipse at center top,#255c65,#0b2933 68%,#071e27)!important}
+#viewport{outline:1px solid #e2c58255;box-shadow:0 24px 55px #03151f9c}
+#menu{background:#052b35 url(sunpalace.webp) center/cover}
+#menu .menu-gradient{background:linear-gradient(90deg,#021e2cd9,#052c3b80 32%,transparent 53%,#132f3533),linear-gradient(0deg,#041e2ce6,transparent 70%)}
+#menu .menu-copy{color:#fff4c8;text-shadow:0 2px 4px #082531,0 0 10px #14281c}
+#menu h1{font-family:STSong,"Songti SC",serif;color:#fff8cd;font-weight:850;letter-spacing:.12em}
+#menu .eyebrow{color:#ffdb78}
+#menu .setup-panel{background:linear-gradient(155deg,#082a32ee,#103640f2);border-color:#eecb878c;box-shadow:0 12px 34px #03162573}
+#menu #renderer-mode{color:#ffe3a8!important;font-size:12px}
+#hud:before{background:linear-gradient(#031f31ba,transparent 95%)}
+#hud .hud-main,#hud .hud-score{text-shadow:0 1px 3px #011822,0 0 7px #012232}
+#hud .hud-actions button{background:#12333dd9}
+@media(max-width:650px) and (orientation:portrait){
+ #menu .menu-gradient{background:linear-gradient(180deg,#0123385a,#052936a8 35%,#05273868 65%,#052536bf)}
+ #menu .menu-copy{max-width:92%}
+}
+/* In a wide view, leave the three live lanes clear of status messages. */
+@media (min-width:900px) and (min-height:550px) and (min-aspect-ratio:7/5){
+ body:not(.rhythm-mode) #viewport #notice{left:2.1%;max-width:28%;width:fit-content;transform:none;padding:8px 11px;top:28%;text-align:left;border-left:2px solid #fbc669;background:linear-gradient(100deg,#042433e8,#102e399b);border-radius:1px 8px 8px 1px}
+ body:not(.rhythm-mode) #viewport #notice strong{font-size:14px;white-space:normal;line-height:1.5}
+ body:not(.rhythm-mode) #viewport #flow-meter{left:2.1%;top:18%;transform:none;width:135px;padding:6px 8px;background:#0a3443ca}
+ body:not(.rhythm-mode) #viewport #combo-number{font-size:21px}
+ body:not(.rhythm-mode) #viewport #flow-meter .meter-track{margin-top:5px}
+}
+@media (max-width:540px) and (orientation:portrait) {
+ #hud #flow-meter {left:38.5%;width:80px;padding:5px 7px}
+ #hud #combo-number {font-size:22px}
+ #hud #flow-label {font-size:8px;letter-spacing:0}
+ #hud #flow-meter .meter-track {margin-top:4px}
+ #viewport #notice {top:23%;padding:7px 3px}
+}
+@media (max-width:361px) and (orientation:portrait) {
+ #hud #flow-meter {left:36%;width:65px;padding:5px 3px}
+ #hud #combo-number {font-size:19px}
+ #hud #flow-meter>div {gap:3px}
+}
+
+/* Keep the active magnet countdown separate from score and combo on wide playfields. */
+@media(min-width:900px) and (min-height:550px) and (min-aspect-ratio:7/5){body:not(.rhythm-mode) #viewport #buffs{left:auto;right:25px;top:133px;text-align:right}}

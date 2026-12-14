@@ -1,0 +1,11 @@
+#hud .chapter{color:#ffe7b0;font-weight:650;letter-spacing:.12em}
+#hud .vitals::before,#boss::before{position:absolute;content:"";pointer-events:none;inset:-7px -13px -8px;z-index:-1;background:linear-gradient(100deg,#0c1727ce,#0c17277f 72%,transparent);border-left:2px solid #ddbd8b;transform:skewX(-8deg)}
+#hud .vitals,#boss{isolation:isolate}
+#boss::before{background:linear-gradient(100deg,transparent,#251422b8 30%,#251422b8 70%,transparent);border:none}
+#hud .hp,#boss>div{position:relative;transform:skew(-15deg);height:9px;box-shadow:0 1px 2px #0b121e}
+#hud .hp::after{position:absolute;content:"";inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),#251327a1 calc(12.5% - 1px) 12.5%)}
+#hud #hp-fill:not([data-low=true]){background:linear-gradient(#fff6bc,#eeb460)}
+#boss-fill{background:linear-gradient(#ffb894,#cf4e55)}
+#hud #toast{color:#fff0c4;text-shadow:0 2px 2px #101323;letter-spacing:.04em;background:linear-gradient(to right,transparent,#061829a8 22%,#061829a8 78%,transparent)}
+#hud #letters{color:#fbe9cb;opacity:.88}
+@media(max-width:680px){#hud .vitals::before{display:none}#hud .hp,#boss>div{height:6px}}
