@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style id="arcade-fast-tap">
+/* Suppress double-tap zoom, not rapid game inputs. Existing control-specific touch-action rules still take precedence. */
+* { touch-action: manipulation; }
+</style>
 <title>炸弹拼词 · 扣命原因 r1</title>
 <meta name="game-version" content="qa-bomber-loss-cause-20261122-r1">
 <link rel="stylesheet" href="../../qa-bomber-chain-break-20261115-r1/english-word-bomber/style.css?v=20260930-mobile-r2&mobile=20260930-quality-r3">

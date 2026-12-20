@@ -6,6 +6,10 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
+<style id="arcade-fast-tap">
+/* Suppress double-tap zoom, not rapid game inputs. Existing control-specific touch-action rules still take precedence. */
+* { touch-action: manipulation; }
+</style>
     <meta name="theme-color" content="#08151c" />
     <meta
       name="description"

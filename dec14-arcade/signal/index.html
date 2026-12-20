@@ -7,6 +7,10 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
+<style id="arcade-fast-tap">
+/* Suppress double-tap zoom, not rapid game inputs. Existing control-specific touch-action rules still take precedence. */
+* { touch-action: manipulation; }
+</style>
     <meta name="theme-color" content="#152f3c" />
     <link rel="preload" as="image" href="./horizon.webp" crossorigin="anonymous">
     <title>零界突围 · 熔光双廊 R15 · 独立候选</title>

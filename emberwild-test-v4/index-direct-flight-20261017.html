@@ -1,5 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>余烬旷野 · 10/17 狮鹫重设计</title><link rel="stylesheet" href="./style.css?v=20261007-controls"><link rel="stylesheet" href="./rpg-ui-r13.css?v=20261008-r13"><link rel="stylesheet" href="./spell-feedback-r12.css?v=20261008-r12"><link rel="stylesheet" href="./mount-ui-r14.css?v=20261008-r14"></head><body>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style id="arcade-fast-tap">
+/* Suppress double-tap zoom, not rapid game inputs. Existing control-specific touch-action rules still take precedence. */
+* { touch-action: manipulation; }
+</style><title>余烬旷野 · 10/17 狮鹫重设计</title><link rel="stylesheet" href="./style.css?v=20261007-controls"><link rel="stylesheet" href="./rpg-ui-r13.css?v=20261008-r13"><link rel="stylesheet" href="./spell-feedback-r12.css?v=20261008-r12"><link rel="stylesheet" href="./mount-ui-r14.css?v=20261008-r14"></head><body>
 <canvas id="world" tabindex="0" aria-label="余烬旷野第三人称探索场景：WASD 移动，左拖观察，右拖转向，双键前进，滚轮缩放，F 挥剑，Shift 闪避，空格跳跃，E 互动，B 背包 · Tab 选择目标不暂停，Esc 先关闭背包，再按暂停"></canvas><div id="vignette"></div>
 <header><div class="brand">余烬旷野<small>10/17 狮鹫重设计 · 第一章</small></div><button id="pause" aria-label="暂停（Esc）" aria-keyshortcuts="Escape">Ⅱ</button></header>
 <div id="status"><div class="health"><i id="health"></i></div><span id="vitals">100 / 100</span><span id="gold">✦ 0</span></div>

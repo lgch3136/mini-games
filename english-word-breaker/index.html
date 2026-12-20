@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style id="arcade-fast-tap">
+/* Suppress double-tap zoom, not rapid game inputs. Existing control-specific touch-action rules still take precedence. */
+* { touch-action: manipulation; }
+</style>
 <title>英语打砖块 · WORD BREAKER</title>
 <link rel="stylesheet" href="style.css?v=20260930-mobile-r2&mobile=20260930-quality-r3">
 <link rel="stylesheet" href="../shared/mobile-quality.css?v=20260930-quality-r2&mobile=20260930-quality-r2">
